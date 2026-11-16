@@ -266,7 +266,7 @@ const TABS = [
 </div>
 
 <!-- revise salary dialog -->
-<div class="t62-dlg pc-dlg" zPortal *ngIf="rv" data-pc-rv>
+<div class="t62-dlg pc-dlg" zPortal *ngIf="rv" data-pc-rv data-zr-off><!-- v1.67.19: no record panel (as before) -->
   <div class="t62-veil" (click)="rv = null"></div>
   <div class="t62-box" role="dialog">
     <div class="t62-head"><div><h2 class="t62-title">New salary revision</h2><p class="t62-sub">The new amounts apply from the effective date once the revision is approved.</p></div>

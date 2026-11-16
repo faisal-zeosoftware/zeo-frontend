@@ -18,12 +18,13 @@ export const ESS_LINKS: { title: string; items: Tile[] }[] = [
     { icon: 'event_busy', label: 'My leave', hint: 'Apply, see balance and status', link: ESS_BASE + '/leave' },
     { icon: 'fingerprint', label: 'My attendance', hint: 'Punches and worked hours', link: '/main-sidebar/attendance-plus/my-attendance' },
     { icon: 'edit_calendar', label: 'Attendance corrections', hint: 'Fix a missed punch', link: '/main-sidebar/attendance-plus/corrections' },
+    { icon: 'more_time', label: 'Late in / early out', hint: 'Ask to be excused for arriving late or leaving early', link: ESS_BASE + '/late-early' },   // v1.67.16
     { icon: 'event_available', label: 'My schedule', hint: 'Shifts and swap requests', link: '/main-sidebar/shift-planner/my-schedule' },
   ] },
   { title: 'Pay and money', items: [
     { icon: 'receipt', label: 'My payslips', hint: 'Approved payslips, PDF and year to date', link: ESS_BASE + '/payslips' },
     { icon: 'receipt_long', label: 'Expenses', hint: 'Claims with receipts', link: '/main-sidebar/expense-options/expenses' },
-    { icon: 'request_quote', label: 'Claims and requests', hint: 'General requests, advance, loan, air ticket', link: ESS_BASE + '/claims' },
+    { icon: 'request_quote', label: 'My requests', hint: 'Letters, advance, loan, asset, air ticket, resignation …', link: ESS_BASE + '/requests' },
     { icon: 'devices', label: 'My assets', hint: 'Laptop, phone, access cards', link: '/main-sidebar/asset-plus/my-assets' },
     { icon: 'flight', label: 'My air ticket', hint: 'Entitlement, next eligible date, requests', link: ESS_BASE + '/air-ticket' },   // v1.62.0 air ticket
   ] },

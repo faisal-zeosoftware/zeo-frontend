@@ -5,9 +5,11 @@ import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.22.0 HRM
 import { ActivatedRoute, Router } from '@angular/router';
 import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, day, money, slaText, when } from './zp-api.service';
 import { ZpNotifyComponent } from './zp-notify.component';
-import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { zConfirm } from '../shared-ui/z-confirm';
+import { ZpSiteFormComponent } from './zp-service.component';   // v1.67.13 (service)   // v1.62.10 (item 180) new-design confirm window
 
 /** New / edit customer (v1.14.0). */
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-zp-customer-form',
   standalone: true,
@@ -23,6 +25,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         <label>Name *<input [(ngModel)]="f.name" maxlength="200"></label>
         <label>Code<input [(ngModel)]="f.code" [placeholder]="c?.id ? '' : 'Empty = next number'"></label>
         <label>TRN (VAT number)<input [(ngModel)]="f.trn"></label>
+        <label>Payment terms (days; empty = company default)<input type="number" min="0" max="365" [(ngModel)]="f.payment_days" data-zp-payment-days></label>
         <label>Branch<select [(ngModel)]="f.branch"><option [ngValue]="null">All branches</option>
           <option *ngFor="let b of lk.branches || []" [ngValue]="b.id">{{ b.name }}</option></select></label>
         <label>Account manager<select [(ngModel)]="f.account_manager"><option [ngValue]="null">–</option>
@@ -63,7 +66,7 @@ export class ZpCustomerFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.lk = await this.api.lookups().catch(() => this.lk);
     const c = this.c || {};
-    this.f = { name: c.name || '', code: c.code || '', trn: c.trn || '', email: c.email || '', phone: c.phone || '', website: c.website || '',
+    this.f = { name: c.name || '', code: c.code || '', trn: c.trn || '', payment_days: c.payment_days ?? null, email: c.email || '', phone: c.phone || '', website: c.website || '',
                address: c.address || '', city: c.city || '', email_domains: c.email_domains || '', notes: c.notes || '',
                account_manager: c.account_manager?.id || null, default_sla: c.default_sla || null, is_active: c.is_active !== false,
                branch: c.id ? (c.branch || null) : ((this.lk.branches || []).length === 1 ? this.lk.branches[0].id : null),   // v1.22.0
@@ -85,7 +88,7 @@ export class ZpCustomerFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZListDirective],
+  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZListDirective, ZImportButtonComponent],   // v1.67.17
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -94,7 +97,8 @@ export class ZpCustomerFormComponent implements OnInit {
       <div class="ex-head">
         <div><h1 class="page-title">Customers</h1>
           <p class="ex-desc">Customer companies with their contacts, AMC contracts, tickets and projects. Contacts can get a customer portal login.</p></div>
-        <div class="ex-actions"><button type="button" class="ex-btn primary" *ngIf="rights.customer_edit" (click)="creating = true">+ New customer</button></div>
+        <div class="ex-actions"><button type="button" class="ex-btn primary" *ngIf="rights.customer_add" (click)="creating = true">+ New customer</button>
+          <z-import-button *ngIf="rights.customer_add" endpoint="/zeo-projects/api/customers/" title="Customers" [more]="[{ endpoint: '/zeo-projects/api/contacts/', title: 'Customer contacts' }]"></z-import-button><!-- v1.67.20 (1.67.17 patch): customers, then the contacts of all customers --></div>
       </div>
       <div class="zp-filters">
         <input type="search" [(ngModel)]="q" (ngModelChange)="soon()" placeholder="Search name, code, e-mail, contact…" aria-label="Search">
@@ -147,7 +151,7 @@ export class ZpCustomersComponent implements OnInit {
 @Component({
   selector: 'app-zp-customer',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZpNotifyComponent],
+  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZpNotifyComponent, ZpSiteFormComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -161,8 +165,8 @@ export class ZpCustomersComponent implements OnInit {
           <button type="button" class="ex-btn" *ngIf="c?.partner" (click)="router.navigate(['/main-sidebar/zeo-masters/r/partner', c.partner])">Business partner {{ c.partner_number }}</button>   <!-- v1.42.0 -->
           <button type="button" class="ex-btn" *ngIf="c" (click)="go(['reports', 'work-history'], { customer: c.id, from: yearStart() })">Work history</button>
           <button type="button" class="ex-btn" *ngIf="rights.ticket_add" (click)="go(['tickets'], { customer: c.id, new: 1 })">+ Ticket</button>
-          <button type="button" class="ex-btn" *ngIf="rights.amc_edit" (click)="go(['contracts'], { customer: c.id, new: 1 })">+ AMC contract</button>
-          <button type="button" class="ex-btn primary" *ngIf="rights.customer_edit" (click)="editing = true">Edit</button>
+          <button type="button" class="ex-btn" *ngIf="rights.amc_add" (click)="go(['contracts'], { customer: c.id, new: 1 })">+ AMC contract</button>
+          <button type="button" class="ex-btn primary" *ngIf="rights.customer_change" (click)="editing = true">Edit</button>
         </div>
       </div>
     </div>
@@ -185,7 +189,7 @@ export class ZpCustomersComponent implements OnInit {
                 <td><span class="zp-b" [class.sla-ok]="p.portal_active">{{ p.portal ? (p.portal_active ? 'Active' : 'Off') : 'No login' }}</span>
                   <div class="zp-muted" *ngIf="p.portal">{{ p.portal_role === 'manager' ? 'All company tickets' : 'Own tickets' }}{{ p.portal_can_approve ? ' · approves' : '' }}</div></td>
                 <td class="r"><div class="zp-acts" style="justify-content:flex-end">
-                  <button type="button" class="ex-btn sm" *ngIf="rights.customer_edit" (click)="editContact(p)">Edit</button>
+                  <button type="button" class="ex-btn sm" *ngIf="rights.customer_change" (click)="editContact(p)">Edit</button>
                   <ng-container *ngIf="rights.admin || rights.contact_portal || rights.ticket_manage">
                     <button type="button" class="ex-btn sm" *ngIf="!p.portal_active && p.is_active" (click)="portal(p, p.portal ? 'reset' : 'invite')">{{ p.portal ? 'Re-activate' : 'Invite to portal' }}</button>
                     <button type="button" class="ex-btn sm" *ngIf="p.portal_active" (click)="portal(p, 'reset')">Reset password</button>
@@ -194,7 +198,7 @@ export class ZpCustomersComponent implements OnInit {
                 </div></td>
               </tr>
             </table></div>
-            <button type="button" class="ex-btn sm" style="margin-top:8px" *ngIf="rights.customer_edit && !ct" (click)="editContact(null)">+ Contact</button>
+            <button type="button" class="ex-btn sm" style="margin-top:8px" *ngIf="rights.customer_change && !ct" (click)="editContact(null)">+ Contact</button>
             <div class="ex-form" *ngIf="ct" style="margin-top:10px">
               <label>Name *<input [(ngModel)]="ct.name"></label>
               <label>Designation<input [(ngModel)]="ct.designation"></label>
@@ -205,6 +209,24 @@ export class ZpCustomersComponent implements OnInit {
               <label class="ck"><input type="checkbox" [(ngModel)]="ct.is_primary"> Main contact</label>
               <label class="ck" *ngIf="ct.id"><input type="checkbox" [(ngModel)]="ct.is_active"> Active</label>
               <div class="wide zp-acts"><button type="button" class="ex-btn primary" (click)="saveContact()">Save contact</button><button type="button" class="ex-btn" (click)="ct = null">Cancel</button></div>
+            </div>
+          </div>
+          <div class="zp-card" data-zp-customer-sites>   <!-- v1.67.13 (service) -->
+            <h3>Sites and equipment</h3>
+            <div class="zp-scroll"><table class="zp-table" zPlain>
+              <tr><th>Site</th><th>City</th><th class="r">Equipment</th><th>Active AMC</th><th></th></tr>
+              <tr *ngFor="let s of sites" [style.opacity]="s.is_active ? 1 : .5">
+                <td><b>{{ s.name }}</b> <span class="zp-code">{{ s.code }}</span><div class="zp-muted">{{ s.address }}</div></td>
+                <td>{{ s.city }}{{ s.emirate ? ', ' + s.emirate : '' }}</td>
+                <td class="r click" (click)="go(['equipment'], { site: s.id })">{{ s.equipment_count }}</td>
+                <td>{{ (s.active_amc || []).join(', ') || '–' }}</td>
+                <td class="r"><button type="button" class="ex-btn sm" *ngIf="rights.customer_change" (click)="siteEdit = s">Edit</button></td>
+              </tr>
+            </table></div>
+            <p class="zp-empty" *ngIf="!sites.length">No sites yet.</p>
+            <div class="zp-acts" style="margin-top:8px">
+              <button type="button" class="ex-btn sm" *ngIf="rights.customer_add" (click)="siteEdit = {}">+ Site</button>
+              <button type="button" class="ex-btn sm" (click)="go(['equipment'], { customer: c.id })">All equipment</button>
             </div>
           </div>
           <div class="zp-card">
@@ -222,7 +244,7 @@ export class ZpCustomersComponent implements OnInit {
           </div>
           <div class="zp-card">
             <h3>Notifications for this customer</h3>
-            <app-zp-notify scope="customer" [customerId]="c.id" [canEdit]="!!(rights.customer_edit || rights.admin)"></app-zp-notify>
+            <app-zp-notify scope="customer" [customerId]="c.id" [canEdit]="!!(rights.customer_change || rights.admin)"></app-zp-notify>
           </div>
         </div>
         <div class="zp-side">
@@ -256,7 +278,8 @@ export class ZpCustomersComponent implements OnInit {
     </div>
   </div>
 </div>
-<app-zp-customer-form *ngIf="editing" [c]="c" (closed)="editing = false" (saved)="editing = false; load()"></app-zp-customer-form>`,
+<app-zp-customer-form *ngIf="editing" [c]="c" (closed)="editing = false" (saved)="editing = false; load()"></app-zp-customer-form>
+<app-zp-site-form *ngIf="siteEdit && c" [s]="siteEdit.id ? siteEdit : null" [customerId]="c.id" (closed)="siteEdit = null" (saved)="siteEdit = null; load()"></app-zp-site-form>`,
 })
 export class ZpCustomerComponent implements OnInit {
   c: any = null;
@@ -265,6 +288,8 @@ export class ZpCustomerComponent implements OnInit {
   editing = false;
   ct: any = null;
   cred: any = null;
+  sites: any[] = [];        // v1.67.13 (service)
+  siteEdit: any = null;
   sc = STAGE_CLASS;
   pc = PRIORITY_CLASS;
   constructor(private api: ZpApiService, private route: ActivatedRoute, public router: Router) {}
@@ -274,7 +299,10 @@ export class ZpCustomerComponent implements OnInit {
     this.route.paramMap.subscribe(() => this.load());
   }
   async load(): Promise<void> {
-    try { this.c = await this.api.get(`customers/${this.route.snapshot.paramMap.get('id')}/`); this.msg = ''; }
+    try {
+      this.c = await this.api.get(`customers/${this.route.snapshot.paramMap.get('id')}/`); this.msg = '';
+      this.sites = (await this.api.get('sites/', { customer: this.c.id, active: '', limit: 2000 }).catch(() => ({ results: [] }))).results;   // v1.67.13 (service)
+    }
     catch (e) { this.msg = ZpApiService.error(e); }
   }
   editContact(p: any): void {

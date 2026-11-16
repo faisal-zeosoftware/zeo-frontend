@@ -13,6 +13,7 @@
             <button type="button" [class.on]="scope === 'mine'" (click)="setScope('mine')" data-scope="mine">My sheet</button>
             <button type="button" [class.on]="scope === 'team'" (click)="setScope('team')" data-scope="team">My team</button>
             <button type="button" *ngIf="isAdmin || canAll" [class.on]="scope === 'all'" (click)="setScope('all')" data-scope="all">All</button>
+            <z-import-button *ngIf="isAdmin || canAll" endpoint="/performance/api/goal-sheets/" title="Goal sheets"></z-import-button><!-- v1.67.17 -->
           </div>
         </div>
       </div>

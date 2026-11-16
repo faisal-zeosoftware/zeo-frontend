@@ -6,6 +6,7 @@
  * "+ Add holiday", Edit and Delete – all forms are the shared form. Saved as before: /calendars/api/holiday-calendar/
  * {calendar_title, year} and /calendars/api/holiday/ {description, start_date, end_date, note, restricted, calendar}.
  */
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,7 +21,7 @@ import { HOLIDAY_CALENDAR_FORM, holidayForm } from './t62-forms';
   selector: 'app-t62-holiday-calendars',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, MatIconModule, ZListDirective],
+  imports: [CommonModule, MatIconModule, ZListDirective, ZImportButtonComponent],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   template: `
 <div class="container hr-page" data-t62="holiday">
@@ -57,7 +58,8 @@ import { HOLIDAY_CALENDAR_FORM, holidayForm } from './t62-forms';
         </div></div>
         <aside class="t62-panel" *ngIf="sel" data-t62-panel>
           <div class="t62-panel-head"><h3>{{ sel.calendar_title }} – {{ sel.year }}</h3>
-            <span><button type="button" class="t62-btn small primary" *ngIf="hol.add" (click)="holiday(null)" data-t62-add-holiday>+ Add holiday</button>
+            <span><z-import-button *ngIf="hol.add" endpoint="/calendars/api/holiday/" title="Holidays"></z-import-button><!-- v1.67.17 holidays from a file -->
+              <button type="button" class="t62-btn small primary" *ngIf="hol.add" (click)="holiday(null)" data-t62-add-holiday>+ Add holiday</button>
               <button type="button" class="t62-x" (click)="sel = null" aria-label="Close">×</button></span></div>
           <table class="t62-tbl" zPlain>
             <thead><tr><th>Holiday</th><th>Dates</th><th>Days</th><th></th></tr></thead>

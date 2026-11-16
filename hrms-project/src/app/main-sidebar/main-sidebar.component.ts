@@ -807,8 +807,8 @@ export class MainSidebarComponent implements OnDestroy {
     if (this.userDetails?.is_ess && !this.userDetails?.is_superuser) {
       const ess: Record<string, string> = {
         leave: '/main-sidebar/self-service/leave', expdocument: '/main-sidebar/self-service/documents', docrequest: '/main-sidebar/self-service/documents',
-        generalrequest: '/main-sidebar/self-service/claims', loanrequest: '/main-sidebar/self-service/claims', advancesalaryrequest: '/main-sidebar/self-service/claims',
-        airticketrequest: '/main-sidebar/self-service/claims', assetrequest: '/main-sidebar/self-service/claims', resignationrequest: '/main-sidebar/self-service/home',
+        generalrequest: '/main-sidebar/self-service/requests', loanrequest: '/main-sidebar/self-service/requests', advancesalaryrequest: '/main-sidebar/self-service/requests',
+        airticketrequest: '/main-sidebar/self-service/requests', assetrequest: '/main-sidebar/self-service/requests', resignationrequest: '/main-sidebar/self-service/requests',
         lateinearlyrequest: '/main-sidebar/attendance-plus/my-attendance',
       };
       this.markNotificationRead(noti);

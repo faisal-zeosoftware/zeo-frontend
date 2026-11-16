@@ -54,7 +54,7 @@
       <!-- list -->
       <div class="hr-list">
         <div class="table-responsive">
-          <table class="table hr-table">
+          <table class="table hr-table" [attr.data-zl-endpoint]="config.importEndpoint || config.endpoint || null"><!-- v1.67.17 import into this screen's list -->
             <thead>
               <tr>
                 <th *ngFor="let c of config.columns" [class.hr-num]="c.type === 'money' || c.type === 'percent'" [attr.data-ztype]="c.type === 'money' ? 'money' : c.type === 'date' || c.type === 'datetime' ? 'date' : null">{{ c.label }}</th><!-- v1.62.0 ui column type -->

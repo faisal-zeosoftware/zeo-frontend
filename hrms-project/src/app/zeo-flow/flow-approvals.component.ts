@@ -84,11 +84,11 @@ export class FlowApprovalsComponent implements OnInit {
   template: `
 <div class="fw">
   <div class="fw-head"><div><h1>{{ 'Approval flows' | t }}</h1><p>{{ 'Who approves a record type, in which order. Levels run one after the other; inside a level either the first approver decides or everyone must (parallel). A level with an amount threshold is skipped below it. Deadlines send reminders and escalate.' | t }}</p></div>
-    <span class="sp"></span><button class="fw-btn primary" (click)="edit(blank())">+ {{ 'New approval flow' | t }}</button></div>
+    <span class="sp"></span><button class="fw-btn primary" *ngIf="meta?.can_flows" (click)="edit(blank())">+ {{ 'New approval flow' | t }}</button></div><!-- v1.67.19: only with the right -->
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Record type' | t }}</th><th>{{ 'Levels' | t }}</th><th>{{ 'Pending' | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr></thead>
       <tbody><tr *ngFor="let f of rows"><td><a class="fw-link" (click)="edit(f)"><b>{{ f.name }}</b></a><div class="fw-muted fw-small">{{ f.description }}</div></td><td>{{ f.model_label }}</td><td class="fw-small">{{ levelsText(f) }}</td><td>{{ f.pending }}</td><td><span class="fw-chip" [ngClass]="f.active ? 'ok' : 'inactive'">{{ f.active ? 'yes' : 'no' }}</span></td>
-        <td><button class="fw-btn sm" (click)="edit(f)">{{ 'Edit' | t }}</button> <button class="fw-btn sm" (click)="submitOn = f; subId = ''">{{ 'Submit a record' | t }}</button> <button class="fw-btn sm danger" (click)="del(f)">{{ 'Delete' | t }}</button></td></tr>
+        <td><button class="fw-btn sm" *ngIf="meta?.can_flows" (click)="edit(f)">{{ 'Edit' | t }}</button> <button class="fw-btn sm" (click)="submitOn = f; subId = ''">{{ 'Submit a record' | t }}</button> <button class="fw-btn sm danger" *ngIf="meta?.can_flows" (click)="del(f)">{{ 'Delete' | t }}</button></td></tr>
       <tr *ngIf="!rows.length && loaded"><td colspan="6" class="fw-empty">{{ 'No approval flow yet.' | t }}</td></tr></tbody></table></div>
 
   <div class="fw-back" *ngIf="cur || submitOn" (click)="cur = null; submitOn = null"></div>

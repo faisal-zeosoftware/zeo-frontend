@@ -234,6 +234,12 @@ export class FieldHelpService {
     }
     const wrap = el.closest('label');
     if (wrap && clean(textOf(wrap))) { return txt(wrap)!; }
+    // v1.67.19 (shift check 18): a field outside a label with its own name (aria-label, e.g. the Status filter) – that name, not the
+    // caption of the field before it (the help of "Status" showed as "To")
+    const own = el.getAttribute('aria-label');
+    if (own && clean(own) && !el.closest('mat-form-field')) {
+      return { english: clean(i18nOriginalAttr(el, 'aria-label') || own), shown: clean(own), raw: own };
+    }
     const mff = el.closest('mat-form-field');
     if (mff) { const ml = mff.querySelector('mat-label'); if (ml) { return txt(ml)!; } }
     // a container that holds only this field: its caption
@@ -375,12 +381,24 @@ export class FieldHelpService {
       + '.cdk-overlay-container .mat-mdc-autocomplete-panel, .cdk-overlay-container .mat-datepicker-content');
   }
 
+  /** v1.67.19 (shift check 18): "Optional" from the screen and "Required" from the field's own rule never both – the rule wins. */
+  private ruleText(rules: string[], extra: string, ui: (s: string) => string): string {
+    const req = /^(required|مطلوب|إلزامي)\b/i;
+    const all = [...rules, extra].filter(Boolean);
+    const says = all.slice(1).some(r => req.test(String(r).trim()) || String(r).split(/[.·]/).some(x => req.test(x.trim())));
+    if (says && all[0] === ui('Optional')) { all[0] = ui('Required'); }
+    return all.map((r, i) => (i > 0 && says ? String(r).replace(/(^|\s)Required\.\s*/, '$1').trim() : r)).filter(Boolean).join(' · ');
+  }
+
   async showFor(el: HTMLElement): Promise<void> {
     if (!this.enabled || !el.isConnected || this.listOpen(el) || Date.now() < this.quietUntil) { return; }
     this.target = el;
     let h = this.helpFor(el);
     if (!h) { await this.load(); if (this.target !== el) { return; } h = this.helpFor(el); }
-    if (!h || this.listOpen(el)) { return; }
+    if (!h || this.listOpen(el)) {   // v1.67.19 (shift check 18): no help for this field – close the panel (it showed the last field's help)
+      this.hide();
+      return;
+    }
     const p = this.ensurePanel();
     const ui = (s: string) => this.cat?.ui?.[s] || s;
     const esc = (s: string) => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
@@ -389,7 +407,7 @@ export class FieldHelpService {
         <button type="button" class="zfh-x" aria-label="${esc(ui('Close help'))}">×</button></div>
       ${h.parts.w ? `<p class="zfh-w" dir="auto">${esc(h.parts.w)}</p>` : ''}
       ${row('Format', h.parts.f)}${row('Example', h.parts.x, 'zfh-ex')}
-      <div class="zfh-row"><span class="zfh-k">${esc(ui('Rules'))}</span><span class="zfh-v" dir="auto">${esc([...h.rules, h.parts.r || ''].filter(Boolean).join(' · '))}</span></div>
+      <div class="zfh-row"><span class="zfh-k">${esc(ui('Rules'))}</span><span class="zfh-v" dir="auto">${esc(this.ruleText(h.rules, h.parts.r || '', ui))}</span></div>
       ${h.parts.u ? `<div class="zfh-note" dir="auto"><b>${esc(h.noteTitle)}</b> ${esc(h.parts.u)}</div>` : ''}
       <div class="zfh-f"><button type="button" class="zfh-off">${esc(ui('Turn off field help'))}</button></div>`;
     p.setAttribute('dir', this.i18n.dir);

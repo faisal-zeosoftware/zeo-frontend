@@ -30,6 +30,16 @@ import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, csv, slaText, when 
             <select [(ngModel)]="f.channel" name="ch"><option *ngFor="let c of lk.channels" [value]="c.value">{{ c.label }}</option></select></label>
           <label>Product / service
             <select [(ngModel)]="f.product" name="p"><option [ngValue]="null">–</option><option *ngFor="let p of lk.products" [ngValue]="p.id">{{ p.name }}</option></select></label>
+          <!-- v1.67.13 (service): site, equipment and kind of work decide the AMC coverage -->
+          <label>Site
+            <select [(ngModel)]="f.site" (ngModelChange)="siteChanged()" name="site"><option [ngValue]="null">–</option>
+              <option *ngFor="let s of sites" [ngValue]="s.id">{{ s.name }} ({{ s.code }})</option></select></label>
+          <label>Equipment
+            <select [(ngModel)]="f.equipment" (ngModelChange)="equipmentChanged()" name="equipment"><option [ngValue]="null">–</option>
+              <option *ngFor="let e of equipmentFor()" [ngValue]="e.id">{{ e.number }} {{ e.name }}</option></select></label>
+          <label>Kind of work
+            <select [(ngModel)]="f.ticket_kind" name="kind"><option *ngFor="let k of lk.service?.ticket_kinds || []" [ngValue]="k.value">{{ k.label }}</option></select></label>
+          <p class="zp-muted wide" *ngIf="siteNote">{{ siteNote }}</p>
         </ng-container>
         <label class="wide">Subject *<input [(ngModel)]="f.subject" name="s" maxlength="255" placeholder="Short summary of the problem"></label>
         <label class="wide">Details<textarea [(ngModel)]="f.description" name="d" rows="5" placeholder="What happened, since when, error message, steps to repeat…"></textarea></label>
@@ -46,7 +56,7 @@ import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, csv, slaText, when 
         </ng-container>
         <label class="wide">Attachments<input type="file" multiple (change)="files = $any($event.target).files ? toList($any($event.target).files) : []"></label>
       </div>
-      <p class="zp-muted" *ngIf="!helpdesk">The AMC contract, SLA targets and billing status are set automatically from the customer, product and category.</p>
+      <p class="zp-muted" *ngIf="!helpdesk">The AMC contract, SLA targets and billing status are set automatically from the customer, site, equipment, product and category.</p>
     </div>
     <footer>
       <button type="button" class="ex-btn" (click)="closed.emit()">Cancel</button>
@@ -58,11 +68,16 @@ import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, csv, slaText, when 
 export class ZpTicketFormComponent implements OnInit {
   @Input() helpdesk = false;
   @Input() customerId: number | null = null;
+  @Input() equipmentId: number | null = null;   // v1.67.13 (service)
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<any>();
   lk: any = { customers: [], products: [], categories: [], teams: [], priorities: [], channels: [], employees: [] };
   contacts: any[] = [];
-  f: any = { customer: null, contact: null, channel: 'manual', product: null, subject: '', description: '', category: null, priority: 'medium', team: null, assigned_to: null };
+  sites: any[] = [];        // v1.67.13 (service)
+  equipment: any[] = [];
+  siteNote = '';
+  f: any = { customer: null, contact: null, channel: 'manual', product: null, subject: '', description: '', category: null, priority: 'medium', team: null, assigned_to: null,
+             site: null, equipment: null, ticket_kind: 'request' };
   files: File[] = [];
   err = '';
   busy = false;
@@ -71,7 +86,8 @@ export class ZpTicketFormComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     try { this.lk = await this.api.lookups(); } catch (e) { this.err = ZpApiService.error(e); }
-    if (this.customerId) { this.f.customer = this.customerId; this.customerChanged(); }
+    if (this.customerId) { this.f.customer = this.customerId; await this.customerChanged(); }
+    if (this.equipmentId) { this.f.equipment = this.equipmentId; this.equipmentChanged(); }
   }
 
   toList(fl: FileList): File[] { return Array.from(fl); }
@@ -81,6 +97,23 @@ export class ZpTicketFormComponent implements OnInit {
     this.contacts = this.f.customer ? await this.api.get('contacts/', { customer: this.f.customer }).catch(() => []) : [];
     const primary = this.contacts.find(c => c.is_primary);
     if (primary) this.f.contact = primary.id;
+    // v1.67.13 (service): the customer's sites and equipment
+    this.f.site = null; this.f.equipment = null; this.siteNote = '';
+    const q = { customer: this.f.customer, limit: 2000 };
+    this.sites = this.f.customer ? (await this.api.get('sites/', q).catch(() => ({ results: [] }))).results : [];
+    this.equipment = this.f.customer ? (await this.api.get('equipment/', q).catch(() => ({ results: [] }))).results : [];
+  }
+
+  equipmentFor(): any[] { return this.f.site ? this.equipment.filter(e => e.site === this.f.site) : this.equipment; }
+  siteChanged(): void {
+    if (this.f.equipment && !this.equipmentFor().some(e => e.id === this.f.equipment)) this.f.equipment = null;
+    const s = this.sites.find(x => x.id === this.f.site);
+    this.siteNote = s ? [s.address, s.access_notes ? 'Access: ' + s.access_notes : '', s.working_hours ? 'Visits: ' + s.working_hours : ''].filter(Boolean).join(' · ') : '';
+    if (s?.default_team && !this.f.team) this.f.team = s.default_team;
+  }
+  equipmentChanged(): void {
+    const e = this.equipment.find(x => x.id === this.f.equipment);
+    if (e && e.site !== this.f.site) { this.f.site = e.site; this.siteChanged(); }
   }
 
   async save(): Promise<void> {
@@ -166,7 +199,7 @@ export class ZpTicketFormComponent implements OnInit {
     </div>
   </div>
 </div>
-<app-zp-ticket-form *ngIf="creating" (closed)="creating = false" (saved)="created($event)"></app-zp-ticket-form>`,
+<app-zp-ticket-form *ngIf="creating" [customerId]="newCustomer" [equipmentId]="newEquipment" (closed)="creating = false" (saved)="created($event)"></app-zp-ticket-form>`,
 })
 export class ZpTicketsComponent implements OnInit {
   // v1.67.7 (admin): the Print button (company design) – only for documents the user may print here
@@ -182,6 +215,8 @@ export class ZpTicketsComponent implements OnInit {
            { key: 'breached', label: 'SLA breached' }, { key: 'approval', label: 'Waiting for approval' }, { key: 'waiting', label: 'Waiting for customer' }, { key: 'done', label: 'Resolved / closed' }, { key: 'all', label: 'All' }];
   loading = true;
   creating = false;
+  newCustomer: number | null = null;    // v1.67.13 (service): + Ticket from a customer or equipment page
+  newEquipment: number | null = null;
   msg = '';
   sc = STAGE_CLASS;
   pc = PRIORITY_CLASS;
@@ -192,11 +227,12 @@ export class ZpTicketsComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const qp = this.route.snapshot.queryParamMap;
     if (qp.get('view')) this.view = qp.get('view')!;
-    if (qp.get('customer')) this.f.customer = qp.get('customer');
+    if (qp.get('customer')) { this.f.customer = qp.get('customer'); this.newCustomer = +qp.get('customer')!; }
     if (qp.get('team')) this.f.team = qp.get('team');
     if (qp.get('priority')) this.f.priority = qp.get('priority');
     if (qp.get('assigned')) this.assigned = qp.get('assigned')!;   // from a report row (engineer id or "none")
     if (qp.get('new')) this.creating = true;
+    if (qp.get('equipment')) this.newEquipment = +qp.get('equipment')!;   // v1.67.13 (service): + Ticket on an equipment page
     this.zprint.docs().then(d => this.canPrint = d);   // v1.67.7 (admin)
     try { this.lk = await this.api.lookups(); } catch { /* list still loads */ }
     await this.load();

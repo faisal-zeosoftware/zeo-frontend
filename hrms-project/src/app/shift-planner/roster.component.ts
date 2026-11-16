@@ -6,7 +6,9 @@
  * API: periods/, periods/<id>/, periods/<id>/grid/?from&to, periods/<id>/cells/, periods/<id>/<action>/, upload/roster/,
  *      template/roster/, shift-master/?active=1, meta/
  */
+import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -109,6 +111,12 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           <span><i style="background:#fff4e5"></i>Public holiday</span><span><i style="background:repeating-linear-gradient(135deg,#eef6ff 0 3px,#fff 3px 6px)"></i>Leave</span>
           <span><b style="color:#b42318">!</b> problem</span><span><i style="background:#5b4fe0;border-radius:50%;width:8px;height:8px"></i>changed after publishing</span>
         </div>
+        <!-- v1.67.16 (bug list 11/11 item 13): a new roster with no shift schedules showed a grid of blank cells and nothing to choose –
+             it says what to do now -->
+        <div class="lp-msg" *ngIf="!grid.shifts?.length" data-sp-no-shifts>No shift is set up yet, so a day can only be planned as a day off.
+          Add the shifts (name, start and end time) in <a href="javascript:void(0)" (click)="router.navigate(['/main-sidebar/shift-planner/shifts'])">Shift master</a>,
+          then come back and click a day – or give the employees a shift schedule and use Fill from schedules.</div>
+        <p class="lp-muted" *ngIf="grid.shifts?.length && p.can?.edit" style="margin:4px 0 6px">Click a day to plan its shift, a day off or leave it open.</p>
         <div class="sp-grid-wrap">
           <table class="sp-grid" zPlain>
             <thead><tr><th class="who">Employee</th><th *ngFor="let d of grid.days" [class.we]="d.weekday === 'Sat' || d.weekday === 'Sun'">{{ d.weekday }}<br>{{ d.day }}</th><th>Hours</th></tr></thead>
@@ -123,6 +131,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
                     <span class="time" *ngIf="c.start">{{ c.start }}</span>
                     <span class="flag" *ngIf="c.problems.length" [ngClass]="worst(c)">!</span>
                     <span class="chg" *ngIf="c.changed"></span>
+                    <span class="empty" *ngIf="!c.shift_id && !c.off && !c.start && !c.holiday && !c.leave" aria-hidden="true">–</span>
                   </button>
                 </td>
                 <td>{{ r.hours }}</td>
@@ -196,12 +205,19 @@ export class SpRosterComponent implements OnInit {
   msg = ''; msgErr = false; busy = false;
   nice = niceDate;
 
-  constructor(private api: SpApiService, private cd: ChangeDetectorRef) {}
+  constructor(private api: SpApiService, private cd: ChangeDetectorRef, public router: Router, private route: ActivatedRoute) {}
 
   async ngOnInit(): Promise<void> {
     try { this.meta = await this.api.meta(); } catch (e) { this.say(SpApiService.error(e), true); }
     this.shifts = await this.api.get('shift-master/', { active: 1 }).catch(() => []);
     await this.loadList();
+    // v1.67.19 (shift check 8): …/shift-planner/rosters/<id> opens that roster – the link the approver gets (bell notice, Home ›
+    // Needs your action); the approver named on a roster may open it without the roster rights of the menu
+    const id = Number(this.route.snapshot.paramMap.get('id') || 0);
+    if (id) {
+      try { const x = (this.list || []).find((r: any) => r.id === id) || await this.api.get(`periods/${id}/`); await this.open(x?.period || x); }
+      catch (e) { this.say(SpApiService.error(e), true); }
+    }
   }
   say(m: string, err = false): void { this.msg = m; this.msgErr = err; this.cd.markForCheck(); }
   async loadList(): Promise<void> { try { this.list = await this.api.get('periods/', { status: this.statusFilter }); } catch (e) { this.say(SpApiService.error(e), true); } this.cd.markForCheck(); }
@@ -286,7 +302,7 @@ export class SpRosterComponent implements OnInit {
       await this.loadGrid();
     } catch (e) { this.problems = (e as any)?.error?.problems || []; this.say(SpApiService.error(e), true); }
   }
-  reject(): void { const note = prompt('Why is the roster sent back? The planner sees this note.'); if (note) this.action('reject', { note }); }
+  async reject(): Promise<void> { const note = await zPrompt('The planner sees this note.', { title: 'Send the roster back', ok: 'Send back', danger: true, input: { label: 'Why is the roster sent back?', required: true, multiline: true } }); if (note) this.action('reject', { note }); }   // v1.67.19 (13)
   copyWeek(): void { this.action('copy-week', { target_start: this.weekFrom }); }
   async remove(): Promise<void> {
     if (!(await zConfirm('Delete this draft roster?'))) return;

@@ -60,6 +60,20 @@ const PRIOS = ['critical', 'high', 'medium', 'low'];
           <label>Ticket prefix<input [(ngModel)]="s.ticket_prefix"></label><label>AMC prefix<input [(ngModel)]="s.amc_prefix"></label>
           <label>Development request prefix<input [(ngModel)]="s.dev_prefix"></label><label>Change request prefix<input [(ngModel)]="s.cr_prefix"></label>
           <label>Project prefix<input [(ngModel)]="s.project_prefix"></label><label>Customer prefix<input [(ngModel)]="s.customer_prefix"></label>
+          <div class="zp-section">Billing (PI, tax invoice, payments)</div>
+          <label>Tax invoices are made in<select [(ngModel)]="s.invoices_made_in" data-zp-made-in><option value="zeo">ZEO (numbered here)</option><option value="external">Accounting system (only the number is kept)</option></select></label>
+          <label>VAT rate %<input [(ngModel)]="s.default_vat_rate" inputmode="decimal"></label>
+          <label>Payment due after (days, when the customer has no terms)<input type="number" [(ngModel)]="s.default_payment_days"></label>
+          <label>Billing to-dos go to<select [(ngModel)]="s.billing_user"><option [ngValue]="null">Project managers / support managers</option>
+            <option *ngFor="let u of billUsers" [ngValue]="u.id">{{ u.name }}</option></select></label>
+          <label>Follow up a sent PI after (days)<input type="number" [(ngModel)]="s.pi_followup_days"></label>
+          <label>Remind when an item waits for its PI / invoice (days)<input type="number" [(ngModel)]="s.pi_to_create_days"></label>
+          <label class="wide">Printed on PIs and invoices (bank details, terms)<textarea [(ngModel)]="s.invoice_terms"></textarea></label>
+          <div class="zp-section">Field service (service report, parts, preventive visits)</div>
+          <label>Chargeable hourly rate (when the contract has none)<input [(ngModel)]="s.labour_rate" inputmode="decimal" data-zp-labour-rate></label>
+          <label>Markup on chargeable parts %<input [(ngModel)]="s.parts_markup" inputmode="decimal"></label>
+          <label>Plan preventive visits ahead (days)<input type="number" min="0" [(ngModel)]="s.ppm_horizon_days"></label>
+          <label class="ck"><input type="checkbox" [(ngModel)]="s.report_to_customer"> E-mail the service report to the customer when a job is finished</label>
           <div class="zp-section">Customer portal</div>
           <label class="ck"><input type="checkbox" [(ngModel)]="s.portal_enabled"> Portal switched on</label>
           <label class="ck"><input type="checkbox" [(ngModel)]="s.portal_show_hours"> Customers see AMC hours used / left</label>
@@ -147,6 +161,7 @@ export class ZpSetupComponent implements OnInit {
   days = DAYS;
   prios = PRIOS;
   pw = '';
+  billUsers: any[] = [];   // v1.67.13 (billing)
   newName = '';
   msg = '';
   ok = '';
@@ -156,6 +171,7 @@ export class ZpSetupComponent implements OnInit {
     const t = this.route.snapshot.queryParamMap.get('tab') || this.route.snapshot.data['tab'];
     if (t && this.tabs.some(x => x.k === t)) this.tab = t;
     this.lk = await this.api.lookups().catch(() => this.lk);
+    this.billUsers = await this.api.get('billing/users/').catch(() => []);
     await this.load();
   }
   async load(): Promise<void> {

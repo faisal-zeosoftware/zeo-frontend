@@ -126,3 +126,46 @@
 /* v1.15.0 plan timeline */
 .zp-gantt { position: relative; height: 10px; background: #eef0f6; border-radius: 5px; }
 .zp-gantt > div { position: absolute; top: 0; height: 10px; border-radius: 5px; }
+/* v1.67.13 (service): the pop-up forms sit below the fixed top bar (the page's stacking keeps the top bar above the backdrop,
+   so a tall form's header and close button were hidden under it) */
+.ex-back { padding-top: 72px; }
+.ex-modal { max-height: calc(100dvh - 84px); }
+/* v1.67.13 (billing) */
+.zp-bill-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.zp-bill-tiles .ex-tile.on { box-shadow: 0 0 0 3px rgba(91, 79, 224, .35); }
+.zp-bill-tiles .ex-tile.bad { border-top-color: #d92d20; }
+.zp-bill-tiles .ex-tile .num { font-size: 22px; }
+@media (max-width: 900px) { .zp-bill-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ex-tag.st-planned, .ex-tag.bd-draft { background: #f1f2f6; color: #4a4f63; }
+.ex-tag.st-pi_to_create { background: #fff4e5; color: #9a5b00; }
+.ex-tag.st-pi_created, .ex-tag.st-pi_sent, .ex-tag.bd-sent { background: #e6f4fb; color: #0b6a93; }
+.ex-tag.st-to_invoice, .ex-tag.bd-accepted { background: #fdf0ff; color: #8e24aa; }
+.ex-tag.st-invoiced, .ex-tag.bd-issued { background: #efedff; color: #4338ca; }
+.ex-tag.st-partly_paid { background: #fffbe6; color: #8a6d00; }
+.ex-tag.st-paid, .ex-tag.bd-converted { background: #e8f7ef; color: #1f7a4d; }
+.ex-tag.st-cancelled, .ex-tag.bd-cancelled { background: #fff0f0; color: #b42318; }
+.zp-bill-head { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-bottom: 8px; font-size: 13px; }
+.zp-bill-tot { margin: 10px 0 0 auto; width: min(320px, 100%); font-size: 13px; }
+.zp-bill-tot div { display: flex; justify-content: space-between; padding: 3px 0; }
+.zp-bill-tot div.big { border-top: 1px solid #dcdfea; font-size: 14px; }
+.zp-fu { border-bottom: 1px solid #eef0f5; padding: 6px 0; font-size: 13px; }
+.zp-clip { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zp-acts { white-space: nowrap; } .zp-acts .ex-btn { margin: 0 4px 4px 0; }
+/* v1.67.13 (collections, support planner) */
+.zp-inl { display: inline-flex; align-items: center; gap: 6px; }
+.zp-hl td { background: #fffbe6 !important; }
+.zp-total td { border-top: 2px solid #c9cfdd; }
+.ex-tag.src-opening { background: #f1f2f6; color: #4a4f63; } .ex-tag.src-crm { background: #e6f4fb; color: #0b6a93; }
+.ex-tag.src-project { background: #efedff; color: #4338ca; } .ex-tag.src-amc { background: #fdf0ff; color: #8e24aa; }
+.ex-tag.cs-open { background: #fff4e5; color: #9a5b00; } .ex-tag.cs-partly { background: #fffbe6; color: #8a6d00; }
+.ex-tag.cs-collected { background: #e8f7ef; color: #1f7a4d; } .ex-tag.cs-cancelled { background: #fff0f0; color: #b42318; }
+.zp-plan td, .zp-plan th { vertical-align: top; min-width: 130px; }
+.zp-plan td:first-child, .zp-plan th:first-child { min-width: 150px; }
+.zp-plan .zp-today { background: #f7f6ff; }
+.zp-job { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; border: 1px solid #dcdfea; border-left: 4px solid #5b4fe0; border-radius: 8px;
+  background: #fff; padding: 5px 7px; margin-bottom: 5px; font: inherit; font-size: 12px; cursor: pointer; color: #1d2033; }
+.zp-job span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.zp-job.pr-high { border-left-color: #f59e0b; } .zp-job.pr-critical { border-left-color: #d92d20; } .zp-job.pr-low { border-left-color: #94a3b8; }
+.zp-job.js-done { opacity: .6; } .zp-job.js-cancelled { opacity: .45; text-decoration: line-through; }
+.zp-load { font-size: 11px; color: #6b7185; margin-bottom: 4px; } .zp-load.over { color: #b42318; font-weight: 600; }
+.zp-nowrap td.r, .zp-nowrap th.r { white-space: nowrap; }

@@ -81,7 +81,7 @@ export const SHORTCUTS: { keys: string[]; what: string }[] = [
       <div class="zp-quick">
         <button type="button" class="zp-qi" data-quick="todo" (click)="openForm('todo')"><mat-icon>task_alt</mat-icon><b>{{ 'To-do' | t }}</b><small>{{ 'For you or a colleague' | t }}</small></button>
         <button type="button" class="zp-qi" data-quick="leave" *ngIf="quick?.employee_id" (click)="openForm('leave')"><mat-icon>beach_access</mat-icon><b>{{ 'Leave request' | t }}</b><small>{{ 'Sent to your manager' | t }}</small></button>
-        <button type="button" class="zp-qi" data-quick="claim" *ngIf="quick?.employee_id" (click)="go(ms + 'self-service/claims')"><mat-icon>request_quote</mat-icon><b>{{ 'Claim or request' | t }}</b><small>{{ 'Expense, letter, document…' | t }}</small></button>
+        <button type="button" class="zp-qi" data-quick="claim" *ngIf="quick?.employee_id" (click)="go(ms + 'self-service/requests')"><mat-icon>request_quote</mat-icon><b>{{ 'Claim or request' | t }}</b><small>{{ 'Expense, letter, document…' | t }}</small></button>
       </div>
       <div class="zp-in sm" *ngIf="quick?.records?.length">
         <mat-icon aria-hidden="true">filter_list</mat-icon>

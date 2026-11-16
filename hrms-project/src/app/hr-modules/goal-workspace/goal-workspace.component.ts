@@ -22,10 +22,11 @@ export const SHEET_FLOW = [
  * One workspace for Goal Setting, Mid-Year Check-in, Self Appraisal and Manager Review.
  * Route data 'mode' decides the default list (mine / team) and the screen title.
  */
+import { ZImportButtonComponent } from '../../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-hr-goal-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [ZImportButtonComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './goal-workspace.component.html',
   styleUrls: ['../hr-shared.css', './goal-workspace.component.css'],
 })

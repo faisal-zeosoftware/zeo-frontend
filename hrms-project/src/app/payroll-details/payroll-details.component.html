@@ -92,7 +92,7 @@
           <div class="pc-info-col">
             <div class="pc-info-row" *ngIf="payslipPreferences.showBranch">
               <span class="pc-label">Branch</span>
-              <span class="pc-value">: {{ names(payslipDetails.payroll_run?.branch) }}</span>
+              <span class="pc-value">: {{ payslipDetails.employee_details?.branch || names(payslipDetails.payroll_run?.branch) }}</span>
             </div>
             <div class="pc-info-row">
               <span class="pc-label">{{ ibanIsCard ? ('Salary card' | t) : 'IBAN' }}</span>
@@ -133,7 +133,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td class="pc-total-label">Total Allowance</td>
+              <td class="pc-total-label">Total earnings</td>
               <td class="pc-num pc-total-label">{{ payslipDetails.total_additions }}</td>
               <td class="pc-total-label">Total Deduction</td>
               <td class="pc-num pc-total-label">{{ payslipDetails.total_deductions }}</td>
@@ -207,9 +207,9 @@
           <div><strong>Employee ID:</strong> {{ payslipDetails.employee }}</div>
           <div><strong>Payroll Period:</strong> {{ monthName }} {{ payslipDetails.payroll_run?.year }}</div>
           <div><strong>Payment Date:</strong> {{ ln.dmy(payslipDetails.payroll_run?.payment_date) }}</div>
-          <div><strong>Branch:</strong> {{ names(payslipDetails.payroll_run?.branch) }}</div>
-          <div><strong>Department:</strong> {{ names(payslipDetails.payroll_run?.department) }}</div>
-          <div><strong>Category:</strong> {{ names(payslipDetails.payroll_run?.category) }}</div>
+          <div><strong>Branch:</strong> {{ payslipDetails.employee_details?.branch || names(payslipDetails.payroll_run?.branch) }}</div>
+          <div><strong>Department:</strong> {{ payslipDetails.employee_details?.department || names(payslipDetails.payroll_run?.department) }}</div>
+          <div><strong>Category:</strong> {{ payslipDetails.employee_details?.category || names(payslipDetails.payroll_run?.category) }}</div>
           <div><strong>Total Working Days:</strong> {{ payslipDetails.total_working_days }}</div>
 
           <div><strong>Days Worked:</strong> {{ payslipDetails.days_worked }}</div>
@@ -237,7 +237,7 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="2"><strong>Total Allowance:</strong></td>
+              <td colspan="2"><strong>Total earnings:</strong></td>
               <td>{{ payslipDetails.total_additions }}</td>
               <td><strong>Total Deduction:</strong></td>
               <td>{{ payslipDetails.total_deductions }}</td>

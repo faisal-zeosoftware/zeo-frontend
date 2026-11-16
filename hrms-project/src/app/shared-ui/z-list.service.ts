@@ -4,6 +4,7 @@ import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, shareReplay, tap } from 'rxjs/operators';
 import { checkValue } from './field-types';
 import { environment } from '../../environments/environment';
+import { setZFormExtras } from './z-form.component';   // v1.67.19 (field check)
 
 export interface DirEmp {
   id: number; code: string; name: string;
@@ -40,7 +41,7 @@ export class ZListService {
     const items = Array.isArray(body) ? body : (body && Array.isArray(body.results) ? body.results : null);
     if (!items) { return; }
     const path = url.replace(this.api, '').split('?')[0];
-    if (/\/(tools|dashboard)\/|permissions\/|notification/i.test(path)) { return; }
+    if (/\/(tools|dashboard)\/|permissions\/|notification|noification|notify\//i.test(path)) { return; }   // v1.67.17: the misspelt Doc-request-noification poll (bell) is not a list of the screen
     const route = location.pathname;
     this.recorded = this.recorded.filter(r => !(r.path === path && r.route === route));
     this.recorded.push({ url, path, route, items: items.slice(0, 300), at: Date.now() });
@@ -60,7 +61,13 @@ export class ZListService {
     // branch / department / category had to be typed). The empty table belongs to the list API that answered with no rows.
     rowTexts = (rowTexts || []).filter(r => r.filter(t => t && t.trim()).length >= 2);   // "No records found" rows are not data
     if (!rowTexts.length) {
-      const empty = this.recorded.filter(r => r.route === route && !r.items.length && !/\/(branch|brnch|country|state|currency|users?)\b/i.test(r.path));
+      const empty = this.recorded.filter(r => r.route === route && !r.items.length && !/\/(branch|brnch|country|state|currency|users?)\b/i.test(r.path) && !/notify|notifi|noifi/i.test(r.path));
+      // v1.67.17: prefer the empty list named like the screen (request-type → /employee/api/request-type/); before, the newest empty
+      // answer won, and a poll that answered later (leave-ApprovalNotify) took the import of an empty Request types list
+      const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const seg = norm(route.split('/').filter(Boolean).pop() || '');
+      const named = seg ? empty.filter(r => norm(r.path).includes(seg)) : [];
+      if (named.length) { return named[named.length - 1].path; }
       return empty.length ? empty[empty.length - 1].path : null;
     }
     const cands = this.recorded.filter(r => r.route === route && r.items.length);
@@ -176,7 +183,26 @@ export class ZListService {
  */
 @Injectable()
 export class ZListRecorderInterceptor implements HttpInterceptor {
-  constructor(private z: ZListService, private injector: Injector) {}
+  constructor(private z: ZListService, private injector: Injector) { setZFormExtras(this); }   // v1.67.19 (field check)
+
+  /** v1.67.19 (field check): the forms that save with fetch (z-form) – the same checks as for the screens' own calls. */
+  async beforeSave(method: string, url: string): Promise<{ snap: any[]; msg: string }> {
+    const rec = this.rec;
+    const forms = rec ? rec.formsFor(method, url) : [];
+    for (const f of forms) {
+      const errs: string[] = f.check ? f.check() : f.fields.map((d: any) => checkValue(d, f.values[d.name])).filter(Boolean);
+      if (errs.length) { f.onError(errs.join(' ')); return { snap: [], msg: errs.join(' ') }; }
+    }
+    const snap = forms.map((f: any) => ({ f, values: { ...f.values } }));
+    if (!snap.length) { return { snap, msg: '' }; }
+    const msg = await this.preCheck(rec, { url } as HttpRequest<any>, snap);
+    if (msg) { snap.forEach((x: any) => x.f.onError(msg)); }
+    return { snap, msg };
+  }
+
+  async afterSave(method: string, url: string, body: any, snap: any[]): Promise<void> {
+    if (snap.length && this.rec) { await this.saveExtras(this.rec, { url } as HttpRequest<any>, body, snap); }
+  }
 
   private get rec(): any {
     // lazy: the record service also uses HttpClient

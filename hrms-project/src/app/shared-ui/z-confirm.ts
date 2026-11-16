@@ -21,6 +21,8 @@ export interface ZConfirmOptions {
   typed?: string;      // the exact text (e.g. the company name) to type; OK stays off until it matches
   typedLabel?: string; // default 'Type "{0}" to confirm'
   note?: string;       // a small line under the list
+  // v1.67.19 (shift check 13): a text box (zPrompt) – the browser's prompt() is replaced by this window
+  input?: { label?: string; placeholder?: string; required?: boolean; value?: string; multiline?: boolean };
 }
 
 const CSS = `
@@ -54,9 +56,9 @@ function esc(s: any): string {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as any)[c]);
 }
 
-function show(message: any, o: ZConfirmOptions): Promise<boolean> {
-  return new Promise<boolean>(resolve => {
-    if (typeof document === 'undefined') { resolve(false); return; }
+function show(message: any, o: ZConfirmOptions): Promise<{ ok: boolean; text: string }> {
+  return new Promise<{ ok: boolean; text: string }>(resolve => {
+    if (typeof document === 'undefined') { resolve({ ok: false, text: '' }); return; }
     if (!document.getElementById('zcf-css')) {
       const st = document.createElement('style'); st.id = 'zcf-css'; st.textContent = CSS; document.head.appendChild(st);
     }
@@ -72,11 +74,14 @@ function show(message: any, o: ZConfirmOptions): Promise<boolean> {
     const note = o.note ? `<p class="zcf-note">${esc(i18nMessage(o.note))}</p>` : '';
     const typed = o.typed ? `<label class="zcf-typed"><span>${esc(i18nT(o.typedLabel || 'Type "{0}" to confirm', [o.typed]))}</span>
       <input type="text" autocomplete="off" spellcheck="false" data-zconfirm-typed dir="auto"></label>` : '';
+    const ask = o.input ? `<label class="zcf-typed"><span>${esc(i18nT(o.input.label || ''))}</span>
+      ${o.input.multiline ? `<textarea rows="3" data-zconfirm-input dir="auto" style="border:1px solid #dfe1ea;border-radius:8px;padding:8px 10px;font:inherit;resize:vertical"></textarea>`
+        : `<input type="text" autocomplete="off" data-zconfirm-input dir="auto">`}</label>` : '';
     host.innerHTML = `<div class="zcf-veil"></div>
 <div class="zcf-box" role="alertdialog" aria-modal="true" aria-labelledby="zcf-t" aria-describedby="zcf-m" tabindex="-1">
   <div class="zcf-head"><h2 class="zcf-title" id="zcf-t">${esc(i18nT(o.title || 'Please confirm'))}</h2></div>
   <p class="zcf-msg" id="zcf-m">${esc(i18nMessage(String(message ?? '')))}</p>
-  ${items}${note}${typed}
+  ${items}${note}${typed}${ask}
   <div class="zcf-foot">
     <button type="button" class="zcf-btn" data-zconfirm-cancel>${esc(i18nT(o.cancel || 'Cancel'))}</button>
     <button type="button" class="zcf-btn ${o.danger ? 'danger' : 'primary'}" data-zconfirm-ok>${esc(okText)}</button>
@@ -85,7 +90,13 @@ function show(message: any, o: ZConfirmOptions): Promise<boolean> {
     let done = false;
     const okBtn = host.querySelector('[data-zconfirm-ok]') as HTMLButtonElement;
     const typedIn = host.querySelector('[data-zconfirm-typed]') as HTMLInputElement | null;
-    const matches = () => !typedIn || typedIn.value.trim() === String(o.typed || '').trim();
+    const askIn = host.querySelector('[data-zconfirm-input]') as HTMLInputElement | HTMLTextAreaElement | null;
+    if (askIn) {
+      if (o.input?.placeholder) { askIn.placeholder = i18nT(o.input.placeholder); }
+      askIn.value = o.input?.value || '';
+      if (o.input?.required) { okBtn.disabled = !askIn.value.trim(); askIn.addEventListener('input', () => { okBtn.disabled = !askIn.value.trim(); }); }
+    }
+    const matches = () => (!typedIn || typedIn.value.trim() === String(o.typed || '').trim()) && (!askIn || !o.input?.required || !!askIn.value.trim());
     if (typedIn) {
       okBtn.disabled = true;
       typedIn.addEventListener('input', () => { okBtn.disabled = !matches(); });
@@ -96,13 +107,13 @@ function show(message: any, o: ZConfirmOptions): Promise<boolean> {
       document.removeEventListener('keydown', onKey, true);
       host.remove();
       try { prev?.focus?.(); } catch { /* element gone */ }
-      resolve(v);
+      resolve({ ok: v, text: askIn ? askIn.value.trim() : '' });
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
-      else if (e.key === 'Enter' && !(e.target as HTMLElement)?.matches?.('[data-zconfirm-cancel]')) { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === 'Enter' && !(e.target as HTMLElement)?.matches?.('[data-zconfirm-cancel], textarea')) { e.preventDefault(); e.stopPropagation(); finish(true); }
       else if (e.key === 'Tab') {   // keep the focus inside the window
-        const b = Array.from(host.querySelectorAll('input, button:not(:disabled)')) as HTMLElement[];
+        const b = Array.from(host.querySelectorAll('input, textarea, button:not(:disabled)')) as HTMLElement[];
         const i = b.indexOf(document.activeElement as HTMLElement);
         e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus();
       }
@@ -112,13 +123,21 @@ function show(message: any, o: ZConfirmOptions): Promise<boolean> {
     host.querySelector('[data-zconfirm-ok]')!.addEventListener('click', () => finish(true));
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(host);
-    setTimeout(() => ((typedIn || host.querySelector('[data-zconfirm-ok]')) as HTMLElement | null)?.focus(), 0);
+    setTimeout(() => ((typedIn || askIn || host.querySelector('[data-zconfirm-ok]')) as HTMLElement | null)?.focus(), 0);
   });
 }
 
 /** Ask the user; resolves true for the action button, false for Cancel / Esc / outside. */
 export function zConfirm(message: any, opts: ZConfirmOptions = {}): Promise<boolean> {
-  const run = queue.then(() => show(message, opts));
+  const run = queue.then(() => show(message, opts)).then(r => r.ok);
   queue = run.catch(() => false);
+  return run;
+}
+
+/** v1.67.19 (shift check 13): ask for a text in ZEO's own window (instead of the browser's prompt()). Resolves the text, or null for
+ *  Cancel / Esc. With input.required the OK button waits for a text. */
+export function zPrompt(message: any, opts: ZConfirmOptions = {}): Promise<string | null> {
+  const run = queue.then(() => show(message, { ...opts, input: { ...(opts.input || {}) } })).then(r => (r.ok ? r.text : null));
+  queue = run.catch(() => null);
   return run;
 }

@@ -78,10 +78,13 @@ export class ZReportComponent implements OnInit, OnDestroy {
   noDefaults = false;
   fav = false;
   section = '';
-  presets = [
+  maxMonths = 0;   // v1.67.17
+  private presetsFor = '';
+  static readonly ALL_PRESETS = [
     { k: 'month', l: 'This month' }, { k: 'lmonth', l: 'Last month' }, { k: 'quarter', l: 'This quarter' },
     { k: 'year', l: 'This year' }, { k: 'lyear', l: 'Last year' },
   ];
+  presets = [...ZReportComponent.ALL_PRESETS];
   private subs: Subscription[] = [];
   @ViewChildren(ZListDirective) private lists?: QueryList<ZListDirective>;   // v1.16.0: e-mail what the list shows
 
@@ -100,6 +103,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.key = nk; this.note = ''; this.fav = zrepGet('fav').includes(nk);
       this.noDefaults = q.get('all') === '1';
       this.from = q.get('from') || ''; this.to = q.get('to') || ''; this.preset = '';
+      if (this.key !== this.presetsFor) { this.presetsFor = this.key; this.maxMonths = 0; this.presets = [...ZReportComponent.ALL_PRESETS]; }   // v1.67.17
       this.asOf = q.get('as_of') || null;
       this.drillF = q.keys.filter(k => k.startsWith('f_')).map(k => ({ key: k.slice(2), label: k.slice(2), value: q.get(k) || '' }));
       this.nz = q.get('nz') || '';
@@ -164,7 +168,9 @@ export class ZReportComponent implements OnInit, OnDestroy {
       // v1.62.0 reports: a merged report opens the report it was merged into (old addresses keep working)
       if (d.ui?.redirect && d.ui.redirect !== this.key) { this.router.navigate(['/main-sidebar/report-options/r', d.ui.redirect], { queryParams: this.route.snapshot.queryParams, replaceUrl: true }); return; }
       this.ui = d.ui || {}; this.section = d.section || '';
-      this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period; this.asOf = d.as_of || null; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
+      this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period;
+      // v1.67.17: a report whose description says "up to N months" never accepts a year – hide This year / Last year from the start
+      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
       if (d.period) { this.from = d.period.from; this.to = d.period.to; }
       this.preset = this.presets.find(p => { const [a, b] = this.range(p.k); return a === this.from && b === this.to; })?.k || '';
       this.columns = i18nLocalize(cpServerFields(d.columns || [], this.cp)); this.all = d.rows; this.serverTotals = d.totals || {};
@@ -183,6 +189,10 @@ export class ZReportComponent implements OnInit, OnDestroy {
     } catch (e: any) {
       if (seq !== this.seq) { return; }
       this.error = e?.error?.detail || i18nT(e?.status === 403 ? 'You may not run this report.' : 'The report could not be run. Try again.');
+      // v1.67.17: some reports allow at most 3 months – "This year" / "Last year" always failed there; hide the longer
+      // presets for this report and say so
+      const mm = /at most (\d+) months/i.exec(String(e?.error?.detail || ''));
+      if (mm) { this.maxMonths = Number(mm[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k) || this.maxMonths >= 12); }
       this.rows = []; this.all = []; this.columns = [];
       // v1.11.0: keep the period picker so a too-wide range can be corrected (e.g. "Choose at most 3 months")
       if (this.from && this.to && e?.status === 400) { this.hasPeriod = true; }

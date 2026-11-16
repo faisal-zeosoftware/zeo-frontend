@@ -615,7 +615,9 @@ export class ZRecordPanelComponent implements OnInit, OnDestroy {
       if (!this.users.length) { this.rec.users().subscribe(u => { this.users = u; if (!u.some(x => x.id === this.me)) { this.users.unshift({ id: this.me, name: 'Me' }); } this.cd.detectChanges(); }); }
     }
   }
-  isoIn(days: number): string { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+  // v1.67.19 (inbox): the LOCAL date – toISOString() is UTC, so in the UAE before 04:00 "today" was yesterday (a reminder or
+  // activity due today was saved as overdue) and "Tomorrow" was today
+  isoIn(days: number): string { const d = new Date(); d.setDate(d.getDate() + days); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   due(days: number): void { this.act.due_date = this.isoIn(days); }
 
   pickNoteFiles(ev: Event): void { this.noteFiles.push(...Array.from((ev.target as HTMLInputElement).files || [])); }

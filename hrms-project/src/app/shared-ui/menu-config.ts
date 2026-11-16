@@ -118,7 +118,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'My leave', hint: 'Apply, balance, status', link: M + 'self-service/leave', icon: 'event_busy' },
           { label: 'My attendance', link: M + 'attendance-plus/my-attendance', icon: 'fingerprint' },
           { label: 'My payslips', link: M + 'self-service/payslips', icon: 'receipt' },
-          { label: 'Claims and requests', link: M + 'self-service/claims', icon: 'request_quote' },
+          { label: 'My requests', link: M + 'self-service/requests', icon: 'request_quote' },
           { label: 'My air ticket', link: M + 'self-service/air-ticket', icon: 'flight' },   // v1.62.0 air ticket
         ] },
         { title: 'Performance and learning', items: [
@@ -673,6 +673,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'pj-mywork', label: 'My work', icon: 'work_history', sections: [
         { title: 'My work', items: [
           { label: 'My work', hint: 'My tickets, time and approvals', link: Z + 'my-work', icon: 'work_history' },
+          { label: 'My support jobs', hint: 'Jobs planned for me – customer, site, equipment', link: Z + 'my-support-jobs', icon: 'calendar_month' },   // v1.67.13
+          { label: 'My van', hint: 'Parts in my van', link: Z + 'my-van', icon: 'local_shipping' },   // v1.67.14 (field service)
           { label: 'IT helpdesk', hint: 'Raise and follow your own requests', link: Z + 'helpdesk', icon: 'support_agent' },
           { label: 'My timesheet', link: M + 'project-options/my-timesheet', icon: 'timer' },
         ] },
@@ -680,6 +682,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'pj-support', label: 'Support', icon: 'confirmation_number', sections: [
         { title: 'Support', items: [
           { label: 'Tickets', link: Z + 'tickets', icon: 'confirmation_number', perms: ['view_ticket', 'work_ticket', 'assign_ticket', 'add_ticket'] },
+          { label: 'Support planner', hint: 'Plan jobs by day and person – allocating creates the ticket and notifies', link: Z + 'support-planner', icon: 'calendar_month', perms: ['assign_ticket', 'work_ticket', 'view_ticket'] },   // v1.67.13
+          { label: 'Van stock', hint: 'Parts in every van – restock from the store', link: Z + 'van-stock', icon: 'local_shipping', perms: ['assign_ticket'] },   // v1.67.14
+          { label: 'Service KPIs', hint: 'First-time fix, SLA, preventive visits, technician use, rating – and the service reports', link: Z + 'service-kpis', icon: 'insights', perms: ['assign_ticket', 'approve_changerequest'] },   // v1.67.14; v1.67.17 (checklist 47) + Management
           { label: 'Development requests', link: Z + 'dev-requests', icon: 'code',
             perms: ['view_devrequest', 'add_devrequest', 'approve_tech_devrequest', 'approve_commercial_devrequest', 'work_ticket'] },
           { label: 'Work log approvals', link: Z + 'worklogs', icon: 'fact_check', perms: ['approve_worklog', 'assign_ticket'] },
@@ -689,9 +694,12 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Customers & AMC', items: [
           { label: 'Customers', link: Z + 'customers', icon: 'apartment', perms: ['view_customer'] },
           { label: 'Business partners', hint: 'Customers, suppliers and contractors shared by every app', link: MS + 'r/partner', icon: 'diversity_2', perms: ['view_customer', 'mst_manager', 'mst_viewer'] },   // v1.42.0
+          { label: 'Sites', hint: 'Customer sites: address, GPS, access notes', link: Z + 'sites', icon: 'location_on', perms: ['view_customer', 'view_amccontract', 'view_ticket', 'work_ticket', 'assign_ticket'] },   // v1.67.13 (service)
+          { label: 'Equipment', hint: 'Customer equipment, warranty, QR labels', link: Z + 'equipment', icon: 'precision_manufacturing', perms: ['view_customer', 'view_amccontract', 'view_ticket', 'work_ticket', 'assign_ticket'] },
           { label: 'AMC contracts', link: Z + 'contracts', icon: 'verified', perms: ['view_amccontract'] },
           { label: 'Renewals', hint: 'Contracts ending in 90 days or expired', link: Z + 'renewals', icon: 'autorenew', perms: ['view_amccontract'] },
-          { label: 'Billing', hint: 'AMC instalments and milestones to invoice', link: Z + 'billing', icon: 'receipt_long', perms: ['view_amcbilling', 'view_projectfinance'] },
+          { label: 'Billing and collections', hint: 'PI, tax invoice, payments and follow-ups for milestones and AMC lines', link: Z + 'billing', icon: 'receipt_long', perms: ['view_amcbilling', 'view_projectfinance'] },   // v1.67.13 (billing)
+          { label: 'Collection planner', hint: 'Opening, CRM, project and AMC collections – follow-ups and report', link: Z + 'collection-planner', icon: 'event_available', perms: ['view_amcbilling', 'view_projectfinance'] },   // v1.67.13 (collections)
         ] },
       ] },
       { key: 'pj-delivery', label: 'Delivery', icon: 'account_tree', parents: ['project-options'], sections: [
@@ -751,6 +759,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Projects settings', hint: 'SLA, teams, products, categories, portal, mailbox', link: Z + 'setup', icon: 'tune',
             perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
           { label: 'Notifications', hint: 'Company e-mail and to-do settings', link: Z + 'notifications', icon: 'notifications', perms: ['change_projectssettings'] },
+          { label: 'Industry packs', hint: 'Service industries and their ready-made lists', link: Z + 'industry-packs', icon: 'category', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },   // v1.67.13 (service)
+          { label: 'Equipment categories', link: Z + 'equipment-categories', icon: 'devices_other', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
+          { label: 'AMC types', link: Z + 'amc-types', icon: 'workspace_premium', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
           { label: 'Project stages', link: M + 'project-options/project-stages', icon: 'view_kanban', perms: ['view_projectstage'] },
           { label: 'Project master (basic list)', link: M + 'project-options/project-master', icon: 'list', perms: ['view_project'] },
         ] },
@@ -1117,7 +1128,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Management of change', link: H + 'r/moc', icon: 'change_circle' },
         ] },
         { title: 'Performance', items: [
-          { label: 'KPIs and objectives', link: H + 'r/kpis', icon: 'monitoring', perms: ['hse_manager', 'hse_officer', 'hse_site_manager', 'hse_senior_mgmt'] },
+          { label: 'KPIs and objectives', link: H + 'r/kpis', icon: 'insights', perms: ['hse_manager', 'hse_officer', 'hse_site_manager', 'hse_senior_mgmt'] },
           { label: 'Management reviews', link: H + 'r/reviews', icon: 'groups', perms: ['hse_manager', 'hse_officer', 'hse_site_manager', 'hse_senior_mgmt'] },
         ] },
       ] },
@@ -1135,7 +1146,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
       ] },
       { key: 'hse-reports', label: 'Reports', icon: 'summarize', sections: [
         { title: 'Performance', items: [
-          { label: 'HSE performance by month', link: RC + 'hse-monthly', icon: 'monitoring', perms: [...HSE_STAFF, 'hse_senior_mgmt'] },
+          { label: 'HSE performance by month', link: RC + 'hse-monthly', icon: 'insights', perms: [...HSE_STAFF, 'hse_senior_mgmt'] },
           { label: 'Incident register', link: RC + 'hse-incidents', icon: 'personal_injury', perms: [...HSE_STAFF, 'hse_senior_mgmt'] },
           { label: 'Permit register', link: RC + 'hse-permits', icon: 'assignment', perms: [...HSE_STAFF, 'hse_senior_mgmt'] },
           { label: 'Corrective actions (CAPA)', link: RC + 'hse-actions', icon: 'task_alt', perms: [...HSE_STAFF, 'hse_senior_mgmt'] },
@@ -1177,7 +1188,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             // v1.67.8 (fixes) item 4: the accounting integration for a company without Payroll (Property, HR expense claims, Asset Management
             // post journals too); with Payroll it stays in Payroll › Accounting
             { label: 'Accounting integration', hint: 'Accounting app, account mapping and journals of the apps that post to accounting', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'], country: '!app:payroll,app:hrms|assets|property' },
-            { label: 'Print templates', hint: 'Designs of the payslip, letters and every printed document', link: M + 'settings/print-templates', icon: 'print', perms: ['*admin', 'manage_printtemplate'] },   // v1.62.0 print
+            { label: 'Print templates', hint: 'Designs of every printed document', link: M + 'settings/print-templates', icon: 'print', perms: ['*admin', 'manage_printtemplate'] },   // v1.62.0 print
             { label: 'AI settings', hint: 'Built-in (free) or an external AI for Ask ZEO and documents', link: M + 'settings/ai-settings', icon: 'smart_toy', perms: ['*admin'] },   // v1.16.0
           ] },
       ] },
@@ -1224,7 +1235,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Assign permissions', link: M + 'settings/permission-assigned', icon: 'admin_panel_settings', perms: ['view_permission'] },
             { label: 'Branch permissions', link: M + 'settings/branch-permissions', icon: 'account_tree', perms: ['view_userbranchaccess'] },
             { label: 'My sign-in and out of office', hint: 'Authenticator app, where you are signed in, who approves while you are away', link: M + 'settings/my-account', icon: 'phonelink_lock' },   // v1.52.0
-            { label: 'Out of office rules', hint: 'Out of office automatically when an approver\'s leave is approved; approvals back when they return', link: M + 'settings/out-of-office', icon: 'event_busy', perms: ['zeo_company_admin', 'change_leavepolicy'] },   // v1.62.11 (item 95)
+            { label: 'Out of office rules', hint: 'Out of office automatically when an approver\'s leave is approved; approvals back when they return', link: M + 'settings/out-of-office', icon: 'event_busy', perms: ['zeo_company_admin', 'change_leavepolicy'], country: 'app:hrms' },   // v1.67.19 (apps) set by approved leave   // v1.62.11 (item 95)
             { label: 'Sign-in security', hint: 'Password rules, lock, authenticator app, unlock users, view as a user', link: M + 'settings/sign-in-security', icon: 'admin_panel_settings', perms: ['zeo_company_admin'] },   // v1.52.0
             { label: 'Single sign-on', hint: 'Sign in with Microsoft (Office 365), Google Workspace or SAML', link: M + 'settings/single-sign-on', icon: 'key', perms: ['zeo_company_admin'] },   // v1.54.0
             { label: 'Security dashboard', hint: 'Users without the authenticator, wrong passwords, sign-ins, API keys, exports, security events', link: M + 'settings/security-dashboard', icon: 'security', perms: ['zeo_company_admin'] },   // v1.62.0

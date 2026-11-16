@@ -90,8 +90,19 @@ function num(s: string): number | null {
   return Number(t);
 }
 
+/** v1.67.17: the list's import window (template download, check, import, attach files) for a screen whose records are not
+ * in a list table (cards, grouped tables): <z-import-button endpoint="/payroll/api/salarycomponent/" title="Salary components">. */
+export function zOpenImport(z: any, endpoint: string, title: string, what: 'upload' | 'tpl-xlsx' | 'tpl-csv' = 'upload'): void {
+  const proto: any = (ZListDirective as any).prototype;
+  const ctx: any = Object.create(proto);
+  ctx.z = z; ctx.endpoint = endpoint.endsWith('/') ? endpoint : endpoint + '/'; ctx.title = () => title;
+  if (what === 'upload') { proto.openImport.call(ctx); } else { proto.downloadTemplate.call(ctx, what === 'tpl-csv'); }
+}
+
 @Directive({ selector: 'table:not([zPlain])', standalone: true })
 export class ZListDirective implements AfterViewInit, OnDestroy {
+  /** v1.67.17: list API → can it be imported (answer of /tools/api/fields/) */
+  static importable = new Map<string, boolean>();
   private table!: HTMLTableElement;
   private anchor!: HTMLElement;
   private bar?: HTMLElement;
@@ -1294,15 +1305,28 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   }
 
   private fillImport(m: HTMLElement): void {
+    // v1.67.17: a screen that names its list API (<table data-zl-endpoint>) imports into that list – matching rows to the loaded
+    // lists picked another list on some screens ("This list cannot be imported" on appraisal templates, results, air tickets)
+    const own0 = this.table.getAttribute('data-zl-endpoint');
+    if (own0) { this.endpoint = own0.endsWith('/') ? own0 : own0 + '/'; }
     if (!this.endpoint) { this.endpoint = this.z.endpointFor(this.rows.map(r => r.raw)); }   // v1.62.0 ui raw
     const own = this.ownImportButton();
     const parts: string[] = [];
     // v1.62.10 (item 170): <table data-zl-own-import> – only the screen's own upload (e.g. leave balances must go through the leave ledger)
     if (this.endpoint && !this.table.hasAttribute('data-zl-own-import')) {
-      parts.push(`<div class="zl-sec-h">${T('Import into this list')}</div>
+      parts.push(`<div data-zl-impsec><div class="zl-sec-h">${T('Import into this list')}</div>
         <button type="button" class="zl-item" data-i="tpl-xlsx"><b>${T('Download template (Excel)')}</b><span>${T('Columns of this screen, with a "How to fill" sheet')}</span></button>
         <button type="button" class="zl-item" data-i="tpl-csv"><b>${T('Download template (CSV)')}</b><span>${T('Same columns as plain CSV')}</span></button>
-        <button type="button" class="zl-item" data-i="upload"><b>${T('Import a file…')}</b><span>${T('Excel or CSV – rows are checked before anything is saved')}</span></button>`);
+        <button type="button" class="zl-item" data-i="upload"><b>${T('Import a file…')}</b><span>${T('Excel or CSV – rows are checked before anything is saved')}</span></button></div>`);
+      // v1.67.17: a list ZEO cannot import (announcements, company policies, transfers, workflow approvals, work logs …) offered
+      // the template and Import a file, which then failed with "This list cannot be imported" – ask once, then say so in the menu
+      const ep = this.endpoint;
+      const known = ZListDirective.importable.get(ep);
+      const noImport = () => { const sec = m.querySelector('[data-zl-impsec]'); if (sec) { sec.outerHTML = `<p class="zl-muted" data-zl-noimport>${T('This list cannot be imported from a file – add its records with the New button.')}</p>`; } };
+      if (known === false) { setTimeout(noImport); }
+      else if (known === undefined) {
+        this.z.fields(ep).subscribe({ next: () => ZListDirective.importable.set(ep, true), error: () => { ZListDirective.importable.set(ep, false); noImport(); } });
+      }
     }
     const std = this.standardKind();
     if (std) { parts.push(`<button type="button" class="zl-item" data-i="std"><b>${T('Load the standard list…')}</b><span>${T('Adds the usual UAE {0}s that are missing; nothing is changed or removed', [std])}</span></button>`); }
@@ -1349,9 +1373,9 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     });
   }
 
-  private loadFields(): Promise<any[]> {
+  private loadFields(ep?: string): Promise<any[]> {
     return new Promise((resolve, reject) => {
-      this.z.fields(this.endpoint!).subscribe({
+      this.z.fields(ep || this.endpoint!).subscribe({
         next: (r: any) => resolve(r.fields || []),
         error: (err: any) => reject(err?.error?.detail || 'Import is not available for this list.'),
       });
@@ -1367,7 +1391,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       const help: any[][] = [['Column', 'Required', 'What to enter', 'Allowed values / examples']];
       for (const f of fields) {
         const what = f.type === 'link' ? `${f.link}${f.many ? ' (several: separate with commas)' : ''} – code, name or id` : f.type === 'choice' ? 'One of the allowed values'
-          : f.type === 'date' ? 'Date, e.g. 31/12/2026' : f.type === 'yes/no' ? 'Yes or No' : f.type === 'number' ? 'Number' : f.type === 'file' ? 'Not supported in import – add later on the screen' : 'Text';
+          : f.type === 'date' ? 'Date, e.g. 31/12/2026' : f.type === 'yes/no' ? 'Yes or No' : f.type === 'number' ? 'Number'
+          : f.type === 'file' ? 'File name, e.g. medical-certificate.pdf – choose the files with "Attach files" in the import window (v1.67.17)' : 'Text';
         const allowed = f.type === 'choice' ? (f.choices || []).map((c: any) => c.label).join(', ') : f.type === 'link' ? (f.examples || []).join(', ') : '';
         help.push([f.label, f.required ? 'Yes' : '', what, allowed]);
       }
@@ -1376,13 +1401,17 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   }
 
   private openImport(): void {
+    // v1.67.17: the list API of this import window, fixed when it opens – a refresh of the list behind the window resets
+    // this.endpoint (and an empty list may then guess another list), so the columns did not match or the rows went elsewhere
+    const EP = this.endpoint!;
     const modal = document.createElement('div');
     modal.className = 'zl-modal'; modal.dataset['zl'] = 'modal';
     modal.innerHTML = `<div class="zl-dialog" role="dialog" aria-modal="true" aria-label="${T('Import')}">
       <div class="zl-dh"><h3>${T('Import – {0}', [esc(this.title())])}</h3><button type="button" class="zl-x" data-close aria-label="${T('Close')}">${ICON['x']}</button></div>
       <div class="zl-db">
         <p class="zl-muted">${T('Use the template from this screen. Linked columns (branch, department, employee …) take the code or the name. Nothing is saved until you press Import.')}</p>
-        <label class="zl-drop"><input type="file" accept=".xlsx,.xls,.csv"><span>${T('Choose an Excel or CSV file')}</span></label>
+        <label class="zl-drop"><input type="file" accept=".xlsx,.xls,.csv" data-sheet><span>${T('Choose an Excel or CSV file')}</span></label>
+        <label class="zl-drop zl-att" hidden><input type="file" multiple data-att><span>${T('Attach files – the documents named in the file columns (optional)')}</span></label>
         <div class="zl-result"></div>
       </div>
       <div class="zl-df"><button type="button" class="zl-btn" data-tpl>${T('Download template')}</button><span class="zl-grow"></span>
@@ -1401,7 +1430,11 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     let imported = false;   // v1.37.1: the list reloads however the window is closed (X, outside click, Escape) once rows were imported
     const close = () => { modal.remove(); if (imported) { location.reload(); } };
     const mapping = () => { const o: any = {}; sheet.headers.forEach(h => { o[h] = map.get(h) || ''; }); return o; };
-    const buildRows = () => sheet.rows.map(r => { const o: any = {}; map.forEach((k, h) => { if (k) { o[k] = r[h]; } }); return o; });
+    // v1.67.17: files attached in the window, by name (lower case, without folders) -> data: URI with the name
+    const attached = new Map<string, string>();
+    const fileKeys = () => new Set(fields.filter(f => f.type === 'file').map(f => f.key));
+    const attachedFor = (v: any) => { const n = String(v ?? '').trim().split(/[\\/]/).pop()!.toLowerCase(); return n ? attached.get(n) : undefined; };
+    const buildRows = () => { const fk = fileKeys(); return sheet.rows.map(r => { const o: any = {}; map.forEach((k, h) => { if (k) { o[k] = fk.has(k) ? (attachedFor(r[h]) ?? r[h]) : r[h]; } }); return o; }); };
     const mapTable = () => {
       const opts = (h: string) => `<option value="">${T('– not imported –')}</option>` + fields.map(f =>
         `<option value="${esc(f.key)}"${map.get(h) === f.key ? ' selected' : ''}>${esc(f.label)}${f.required ? ' *' : ''}</option>`).join('');
@@ -1415,7 +1448,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       const rows = buildRows();
       if (!rows.length) { res.innerHTML = `<div class="zl-sum bad">${T('The file has no data rows.')}</div>`; return; }
       go.disabled = true; ready = [];
-      this.z.importRows(this.endpoint!, rows, true).subscribe({
+      this.z.importRows(EP, rows, true).subscribe({
         next: (r: any) => {
           const bad = (r.results || []).filter((x: any) => !x.ok);
           ready = (r.results || []).filter((x: any) => x.ok).map((x: any) => rows[x.row - 1]);
@@ -1450,7 +1483,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       }
       if (t.closest('[data-go]') && ready.length) {
         go.disabled = true; go.textContent = T('Importing…');
-        this.z.importRows(this.endpoint!, ready, false, { headers: sheet.headers, mapping: mapping(), file_name: fileName, label: this.title() }).subscribe({
+        this.z.importRows(EP, ready, false, { headers: sheet.headers, mapping: mapping(), file_name: fileName, label: this.title() }).subscribe({
           next: (r: any) => {
             const bad = (r.results || []).filter((x: any) => !x.ok);
             res.innerHTML = `<div class="zl-sum ok">${T('{0} of {1} rows imported.', [r.ok, r.total])}</div>${this.problemTable(bad)}
@@ -1463,17 +1496,28 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         });
       }
     });
-    (modal.querySelector('input[type=file]') as HTMLInputElement).addEventListener('change', async (e) => {
+    (modal.querySelector('input[data-att]') as HTMLInputElement).addEventListener('change', async (e) => {   // v1.67.17 attach files
+      const list = Array.from((e.target as HTMLInputElement).files || []);
+      attached.clear();
+      const read = (f: File) => new Promise<void>((ok) => { const fr = new FileReader();
+        fr.onload = () => { const uri = String(fr.result || ''); attached.set(f.name.toLowerCase(), uri.replace(/^data:([^;,]*)/, (_m, t) => `data:${t || 'application/octet-stream'};name=${encodeURIComponent(f.name)}`)); ok(); };
+        fr.onerror = () => ok(); fr.readAsDataURL(f); });
+      await Promise.all(list.map(read));
+      (modal.querySelector('.zl-att span') as HTMLElement).textContent = T('{0} files attached', [list.length]);
+      if (sheet.rows.length) { check(); }
+    });
+    (modal.querySelector('input[data-sheet]') as HTMLInputElement).addEventListener('change', async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) { return; }
       fileName = file.name;
       (modal.querySelector('.zl-drop span') as HTMLElement).textContent = file.name;
       res.innerHTML = `<p class="zl-muted">${T('Checking the file…')}</p>`; go.disabled = true; ready = [];
       try {
-        [fields, sheet] = await Promise.all([this.loadFields(), readSheet(file)]);
+        [fields, sheet] = await Promise.all([this.loadFields(EP), readSheet(file)]);
+        (modal.querySelector('.zl-att') as HTMLElement).hidden = !fields.some(f => f.type === 'file');   // v1.67.17
         map.clear(); remembered = false;
         let saved: any = null;
-        try { saved = (await firstValueFrom(this.z.importMapping(this.endpoint!, sheet.headers)))?.mapping; } catch { saved = null; }
+        try { saved = (await firstValueFrom(this.z.importMapping(EP, sheet.headers)))?.mapping; } catch { saved = null; }
         const norm = (s: string) => s.toLowerCase().replace(/\*/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
         for (const h of sheet.headers) {
           if (saved && h in saved && (saved[h] === '' || fields.some(f => f.key === saved[h]))) { map.set(h, saved[h]); remembered = true; continue; }

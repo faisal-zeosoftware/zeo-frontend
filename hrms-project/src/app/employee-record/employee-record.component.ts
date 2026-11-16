@@ -60,7 +60,7 @@ const JOB_FIELDS: ErField[] = [
   { key: 'emp_reporting_manager', label: 'Reporting manager', type: 'look', source: 'managers' }, { key: 'emp_joined_date', label: 'Joining date', type: 'date' },
   { key: 'emp_date_of_confirmation', label: 'Confirmation date', type: 'date' }, { key: 'work_location', label: 'Work location', type: 'look', source: 'branches' },
   { key: 'visa_location', label: 'Visa location', type: 'look', source: 'branches' },
-  { key: 'attendance_source', label: 'Attendance', type: 'select', options: [{ value: 'manual', label: 'Manual' }, { value: 'biometric', label: 'Biometric' }, { value: 'mobile', label: 'Mobile' }, { value: 'face', label: 'Face' }] },
+  { key: 'attendance_source', label: 'Attendance', type: 'select', options: [{ value: 'manual', label: 'Manual' }, { value: 'biometric', label: 'Biometric' }] },   // v1.67.19: the two values the employee record stores (Mobile / Face were refused on save); mobile and face punches work with either
   { key: 'barcode_number', label: 'Card / barcode number', type: 'text' }, { key: 'person_id', label: 'MOHRE person code', type: 'text', placeholder: '14 characters' },
   { key: 'emp_ot_applicable', label: 'Overtime applies', type: 'bool' }, { key: 'is_ess', label: 'Self-service user', type: 'bool' },
 ];

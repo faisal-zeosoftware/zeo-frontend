@@ -30,6 +30,7 @@
 .sp-cell { position: relative; width: 100%; height: 100%; min-height: 40px; border: 0; background: transparent; cursor: pointer; font: inherit; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .sp-cell:disabled { cursor: default; }
 .sp-cell .code { font-weight: 700; font-size: 11.5px; border-radius: 5px; padding: 1px 6px; color: #fff; }
+.sp-cell .empty { color: #b7bcc9; font-size: 12px; }   /* v1.67.16: a day not planned yet */
 .sp-cell .off { color: #8a8fa3; font-size: 11px; }
 .sp-cell .time { font-size: 10px; color: #6b7185; }
 .sp-cell.hol { background: #fff4e5; } .sp-cell.leave { background: repeating-linear-gradient(135deg, #eef6ff 0 5px, #fff 5px 10px); }

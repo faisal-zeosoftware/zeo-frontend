@@ -9,6 +9,7 @@
         </div>
         <div class="py-tools">
           <button type="button" class="py-btn primary" (click)="openPopus()" *ngIf="hasAddPermission" data-py-ps-new>+ New pay structure</button>
+          <z-import-button endpoint="/payroll/api/payroll-structure/" title="Pay structure" *ngIf="hasAddPermission"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>
@@ -49,7 +50,7 @@
 
           <div class="row">
             <div class="col-md-6">
-              <label>Salary calculation type</label>
+              <label>Salary calculation type <span style="color:#d32f2f">*</span></label>
               <div class="custom-sel">
                 <select
                   class="form-control"
@@ -73,13 +74,13 @@
                 class="form-control"
                 [disabled]="salary_calculation_type === 'CALENDAR_DAYS'"
                 [(ngModel)]="fixed_working_days"
-                placeholder="Enter day"
+                placeholder="e.g. 26 or 30"
                 [ngModelOptions]="{ standalone: true }"
               />
             </div>
 
             <div class="col-md-6">
-              <label>Attendance cycle type</label>
+              <label>Attendance cycle type <span style="color:#d32f2f">*</span></label>
               <div class="custom-sel">
                 <select
                   class="form-control"
@@ -420,7 +421,7 @@
         <form>
           <div class="row">
             <div class="col-md-6">
-              <label>Salary calculation type</label>
+              <label>Salary calculation type <span style="color:#d32f2f">*</span></label>
               <div class="custom-sel">
                 <select
                   class="form-control"
@@ -444,13 +445,13 @@
                 class="form-control"
                 [disabled]="salary_calculation_type === 'CALENDAR_DAYS'"
                 [(ngModel)]="editAsset.fixed_working_days"
-                placeholder="Enter day"
+                placeholder="e.g. 26 or 30"
                 [ngModelOptions]="{ standalone: true }"
               />
             </div>
 
             <div class="col-md-6">
-              <label>Attendance cycle type</label>
+              <label>Attendance cycle type <span style="color:#d32f2f">*</span></label>
               <div class="custom-sel">
                 <select
                   class="form-control"

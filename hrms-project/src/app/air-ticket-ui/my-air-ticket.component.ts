@@ -1,5 +1,5 @@
 // v1.62.0 air ticket – My air ticket (employee self service): the employee's entitlement, what is left, the next eligible date,
-// how the policy works and their requests, in plain words. Read only; a new request is made on the employee portal.
+// how the policy works and their requests, in plain words. Read only; a new request is made in Self service › My requests (v1.67.16).
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -104,5 +104,6 @@ export class MyAirTicketComponent implements OnInit {
   }
 
   policy(id: number): any { return (this.d?.policies || []).find((p: any) => p.id === id); }
-  request(): void { this.router.navigate(['/employee-dashboard'], { queryParams: { tab: 'airticketRequest' } }); }
+  // v1.67.16 (bug list 11/11 item 12): the request form of Self service › My requests – not the old employee dashboard tab
+  request(): void { this.router.navigate(['/main-sidebar/self-service/requests'], { queryParams: { new: 'air' } }); }
 }

@@ -33,7 +33,7 @@ export const RECHECK_FORM: ZFormConfig = {
     <div class="header_section">
       <div class="hr-head">
         <div class="hr-head-t"><h1>Recheck</h1>
-          <p class="hr-head-d">Ask an employee who is clocked in to confirm where they are. The locations they confirmed are listed here, newest first.</p></div>
+          <p class="hr-head-d">Ask an employee who is clocked in to confirm where they are. Each request is listed – waiting until the employee answers, then with the confirmed place – newest first.</p></div>
         <div class="hr-head-a hr-head-b">
           <button type="button" class="hr-tbtn primary z-new-btn" *ngIf="can.add" (click)="add()" data-z-new data-t62-new>+ New recheck</button>
         </div>
@@ -43,14 +43,16 @@ export const RECHECK_FORM: ZFormConfig = {
     <div class="t62-body" *ngIf="ready && can.view">
       <div class="table-responsive">
         <table class="table hr-table" data-t62-list>
-          <thead><tr><th>Employee</th><th>Day</th><th>Confirmed at</th><th>Location</th><th>Map</th><th class="hr-col-actions" *ngIf="can.delete">Actions</th></tr></thead>
+          <thead><tr><th>Employee</th><th>Day</th><th>Status</th><th>Confirmed at</th><th>Location</th><th>Map</th><th class="hr-col-actions" *ngIf="can.delete">Actions</th></tr></thead>
           <tbody>
-            <tr *ngIf="loading"><td colspan="6" class="hr-empty">Loading…</td></tr>
-            <tr *ngIf="!loading && !rows.length"><td colspan="6" class="hr-empty">No location confirmed yet. Use + New recheck to ask an employee.</td></tr>
+            <tr *ngIf="loading"><td colspan="7" class="hr-empty">Loading…</td></tr>
+            <tr *ngIf="!loading && !rows.length"><td colspan="7" class="hr-empty">No recheck yet. Use + New recheck to ask an employee who is clocked in.</td></tr>
             <tr *ngFor="let r of rows" [attr.data-z-id]="r.id">
               <td>{{ r.employee_name || '–' }} <span class="t62-cell-sub">{{ r.emp_code }}</span></td>
               <td>{{ dmy(r.date) }}</td>
-              <td>{{ r.checked_at | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><span class="tag" [ngClass]="r.status === 'waiting' ? 'tag-orange' : 'tag-green'" [attr.data-t62-recheck-status]="r.status">{{ r.status === 'waiting' ? 'Waiting for the employee' : 'Confirmed' }}</span>
+                <span class="t62-cell-sub" *ngIf="r.status === 'waiting' && r.asked_at">asked {{ r.asked_at | date:'dd/MM/yyyy HH:mm' }}</span></td>
+              <td>{{ r.checked_at ? (r.checked_at | date:'dd/MM/yyyy HH:mm') : '–' }}</td>
               <td>{{ r.location || '–' }}</td>
               <td><a *ngIf="r.lat && r.lng" [href]="'https://www.google.com/maps?q=' + r.lat + ',' + r.lng" target="_blank" rel="noopener">{{ (+r.lat).toFixed(5) }}, {{ (+r.lng).toFixed(5) }}</a></td>
               <td class="t62-actions" *ngIf="can.delete">

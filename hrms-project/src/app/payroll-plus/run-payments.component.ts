@@ -87,6 +87,10 @@ const schema = () => localStorage.getItem('selectedSchema') || '';
             <button type="button" class="bf-btn" *ngIf="isList()" (click)="file(false, 'xlsx')" [disabled]="busy || !d.can_file" data-rp-xlsx>{{ 'Excel list' | t }}</button>
           </div>
           <div *ngIf="pv" data-rp-result>
+            <div *ngIf="pv.establishments?.length > 1" data-rp-ests style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px">
+              <span class="bf-muted" style="align-self:center">{{ 'One file per WPS establishment:' | t }}</span>
+              <button type="button" *ngFor="let g of pv.establishments" class="bf-btn" [class.primary]="isEst(g)" (click)="pickEst(g)" [attr.data-rp-est]="g.employer_id">{{ g.branches.join(', ') }} · {{ g.employer_id }}</button>
+            </div>
             <div class="bf-sum"><span>{{ 'Layout' | t }}: <b>{{ pv.layout_name }}</b></span><span>{{ 'File name' | t }}: <b data-rp-filename>{{ pv.file_name }}</b></span>
               <span>{{ 'Employees' | t }}: <b>{{ pv.summary?.employees }}</b></span><span>{{ 'Total' | t }}: <b>{{ pv.summary?.total }} {{ pv.summary?.currency }}</b></span></div>
             <div class="bf-note" *ngIf="pv.note" data-rp-note>{{ pv.note }}</div>
@@ -148,7 +152,7 @@ export class RunPaymentsComponent implements OnInit {
     if (!id) { this.msg = this.t('No payroll run yet.'); this.bad = true; this.cd.detectChanges(); return; }
     this.runId = id; await this.load();
   }
-  go(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { run: this.runId } }); this.pv = null; this.method = ''; this.load(); }
+  go(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { run: this.runId } }); this.pv = null; this.est = []; this.method = ''; this.load(); }
   async load(): Promise<void> {
     try {
       this.d = await firstValueFrom(this.http.get<any>(`${API}run-payments/${this.runId}/`, { params: { schema: schema() } }));
@@ -157,7 +161,7 @@ export class RunPaymentsComponent implements OnInit {
     } catch (e) { this.msg = errText(e, 'The payments could not be loaded.'); this.bad = true; }
     this.cd.detectChanges();
   }
-  pick(m: string): void { this.method = m; this.pv = null; this.sel.clear(); const a = this.accountsOf(m)[0]; this.account = a ? a.profile : null; }
+  pick(m: string): void { this.method = m; this.pv = null; this.est = []; this.sel.clear(); const a = this.accountsOf(m)[0]; this.account = a ? a.profile : null; }
   accountsOf(m: string): any[] { return (this.d?.accounts || []).filter((a: any) => a.method === m); }
   methodName(m: string): string { return ((this.d?.all_methods || []).find((x: any) => x.code === m) || {}).name || m; }
   ownMethods(): any[] { return (this.d?.all_methods || []).filter((m: any) => !m.builtin); }
@@ -172,8 +176,12 @@ export class RunPaymentsComponent implements OnInit {
   all(on: boolean): void { this.sel.clear(); if (on) { this.linesOf().filter(l => l.state === 'ready').forEach(l => this.sel.add(l.payslip)); } }
   private body(extra: any = {}): any {
     return { method: this.method, account: this.account, branch: this.method === 'cash' ? this.branch : null, cheque_start: this.chqStart, cheque_end: this.chqEnd,
-             layout: this.method === 'cash' && this.notes ? 'cash_sheet_notes' : undefined, ...extra };
+             layout: this.method === 'cash' && this.notes ? 'cash_sheet_notes' : undefined,
+             establishment: this.method === 'wps' && this.est.length ? this.est : undefined, ...extra };
   }
+  est: number[] = [];   // v1.67.19: the WPS establishment of the file
+  pickEst(g: any): void { this.est = [...g.branch_ids]; this.file(true); }
+  isEst(g: any): boolean { const b = this.pv?.branch_ids || []; return g.branch_ids.some((x: number) => b.includes(x)); }
   async file(preview: boolean, kind?: string): Promise<void> {
     this.busy = true; this.msg = '';
     try {

@@ -44,8 +44,8 @@ import { exportExcel } from '../shared-ui/z-export';
           <tr *ngFor="let r of shown">
             <td class="emp"><b>{{ r.employee }}</b><span class="sub">{{ r.designation }}<ng-container *ngIf="r.department"> · {{ r.department }}</ng-container></span></td>
             <td *ngFor="let c of cols" class="num">
-              <button type="button" *ngIf="r.cells[c.key] as x; else none" class="cell" [class.neg]="x.balance < 0" [class.zero]="!x.balance" (click)="open(r, c, x)">
-                {{ x.balance | number:'1.0-2' }}<span class="pend" *ngIf="x.pending">−{{ x.pending | number:'1.0-2' }} {{ 'pending' | t }}</span></button>
+              <button type="button" *ngIf="r.cells[c.key] as x; else none" class="cell" [class.neg]="!x.no_balance && x.balance < 0" [class.zero]="x.no_balance || !x.balance" (click)="open(r, c, x)">
+                <ng-container *ngIf="!x.no_balance; else nobal">{{ x.balance | number:'1.0-2' }}</ng-container><ng-template #nobal><span [title]="'No running balance – limits per request / year' | t">–</span></ng-template><span class="pend" *ngIf="x.pending">−{{ x.pending | number:'1.0-2' }} {{ 'pending' | t }}</span></button>
               <ng-template #none><span class="mut">–</span></ng-template>
             </td>
           </tr>
@@ -145,7 +145,7 @@ export class LeaveBalanceGridComponent implements OnInit {
 
   xls(): void {
     const head = ['Employee', 'Department', ...this.cols.map(c => c.label)];
-    const body = this.shown.map(r => [r.employee, r.department, ...this.cols.map(c => String(r.cells[c.key]?.balance ?? ''))]);
+    const body = this.shown.map(r => [r.employee, r.department, ...this.cols.map(c => r.cells[c.key]?.no_balance ? '–' : String(r.cells[c.key]?.balance ?? ''))]);
     exportExcel('Leave balances', head, body);
   }
 }

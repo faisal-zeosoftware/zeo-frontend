@@ -106,7 +106,7 @@ export const BF_CSS = `
         <p>{{ 'Choose the payroll run and the set-up, look at the file and its checks, then download it. Payroll › WPS file keeps making the Central Bank SIF as before.' | t }}</p>
         <div class="bf-bar">
           <label>{{ 'Payroll run' | t }}
-            <select [(ngModel)]="runId" (change)="pv = null" data-bf-run>
+            <select [(ngModel)]="runId" (change)="pv = null; est = []" data-bf-run>
               <option [ngValue]="null">–</option>
               <option *ngFor="let r of d.runs" [ngValue]="r.id">{{ r.name }} · {{ r.month < 10 ? '0' + r.month : r.month }}/{{ r.year }} · {{ r.status | t }} ({{ r.payslips }})</option>
             </select></label>
@@ -119,6 +119,10 @@ export const BF_CSS = `
           <button type="button" class="bf-btn" (click)="download()" [disabled]="busy || !runId || !d.can_file" data-bf-download>{{ 'Download file' | t }}</button>   <!-- not "Download": the shared list hides a page's own Export / Download buttons -->
         </div>
         <div *ngIf="pv" data-bf-result>
+          <div *ngIf="pv.establishments?.length > 1" data-bf-ests style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px">
+            <span class="bf-muted" style="align-self:center">{{ 'One file per WPS establishment:' | t }}</span>
+            <button type="button" *ngFor="let g of pv.establishments" class="bf-btn" [class.primary]="isEst(g)" (click)="pickEst(g)" [attr.data-bf-est]="g.employer_id">{{ g.branches.join(', ') }} · {{ g.employer_id }}</button>
+          </div>
           <div class="bf-sum">
             <span>{{ 'Layout' | t }}: <b>{{ pv.layout_name | t }}</b></span>
             <span><span class="bf-chip" [class.ok]="pv.state === 'verified'" [class.tbc]="pv.state !== 'verified'" data-bf-state>{{ (pv.state === 'verified' ? 'Verified' : 'To be confirmed') | t }}</span></span>
@@ -218,7 +222,7 @@ export class BankFilesComponent implements OnInit {
   shownAgents(): any[] { return (this.d?.agents || []).filter((a: any) => !this.agentFilter || a.state === this.agentFilter); }
   kind(k: string): string { return ({ bank: 'Bank', exchange: 'Exchange house', platform: 'Government platform', standard: 'Standard' } as any)[k] || k; }
   dmy(v: any): string { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : (v || ''); }
-  useProfile(p: any): void { this.profileId = p.id; this.pv = null; this.preview(); }
+  useProfile(p: any): void { this.profileId = p.id; this.est = []; this.pv = null; this.preview(); }
 
   form(): ZFormConfig {
     const agents = (this.d?.agents || []).map((a: any) => ({ value: a.code, label: `${this.t(a.name)} – ${this.t(a.state_text)}`, raw: a }));
@@ -265,7 +269,10 @@ export class BankFilesComponent implements OnInit {
       this.msg = this.t('Deleted.'); this.bad = false; await this.load();
     } catch (e) { this.msg = errText(e); this.bad = true; this.cd.detectChanges(); }
   }
-  private body(): any { return { run: this.runId, profile: this.profileId, agent: this.profileId ? undefined : 'cbuae', justifications: this.just }; }
+  est: number[] = [];   // v1.67.19: the WPS establishment of the file (a run of branches with different employer IDs)
+  pickEst(g: any): void { this.est = [...g.branch_ids]; this.preview(); }
+  isEst(g: any): boolean { const b = this.pv?.branch_ids || []; return g.branch_ids.some((x: number) => b.includes(x)); }
+  private body(): any { return { run: this.runId, profile: this.profileId, agent: this.profileId ? undefined : 'cbuae', justifications: this.just, establishment: this.est.length ? this.est : undefined }; }
   async preview(): Promise<void> {
     if (!this.runId) { return; }
     this.busy = true; this.msg = '';

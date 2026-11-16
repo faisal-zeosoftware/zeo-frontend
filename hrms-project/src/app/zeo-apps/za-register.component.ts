@@ -55,7 +55,7 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
   <label *ngSwitchCase="'bool3'">{{ f.label }}
     <select [ngModel]="value === true ? 'y' : value === false ? 'n' : ''" (ngModelChange)="set($event === 'y' ? true : $event === 'n' ? false : null)">
       <option value="">–</option><option value="y">Yes</option><option value="n">No</option></select></label>
-  <label *ngSwitchCase="'textarea'" class="wide"><span class="zaf-h">{{ f.label }}{{ f.required ? ' *' : '' }}<span class="zaf-help" *ngIf="helpText" [title]="helpText" [attr.aria-label]="helpText" tabindex="0">?</span></span><textarea [ngModel]="value" (ngModelChange)="set($event)" rows="3" [placeholder]="placeholder"></textarea></label>
+  <label *ngSwitchCase="'textarea'" class="wide"><span class="zaf-h">{{ f.label }}{{ f.required ? ' *' : '' }}<span class="zaf-help" *ngIf="helpText" [title]="helpText" [attr.aria-label]="helpText" tabindex="0">?</span></span><textarea [ngModel]="value" (ngModelChange)="set($event)" rows="3" [placeholder]="placeholder" [attr.maxlength]="f.max || null"></textarea></label>
   <label *ngSwitchCase="'choice'"><span class="zaf-h">{{ f.label }}{{ f.required ? ' *' : '' }}<span class="zaf-help" *ngIf="helpText" [title]="helpText" [attr.aria-label]="helpText" tabindex="0">?</span></span>
     <select [ngModel]="value" (ngModelChange)="set($event)"><option [ngValue]="''">–</option>
       <option *ngFor="let c of choices" [ngValue]="c.value">{{ c.label }}</option></select></label>
@@ -171,7 +171,7 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
       </ng-container></div>
   </div>
   <label *ngSwitchDefault><span class="zaf-h">{{ f.label }}{{ f.required ? ' *' : '' }}<span class="zaf-help" *ngIf="helpText" [title]="helpText" [attr.aria-label]="helpText" tabindex="0">?</span></span>
-    <input [type]="htmlType" [ngModel]="value" (ngModelChange)="set($event)" [step]="kind === 'decimal' ? 'any' : null" [readonly]="f.readonly" [placeholder]="placeholder"></label>
+    <input [type]="htmlType" [ngModel]="value" (ngModelChange)="set($event)" [step]="kind === 'decimal' ? 'any' : null" [readonly]="f.readonly" [placeholder]="placeholder" [attr.maxlength]="f.max || null"></label><!-- v1.67.19 (field check): the column's length – the server cut longer text without a word -->
 </ng-container>`,
 })
 export class ZaFieldComponent implements OnChanges {

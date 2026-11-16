@@ -17,7 +17,7 @@ import { ALL_APPS, MenuItem, itemVisible } from './menu-config';
 import { ZListService } from './z-list.service';
 
 // v1.62.0 personal pages – never refused (they show the user's own data)
-const PERSONAL = /^\/main-sidebar\/(home|todo|wall|inbox|my-[\w-]+|self-service\/(home|profile|my-requests|documents|letters|leave|payslips|claims)|_reload|no-access)(\/|$)/;
+const PERSONAL = /^\/main-sidebar\/(home|todo|wall|inbox|my-[\w-]+|self-service\/(home|profile|my-requests|documents|letters|leave|payslips|claims|air-ticket|late-early|requests)|_reload|no-access)(\/|$)/;
 
 function clean(url: string): string { return (url || '').split('?')[0].split('#')[0].replace(/\/+$/, ''); }
 

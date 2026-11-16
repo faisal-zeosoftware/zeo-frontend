@@ -156,7 +156,7 @@ todayDate: string = '';
     { label: 'My schedule', link: '/main-sidebar/shift-planner/my-schedule', icon: 'bi-calendar-week' },
     { label: 'Payslips', link: '/main-sidebar/self-service/payslips', icon: 'bi-receipt' },
     { label: 'Expenses', link: '/main-sidebar/expense-options/expenses', icon: 'bi-wallet2' },
-    { label: 'Claims and requests', link: '/main-sidebar/self-service/claims', icon: 'bi-cash-stack' },
+    { label: 'My requests', link: '/main-sidebar/self-service/requests', icon: 'bi-cash-stack' },
     { label: 'My documents', link: '/main-sidebar/self-service/documents', icon: 'bi-folder2-open' },
     { label: 'My letters', link: '/main-sidebar/self-service/letters', icon: 'bi-file-earmark-text' },
     { label: 'My goals', link: '/main-sidebar/performance-options/goal-setting', icon: 'bi-flag' },
@@ -893,6 +893,10 @@ selectTab(tabName: string): void {
 activeTabNav: string = 'dashboard';
 
 selectTabNav(tabNameNav: string): void {
+  // v1.67.16 (bug list 11/11 item 12): the employee's own requests are made in one place – Self service › My requests
+  const hub: Record<string, string> = { generalRequest: 'general', documentRequest: 'document', advsalaryRequest: 'advance', loanRequest: 'loan',
+    assetRequest: 'asset', airticketRequest: 'air', resignationRequest: 'resign', lateinearlyoutRequest: 'late' };
+  if (hub[tabNameNav]) { this.router.navigate(['/main-sidebar/self-service/requests'], { queryParams: { new: hub[tabNameNav] } }); return; }
   this.activeTabNav = tabNameNav;
 
   if (tabNameNav === 'facepunch') {

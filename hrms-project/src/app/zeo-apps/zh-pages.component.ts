@@ -1,3 +1,4 @@
+import { i18nT } from '../shared-ui/i18n-core';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -38,7 +39,7 @@ const BUCKETS = [{ key: 'expired', label: 'Expired' }, { key: 'd30', label: 'In 
     <div class="zh-filters" *ngIf="d">
       <input type="search" [(ngModel)]="q" placeholder="Employee, code, document, number…" aria-label="Search">
       <select [(ngModel)]="type" aria-label="Document"><option value="">All documents</option><option *ngFor="let t of d.types" [value]="t">{{ t }}</option></select>
-      <label class="ck" *ngIf="d.can_renew"><input type="checkbox" [checked]="allPicked()" (change)="pickAll($any($event.target).checked)"> Select all shown</label>
+      <label class="ck" *ngIf="d.can_renew"><input type="checkbox" [checked]="allPicked()" (change)="pickAll($any($event.target).checked)"> {{ i18n('Select all shown') }}</label>
     </div>
     <div class="hs-scroll" *ngIf="d"><table class="hs-table zh-t" zPlain>
       <tr><th *ngIf="d.can_renew"></th><th>Employee</th><th>Document</th><th>Number</th><th>Expiry</th><th class="r">Days</th><th>Renewal</th></tr>
@@ -62,6 +63,7 @@ const BUCKETS = [{ key: 'expired', label: 'Expired' }, { key: 'd30', label: 'In 
     .zh-filters input[type=search] { min-width: 260px; } .zh-t tr.bad td { background: #fff7f7; } .za-a { cursor: pointer; color: #3e3a99; }`],
 })
 export class ZhHubComponent implements OnInit {
+  i18n(x: string): string { return i18nT(x); }   // v1.67.18 (checklist Arabic)
   api!: ZaClient; d: any = null; err = ''; ok = ''; busy = false; days = 90; bucket = ''; q = ''; type = '';
   sel: Record<string, boolean> = {}; buckets = BUCKETS; dd = day;
   constructor(private za: ZaApiService, private router: Router, private cd: ChangeDetectorRef) {}

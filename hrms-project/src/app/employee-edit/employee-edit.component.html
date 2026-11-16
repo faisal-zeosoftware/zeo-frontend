@@ -125,7 +125,7 @@
             </select>
         </div>
         <!-- <label>Last name</label>
-       <input type="radio"  class="form-control" required  [(ngModel)]="emp_gender"  placeholder="Enter Department Name"
+       <input type="radio"  class="form-control" required  [(ngModel)]="emp_gender"  placeholder="Enter the last name"
         [ngModelOptions]="{standalone: true}" [ngClass]="{'error-field': registerButtonClicked && !emp_gender}">
        
        <div *ngIf="registerButtonClicked && !emp_gender" class="error-message">Department Name is required.</div> -->
@@ -268,7 +268,7 @@
 <div class="col-md-6"> 
            
     <label>{{joinFieldName}}</label>
-   <input type="date"  class="form-control" required id="emp_date_of_confirmation" name="emp_date_of_confirmation"  [(ngModel)]="Emp.emp_date_of_confirmation"  placeholder="Enter Active Date "
+   <input type="date"  class="form-control" required id="emp_date_of_confirmation" name="emp_date_of_confirmation"  [(ngModel)]="Emp.emp_date_of_confirmation"  placeholder="dd/mm/yyyy"
     [ngModelOptions]="{standalone: true}" [ngClass]="{'error-field': registerButtonClicked && !emp_date_of_confirmation}">
    
    <div *ngIf="registerButtonClicked && !emp_date_of_confirmation" class="error-message">Active date .</div>
@@ -419,7 +419,7 @@
                     
                     <div class="col-md-6" >
                         <label>{{peraddressFieldName}}</label>
-                        <textarea  class="form-control" required id="emp_permenent_address" name="emp_permenent_address"  [(ngModel)]="Emp.emp_permenent_address"  placeholder="Enter Permenent Address"
+                        <textarea  class="form-control" required id="emp_permenent_address" name="emp_permenent_address"  [(ngModel)]="Emp.emp_permenent_address"  placeholder="Enter Permanent Address"
                         [ngModelOptions]="{standalone: true}" [ngClass]="{'error-field': registerButtonClicked && !emp_permenent_address}"> </textarea>
                                    
                       

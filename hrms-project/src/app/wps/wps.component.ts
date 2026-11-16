@@ -248,7 +248,8 @@ fetchSIFData(): void {
     return;
   }
 
-  const payload = { payroll_run_id: this.selectedPayrollId };
+  const payload: any = { payroll_run_id: this.selectedPayrollId };
+  if (this.estBranches.length) { payload.branch_ids = this.estBranches; }   // v1.67.19: the file of one WPS establishment
 
   this.leaveervice.postSIFData(payload, selectedSchema).subscribe(
     (response: any) => {
@@ -501,7 +502,8 @@ downloadSIFFile(): void {
 
   const sifContent = lines.join('\r\n');
   const blob = new Blob([sifContent], { type: 'text/plain;charset=utf-8' });
-  const fileName = `SIF_${this.selectedPayrollId}_${new Date().toISOString().slice(0, 10)}.sif`;
+  const est = (data.establishments || []).length > 1 ? `_${data.summary?.employer_id}` : '';
+  const fileName = `SIF_${this.selectedPayrollId}${est}_${new Date().toISOString().slice(0, 10)}.sif`;
   FileSaver.saveAs(blob, fileName);
   this.logMade('sif');   // v1.62.0 payroll
 }
@@ -532,9 +534,14 @@ downloadSIFFile(): void {
   selectedRun(): any { return this.wpsRuns.find(r => String(r.id) === String(this.selectedPayrollId)); }
   isSel(r: any): boolean { return String(r.id) === String(this.selectedPayrollId); }
   ready(r: any): boolean { return r.status === 'approved' || r.status === 'paid'; }
-  make(r: any): void { this.selectedPayrollId = r.id; this.sifData = null; this.fetchSIFData(); }
-  download(r: any): void { this.selectedPayrollId = r.id; this.sifData = null; this.downloadAfterFetch = true; this.fetchSIFData(); }
-  closeFile(): void { this.sifData = null; this.selectedPayrollId = null; this.router.navigate([], { relativeTo: this.route, queryParams: { run: null } }); }
+  // v1.67.19: a run of branches that are different WPS establishments gets one file per establishment
+  estBranches: number[] = [];
+  ests(): any[] { return this.sifData?.establishments || []; }
+  isEst(g: any): boolean { const b = this.sifData?.branch_ids || []; return g.branch_ids.some((x: number) => b.includes(x)); }
+  pickEst(g: any): void { this.estBranches = [...g.branch_ids]; this.sifData = null; this.fetchSIFData(); }
+  make(r: any): void { this.selectedPayrollId = r.id; this.estBranches = []; this.sifData = null; this.fetchSIFData(); }
+  download(r: any): void { this.selectedPayrollId = r.id; this.estBranches = []; this.sifData = null; this.downloadAfterFetch = true; this.fetchSIFData(); }
+  closeFile(): void { this.sifData = null; this.estBranches = []; this.selectedPayrollId = null; this.router.navigate([], { relativeTo: this.route, queryParams: { run: null } }); }
   private async logMade(kind: string): Promise<void> {
     const s = this.sifData?.summary; const id = this.selectedPayrollId;
     if (!s || !id) { return; }

@@ -29,6 +29,10 @@ const ICON: Record<string, string> = { todo: 'task_alt', call: 'call', meeting: 
       <div class="zt-stat today"><b>{{ counts.today }}</b><span>Due today</span></div>
       <div class="zt-stat"><b>{{ counts.planned }}</b><span>Planned</span></div>
     </div>
+    <div class="zt-filter" role="group" aria-label="Show" data-zt-filter>   <!-- v1.67.13: filter by kind (collection planner etc.) -->
+      <button type="button" *ngFor="let k of kinds" [class.on]="kind === k.key" (click)="setKind(k.key)" [attr.data-zt-kind]="k.key">{{ k.label }} <span>{{ countKind(k.key) }}</span></button>
+      <button type="button" class="zr-btn sm" *ngIf="kind === 'collection'" (click)="openPlanner()" data-zt-open-planner><mat-icon>event_available</mat-icon>Open collection planner</button>
+    </div>
     <p class="zr-muted" *ngIf="!loading && !rows.length">{{ empty() }}</p>
     <section *ngFor="let g of groups" class="zt-group">
       <h3 [class]="'zt-gh ' + g.key">{{ g.label }} <span>{{ g.rows.length }}</span></h3>
@@ -54,6 +58,9 @@ const ICON: Record<string, string> = { todo: 'task_alt', call: 'call', meeting: 
   </div>`,
 })
 export class ZTodoComponent implements OnInit {
+  kinds = [{ key: '', label: 'All' }, { key: 'collection', label: 'Collections' }, { key: 'billing', label: 'Billing' }, { key: 'support', label: 'Support jobs' }];
+  kind = '';
+  all: any[] = [];
   tabs = [{ key: 'mine', label: 'Assigned to me' }, { key: 'created', label: 'Planned by me' }, { key: 'done', label: 'Done' }];
   scope = 'mine';
   rows: any[] = [];
@@ -71,7 +78,7 @@ export class ZTodoComponent implements OnInit {
     this.loading = true;
     try {
       const r = this.scope === 'done' ? await firstValueFrom(this.rec.todo('mine', 'done')) : await firstValueFrom(this.rec.todo(this.scope, 'open'));
-      this.rows = r.results || []; this.counts = r.counts || this.counts;
+      this.all = r.results || []; this.rows = this.all.filter(a => this.ofKind(a, this.kind)); this.counts = r.counts || this.counts;
       this.rec.todoCounts$.next(this.counts);
       const by = (k: string) => this.rows.filter(a => a.when === k);
       this.groups = this.scope === 'done'
@@ -81,6 +88,18 @@ export class ZTodoComponent implements OnInit {
     this.loading = false; this.cd.detectChanges();
   }
 
+  /** v1.67.13 – which kind of to-do: collection planner, billing (PI / invoice / payment follow-ups), support jobs. */
+  ofKind(a: any, k: string): boolean {
+    if (!k) return true;
+    const m = a.model || '', s = a.summary || '';
+    if (k === 'collection') return m === 'ZeoProjects.collectionline' || s.startsWith('Collection:');
+    if (k === 'billing') return m === 'ZeoProjects.billfollowup' || s.startsWith('Billing:');
+    if (k === 'support') return s.startsWith('Support job');
+    return true;
+  }
+  countKind(k: string): number { return this.all.filter(a => this.ofKind(a, k)).length; }
+  setKind(k: string): void { this.kind = k; this.load(); }
+  openPlanner(): void { this.router.navigate(['/main-sidebar/zeo-projects/collection-planner'], { queryParams: { view: this.scope === 'mine' ? 'mine' : 'open' } }); }
   empty(): string { return this.scope === 'created' ? 'You have not planned activities for others.' : this.scope === 'done' ? 'Nothing done yet.' : 'Nothing to do. Activities planned for you on any record appear here.'; }
   icon(t: string): string { return ICON[t] || 'task_alt'; }
   screen(a: any): string { return a.page ? (appForUrl(a.page)?.label || '') : ''; }

@@ -7,6 +7,7 @@
  * API: requests/?scope&status, requests/<id>/<approve|reject>/, open-shifts/, open-shifts/<id>/cancel/, claims/<id>/<approve|reject>/,
  *      shift-master/?active=1, meta/, team-schedule/ (employee list for HR)
  */
+import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -146,7 +147,7 @@ export class SpRequestsComponent implements OnInit {
   }
   async decide(what: 'requests' | 'claims', x: any, action: 'approve' | 'reject'): Promise<void> {
     let note = '';
-    if (action === 'reject') { note = prompt('Why is it rejected? The employee sees this note.') || ''; if (!note && what === 'requests') return; }
+    if (action === 'reject') { const t = await zPrompt('The employee sees this note.', { title: 'Reject', ok: 'Reject', danger: true, input: { label: 'Why is it rejected?', required: what === 'requests', multiline: true } }); if (t === null) return; note = t; if (!note && what === 'requests') return; }   // v1.67.19 (13)
     try { await this.api.post(`${what}/${x.id}/${action}/`, { note }); this.say(action === 'approve' ? 'Approved – the schedule was updated and the employee told.' : 'Rejected – the employee was told.'); await this.load(); }
     catch (e) { this.say(SpApiService.error(e), true); }
   }

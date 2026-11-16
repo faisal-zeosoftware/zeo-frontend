@@ -383,7 +383,7 @@ return this.http.delete(apiUrl);
     }
    
    
-    const url = `${this.apiUrl}/users/api/user/${userId}/deactivate_user/`; // Update the endpoint accordingly
+    const url = `${this.apiUrl}/users/api/user/${userId}/deactivate_user/?schema=${encodeURIComponent(selectedSchema)}`;   // v1.67.17 (checklist F11): the company was missing – every deactivate answered 404
     return this.http.post(url, {});
   }
 

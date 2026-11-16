@@ -102,6 +102,7 @@
 
 /* report detail */
 .ex-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
+.ex-split.one { grid-template-columns: minmax(0, 1fr); }   /* v1.67.15: no report open – the list takes the width */
 .ex-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
 .ex-sum div { background: #f7f6ff; border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .ex-sum small { display: block; font-size: 11px; color: #6b7185; font-weight: 600; text-transform: uppercase; }

@@ -68,10 +68,13 @@ export class SpApiService {
     if (typeof b === 'string') return b.length > 300 ? fallback : b;
     const lines: string[] = [];
     if (b.detail) lines.push(b.detail);
-    if (b.errors && typeof b.errors === 'object') Object.entries(b.errors).forEach(([k, v]) => lines.push(`${k.replace(/_/g, ' ')}: ${v}`));
+    // v1.67.19 (shift check 16): the messages only – not the program names of the fields ("callout hours:") – and each once
+    const fieldMsg = (v: any) => (Array.isArray(v) ? v.join(' ') : String(v ?? '')).trim();
+    if (b.errors && typeof b.errors === 'object') Object.values(b.errors).forEach(v => lines.push(fieldMsg(v)));
     if (Array.isArray(b.problems)) b.problems.slice(0, 8).forEach((p: any) => lines.push(p.message ? `${p.employee || p.employee_code || ''} ${p.date || ''}: ${p.message || (p.errors || []).join(' ')}`.trim() : JSON.stringify(p)));
-    if (!lines.length) Object.entries(b).forEach(([k, v]) => lines.push(`${k}: ${Array.isArray(v) ? v.join(' ') : v}`));
-    return lines.join('\n') || fallback;
+    else if (b.problems && typeof b.problems === 'object' && !b.detail) Object.values(b.problems).forEach(v => lines.push(fieldMsg(v)));
+    if (!lines.length) Object.values(b).forEach(v => lines.push(fieldMsg(v)));
+    return [...new Set(lines.filter(x => x && x !== 'Required.'))].join('\n') || (b.detail || fallback);
   }
   /** Field errors of an API error ({field: message}). */
   static fieldErrors(e: any): Record<string, string> { return (e?.error?.errors as Record<string, string>) || {}; }
@@ -85,7 +88,8 @@ export function mondayOf(iso: string): string { const d = new Date(iso + 'T00:00
 export function niceDate(iso: string): string {
   if (!iso) return '';
   const d = new Date(String(iso).slice(0, 10) + 'T00:00:00');
-  // v1.62.0 people: "Sun 01 Nov 2026" (was the browser's US form "Sun, Nov 01, 2026")
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).replace(',', '');
+  // v1.62.0 people: "Sun 01 Nov 2026" (was the browser's US form "Sun, Nov 01, 2026"); v1.67.18 (checklist 33.1): dd/mm/yyyy
+  if (isNaN(d.getTime())) return String(iso);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];

@@ -10,6 +10,7 @@
         <div class="at-actions">
           <button type="button" class="at-btn" (click)="lnGo('/main-sidebar/salary-options/advance-salary-approvals')">{{ ln.t('Approvals') }}<span class="n" *ngIf="lnSum.waiting_me">({{ lnSum.waiting_me }})</span></button>
           <button type="button" class="at-btn primary" *ngIf="hasAddPermission" (click)="openPopus()" data-ln-new>+ {{ ln.t('New advance request') }}</button>
+          <z-import-button endpoint="/payroll/api/advance-salary-request/" title="Advance requests" *ngIf="hasAddPermission"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>

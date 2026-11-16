@@ -6,6 +6,8 @@
  * API: my-schedule/?from&to, team-schedule/?from&to (colleagues), requests/, requests/<id>/<action>/, open-shifts/<id>/claim/,
  *      claims/<id>/withdraw/, availability/, notices/
  */
+import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
+import { i18nT } from '../shared-ui/i18n-core';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { ZWorkingDaysComponent } from '../shared-ui/z-working-days.component';   // v1.62.6 (item 22)
@@ -38,6 +40,10 @@ import { Router } from '@angular/router';   // v1.62.0 people
     <div class="com_list mt-4">
       <div class="lp-msg" *ngIf="msg" [class.err]="msgErr" role="status" style="white-space:pre-line">{{ msg }}</div>
       <p class="lp-muted" *ngIf="loading">Loading your schedule…</p>
+      <div class="lp-msg" *ngIf="noEmployee" role="status" data-no-employee>
+        Your login is not linked to an employee, so there is no personal schedule to show. The schedules of the employees are in Rosters.
+        <div style="margin-top:8px"><button type="button" class="lp-btn primary" (click)="openRosters()">Open Rosters</button></div>
+      </div>
 
       <ng-container *ngIf="data">
         <div class="sp-days">
@@ -119,7 +125,7 @@ import { Router } from '@angular/router';   // v1.62.0 people
             <thead><tr><th>When</th><th>Availability</th><th>Shift</th><th>Note</th><th></th></tr></thead>
             <tbody>
               <tr *ngFor="let a of data.availability">
-                <td>{{ a.weekday_label ? 'Every ' + a.weekday_label : nice(a.date_from) + (a.date_to && a.date_to !== a.date_from ? ' – ' + nice(a.date_to) : '') }}</td>
+                <td>{{ a.weekday_label ? tx('Every {0}', tx(a.weekday_label)) : nice(a.date_from) + (a.date_to && a.date_to !== a.date_from ? ' – ' + nice(a.date_to) : '') }}</td>
                 <td>{{ a.kind_label }}</td><td>{{ shiftName(a.shift_id) }}</td><td>{{ a.note }}</td>
                 <td><button type="button" class="lp-x" (click)="removeAvail(a)" aria-label="Remove availability">×</button></td>
               </tr>
@@ -128,7 +134,7 @@ import { Router } from '@angular/router';   // v1.62.0 people
         </div>
         <div class="lp-form">
           <label>Availability<select [(ngModel)]="av.kind"><option value="unavailable">Not available</option><option value="preferred">Preferred</option><option value="available">Available</option></select></label>
-          <label>Repeats on<select [(ngModel)]="av.weekday"><option [ngValue]="null">Dates below</option><option *ngFor="let w of weekdays; let i = index" [ngValue]="i">Every {{ w }}</option></select>
+          <label>Repeats on<select [(ngModel)]="av.weekday"><option [ngValue]="null">Dates below</option><option *ngFor="let w of weekdays; let i = index" [ngValue]="i">{{ tx('Every {0}', tx(w)) }}</option></select>
             <span class="sp-err" *ngIf="avErr['weekday']">{{ avErr['weekday'] }}</span></label>
           <label *ngIf="av.weekday === null">From<z-date-field [(value)]="av.date_from"></z-date-field></label>
           <label *ngIf="av.weekday === null">To<z-date-field [(value)]="av.date_to"></z-date-field><span class="sp-err" *ngIf="avErr['date_to']">{{ avErr['date_to'] }}</span></label>
@@ -173,6 +179,7 @@ import { Router } from '@angular/router';   // v1.62.0 people
 </div>`,
 })
 export class SpMyScheduleComponent implements OnInit {
+  tx(x: string, ...p: any[]): string { return i18nT(x, p.length ? p : null); }   // v1.67.18 (checklist Arabic)
   data: any = null;
   loading = false;
   msg = ''; msgErr = false;
@@ -191,24 +198,32 @@ export class SpMyScheduleComponent implements OnInit {
 
   offers: any[] = [];
   async offer(d: any): Promise<void> {   // v1.49.0 give the shift to a colleague who takes it (the manager approves)
-    const reason = prompt('Offer this shift to your colleagues. Why? (optional)');
+    const reason = await zPrompt('A colleague of your branch can take it, then your manager approves.', { title: 'Offer this shift', ok: 'Offer', input: { label: 'Why? (optional)', placeholder: 'e.g. Doctor visit' } });   // v1.67.19 (13)
     if (reason === null) return;
     try { await this.api.post('requests/', { kind: 'offer', date: d.date, reason }); this.say('Shift offered – a colleague of your branch can take it, then your manager approves.'); await this.load(); }
     catch (e) { this.say(SpApiService.error(e), true); }
   }
+  private seq = 0;   // v1.67.19 (shift check 11): quick Earlier / Later clicks – only the last answer is shown
   async load(): Promise<void> {
     this.loading = true;
+    const my = ++this.seq;
     try {
       this.api.get('requests/', { scope: 'offers' }).then((r: any) => { this.offers = r || []; this.cd.markForCheck(); }).catch(() => { this.offers = []; });
-      this.data = await this.api.get('my-schedule/', { from: this.from, to: addDays(this.from, 13) });
+      const d = await this.api.get('my-schedule/', { from: this.from, to: addDays(this.from, 13) });
+      if (my !== this.seq) { return; }
+      this.data = d;
     } catch (e: any) {
+      if (my !== this.seq) { return; }
       // v1.62.0 people: a login without an employee record (HR, admin) has no schedule – open the rosters instead of an empty page
-      if (e?.status === 403 || e?.status === 404) { this.router.navigate(['/main-sidebar/shift-planner/rosters'], { replaceUrl: true }); return; }
+      // v1.67.16 (bug list 11/11 item 6): it stays on My schedule and says so – opening Rosters looked like a wrong menu link
+      if (e?.status === 403 || e?.status === 404) { this.noEmployee = true; this.data = null; this.loading = false; this.cd.markForCheck(); return; }
       this.say(SpApiService.error(e, 'Your schedule could not be loaded.'), true);
     }
     this.loading = false;
     this.cd.markForCheck();
   }
+  noEmployee = false;
+  openRosters(): void { this.router.navigate(['/main-sidebar/shift-planner/rosters']); }
   move(n: number): void { this.from = addDays(this.from, n); this.load(); }
   say(m: string, err = false): void { this.msg = m; this.msgErr = err; }
   shiftName(id: number | null): string { if (!id) return 'Any'; return this.data?.shifts?.find((s: any) => s.id === id)?.name || '–'; }
@@ -243,7 +258,8 @@ export class SpMyScheduleComponent implements OnInit {
     this.cd.markForCheck();
   }
   async act(r: any, action: string): Promise<void> {
-    const note = action === 'decline' ? (prompt('Why do you decline? (optional)') || '') : '';
+    let note = '';
+    if (action === 'decline') { const t = await zPrompt('Your colleague sees this note.', { title: 'Decline the swap', ok: 'Decline', danger: true, input: { label: 'Why do you decline? (optional)' } }); if (t === null) { return; } note = t; }   // v1.67.19 (13)
     try { await this.api.post(`requests/${r.id}/${action}/`, { note }); this.say('Done.'); await this.load(); }
     catch (e) { this.say(SpApiService.error(e), true); }
   }

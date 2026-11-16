@@ -23,6 +23,7 @@ import { errText, wsUrl } from '../payroll-plus/pay162';
         </div>
         <div class="py-tools">
           <button type="button" class="py-btn primary" *ngIf="canEdit" (click)="go('assign')" data-py-assign>Assign or change components</button>
+          <z-import-button *ngIf="canEdit" endpoint="/payroll/api/employeesalary/" title="Employee salary"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
       <div class="py-wrap" style="margin-top:12px"><div class="py-tabs" style="margin:0;border:0">
@@ -41,8 +42,7 @@ import { errText, wsUrl } from '../payroll-plus/pay162';
         <input type="search" class="py-in" placeholder="Search employee, code, department…" [(ngModel)]="q" aria-label="Search">
         <select class="py-sel" [(ngModel)]="dept" aria-label="Department"><option value="">All departments</option>
           <option *ngFor="let d of depts()" [value]="d">{{ d }}</option></select>
-        <select class="py-sel" [(ngModel)]="br" aria-label="Branch"><option value="">All branches</option>
-          <option *ngFor="let d of branches()" [value]="d">{{ d }}</option></select>
+        <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
       </div>
       <div class="py-scroll">
         <table class="py-t" zPlain data-py-salaries>

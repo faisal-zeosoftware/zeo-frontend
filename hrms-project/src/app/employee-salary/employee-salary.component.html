@@ -11,7 +11,7 @@
        
         <div class="col-md-6">
           <div class="button-group pull-right">
-            <button type="button" (click)="openPopus()" class="z-new-btn" data-z-new disabled *ngIf="hasAddPermission">+ New salary assignment</button>
+            <button type="button" (click)="openPopus()" class="z-new-btn" data-z-new *ngIf="hasAddPermission">+ New salary assignment</button>
             <span *ngIf="!hasAddPermission"></span>
 
             
@@ -54,7 +54,7 @@
             <div class="modal-content">
               <div class="row">
                 <div class="col-md-10">
-                  <h2> Create salary component</h2>
+                  <h2>New salary assignment</h2>
                 </div>
   <div class="col-md-2 text-right">
     <!-- Styled Square Close Button -->

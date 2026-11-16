@@ -162,7 +162,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
   </div>
 
   <!-- apply a pattern -->
-  <div class="t62-dlg" zPortal *ngIf="pat" data-mr-pattern-dlg>
+  <div class="t62-dlg" zPortal *ngIf="pat" data-mr-pattern-dlg data-zr-off>
     <div class="t62-veil" (click)="pat = null"></div>
     <div class="t62-box narrow" role="dialog" aria-modal="true">
       <div class="t62-head"><div><h2 class="t62-title">Apply a shift pattern</h2><p class="t62-sub">{{ ticked.size }} {{ t('employee(s) ticked') }}</p></div><button type="button" class="t62-x" (click)="pat = null" aria-label="Close">×</button></div>
@@ -181,7 +181,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
   </div>
 
   <!-- copy last month -->
-  <div class="t62-dlg" zPortal *ngIf="cp" data-mr-copy-dlg>
+  <div class="t62-dlg" zPortal *ngIf="cp" data-mr-copy-dlg data-zr-off>
     <div class="t62-veil" (click)="cp = null"></div>
     <div class="t62-box narrow" role="dialog" aria-modal="true">
       <div class="t62-head"><div><h2 class="t62-title">Copy last month</h2><p class="t62-sub">The planned days of the month before are copied onto this month.</p></div><button type="button" class="t62-x" (click)="cp = null" aria-label="Close">×</button></div>
@@ -199,7 +199,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
   </div>
 
   <!-- import preview -->
-  <div class="t62-dlg" zPortal *ngIf="imp" data-mr-import-dlg>
+  <div class="t62-dlg" zPortal *ngIf="imp" data-mr-import-dlg data-zr-off>
     <div class="t62-veil" (click)="imp = null"></div>
     <div class="t62-box" role="dialog" aria-modal="true">
       <div class="t62-head"><div><h2 class="t62-title">Import from Excel</h2><p class="t62-sub">{{ imp.file.name }}</p></div><button type="button" class="t62-x" (click)="imp = null" aria-label="Close">×</button></div>
@@ -215,7 +215,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
   </div>
 
   <!-- roster rules -->
-  <div class="t62-dlg" zPortal *ngIf="rules" data-mr-rules-dlg>
+  <div class="t62-dlg" zPortal *ngIf="rules" data-mr-rules-dlg data-zr-off>
     <div class="t62-veil" (click)="rules = null"></div>
     <div class="t62-box narrow" role="dialog" aria-modal="true">
       <div class="t62-head"><div><h2 class="t62-title">Roster rules</h2><p class="t62-sub">What the roster grid checks and how it is published.</p></div><button type="button" class="t62-x" (click)="rules = null" aria-label="Close">×</button></div>
@@ -255,12 +255,18 @@ export class T62MonthRosterComponent implements OnInit {
     await this.load();
   }
   scope(): any { return { month: this.month, branch: this.branch, department: this.department }; }
+  private seq = 0;   // v1.67.19 (shift check 11): an older answer (month changed, then the branch) never replaces a newer one
   async load(): Promise<void> {
     this.dirty.clear();
+    const my = ++this.seq;
     if (!this.month || !this.branch) { this.g = null; this.cd.markForCheck(); return; }
     this.failed = '';
-    try { this.g = await this.api.get('month-roster/', this.scope()); this.ticked = new Set([...this.ticked].filter(i => this.g.rows.some((r: any) => r.employee_id === i))); }
-    catch (e) { this.g = null; this.failed = SpApiService.error(e); }
+    try {
+      const g = await this.api.get('month-roster/', this.scope());
+      if (my !== this.seq) { return; }
+      this.g = g; this.ticked = new Set([...this.ticked].filter(i => this.g.rows.some((r: any) => r.employee_id === i)));
+    }
+    catch (e) { if (my !== this.seq) { return; } this.g = null; this.failed = SpApiService.error(e); }
     if (this.g?.can?.edit && !this.brush && this.g.shifts.length) { const s = this.g.shifts[0]; this.brush = { kind: 'shift', id: s.id, code: s.code, colour: s.colour }; }
     this.cd.markForCheck();
   }

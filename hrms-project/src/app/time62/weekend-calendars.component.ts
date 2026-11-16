@@ -67,7 +67,7 @@ import { WEEKEND_FORM } from './t62-forms';
   </div>
 </div>
 
-<div class="t62-dlg" zPortal *ngIf="yr" data-t62-dialog>
+<div class="t62-dlg" zPortal *ngIf="yr" data-t62-dialog data-zr-off><!-- v1.67.19: part of another record – no record panel -->
   <div class="t62-veil" (click)="yr = null"></div>
   <div class="t62-box" role="dialog" aria-modal="true" style="width:min(1040px, calc(100vw - 32px))">
     <div class="t62-head"><div><h2 class="t62-title">{{ yr.r.calendar_code }} – {{ yr.r.year }}</h2>

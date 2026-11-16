@@ -5,10 +5,11 @@ import { ZRecordService, RecordCtx } from './z-record.service';
 import { ZRecordPanelComponent } from './z-record-panel.component';
 import { appForUrl } from './menu-config';
 import { ZFormArrangerService } from './z-form-arranger.service';   // v1.39.0
+import { setZFormPanel } from './z-form.component';   // v1.67.19 (field check)
 
 /** Form containers the screens use: Angular Material dialogs, the screens' own pop-ups and the HR module dialogs. */
-const CONTAINERS = 'mat-dialog-container, .modal-content, .hr-modal-box, .modal-dialog-custom, .ex-modal';   // v1.22.0: + .ex-modal (add-on apps, Expenses)
-const FOOTERS = '.modal-footer, .modal-footer-custom, mat-dialog-actions, [mat-dialog-actions], .mat-mdc-dialog-actions, .hr-modal-foot, .dialog-actions, .form-actions, .button-group, .btn-group-footer';
+const CONTAINERS = 'mat-dialog-container, .modal-content, .hr-modal-box, .modal-dialog-custom, .ex-modal, .t62-box';   // v1.67.19 (field check): + .t62-box (shift patterns, employee shifts, approval levels)   // v1.22.0: + .ex-modal (add-on apps, Expenses)
+const FOOTERS = '.modal-footer, .modal-footer-custom, mat-dialog-actions, [mat-dialog-actions], .mat-mdc-dialog-actions, .hr-modal-foot, .dialog-actions, .form-actions, .button-group, .btn-group-footer, .t62-foot';
 const SKIP = '.zl-modal, .zd-modal, z-record-panel, .cdk-overlay-pane .mat-mdc-select-panel, .swal2-container, [data-zr-off], .z-no-record';   // v1.53.2 + .z-no-record (dialog panelClass)
 
 interface Mounted { ref: ComponentRef<ZRecordPanelComponent>; host: HTMLElement; box: HTMLElement; }
@@ -31,6 +32,25 @@ export class ZRecordInjector {
 
   start(): void {
     if (this.obs) { return; }
+    // v1.67.19 (field check): the z-form forms mount the record panel themselves (extra fields, notes, files)
+    setZFormPanel((el, endpoint, id, box) => {
+      let ref: ComponentRef<ZRecordPanelComponent> | null = null;
+      this.zone.run(() => {
+        const host = document.createElement('z-record-panel');
+        host.className = 'zr-host';
+        host.setAttribute('data-record', `${endpoint}#${id ?? 'new'}`);
+        el.appendChild(host);
+        ref = createComponent(ZRecordPanelComponent, { environmentInjector: this.env, hostElement: host });
+        ref.setInput('endpoint', endpoint);
+        ref.setInput('id', id);
+        ref.setInput('mode', 'form');
+        ref.setInput('host', box);
+        ref.setInput('screenName', appForUrl(location.pathname)?.label ? `${appForUrl(location.pathname)!.label} · ${this.title(box)}` : this.title(box));
+        this.appRef.attachView(ref.hostView);
+        ref.changeDetectorRef.detectChanges();
+      });
+      return () => { if (ref) { this.appRef.detachView(ref.hostView); ref.destroy(); } };
+    });
     this.zone.runOutsideAngular(() => {
       this.obs = new MutationObserver(muts => {
         for (const m of muts) {
@@ -64,7 +84,7 @@ export class ZRecordInjector {
     const inputs = Array.from(box.querySelectorAll('input, select, textarea, mat-select'))
       .filter(i => !(i as HTMLInputElement).type || !['file', 'hidden', 'search', 'checkbox'].includes((i as HTMLInputElement).type));
     const ctx = this.rec.latest(6000);
-    const looksLikeForm = inputs.length >= 2 || !!box.querySelector('form');
+    const looksLikeForm = inputs.length >= 2 || !!box.querySelector('form') || !!box.closest('[data-zr-endpoint]');   // v1.67.19: a dialog that names its record (approval levels: tick boxes and buttons)
     const isConfirm = /are you sure|confirm|delete\b/i.test((box.textContent || '').slice(0, 300)) && inputs.length < 2;
     if (isConfirm || /bulk|upload|import/i.test((box.querySelector('h1,h2,h3,h4,h5,.modal-title')?.textContent || ''))) { return; }
     if (!looksLikeForm && !(ctx && ctx.id && ctx.source !== 'create')) {
@@ -75,6 +95,10 @@ export class ZRecordInjector {
     let endpoint = ctx?.endpoint || null;
     let id = ctx && ctx.source !== 'create' ? ctx.id : null;
     if (!ctx) { endpoint = this.rec.screenEndpoint(); id = null; }
+    // v1.67.19 (field check): a dialog that names its record (shift patterns, approval levels) – the guess took another list
+    const own = box.closest('[data-zr-endpoint]') as HTMLElement | null;
+    if (own?.getAttribute('data-zr-endpoint')) { endpoint = own.getAttribute('data-zr-endpoint'); id = own.getAttribute('data-zr-id') || null; }
+    if (endpoint && !endpoint.endsWith('/')) { endpoint += '/'; }
     if (!endpoint) { return; }
     this.mount(box, endpoint, id, 'form');
   }

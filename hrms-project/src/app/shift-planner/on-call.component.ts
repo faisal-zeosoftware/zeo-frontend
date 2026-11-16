@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.22.0 HRMS list (Branch filter …)
 import { SpApiService, niceDate } from './sp-api.service';
+import { T } from '../time62/t62';   // v1.67.19
 
 @Component({
   selector: 'app-sp-on-call',
@@ -113,16 +114,21 @@ export class SpOnCallComponent implements OnInit {
   count(s: string): number { return this.rows.filter(r => r.status === s).length; }
   hours(): number { return Math.round(this.rows.filter(r => r.status === 'approved').reduce((a, r) => a + (+r.hours || 0), 0) * 100) / 100; }
   called(): number { return Math.round(this.rows.filter(r => r.status === 'approved').reduce((a, r) => a + (+r.callout_hours || 0), 0) * 100) / 100; }
+  private seq = 0;   // v1.67.19 (shift check 11): only the answer of the latest choice is shown
   async load(): Promise<void> {
+    const my = ++this.seq;
     try {
       const r: any = await this.api.get('on-call/', { from: this.from, to: this.to, employee: this.filter, status: this.status });
+      if (my !== this.seq) { return; }
       this.rows = r.rows || []; this.canPlan = !!r.can_plan;
-    } catch (e) { this.say(SpApiService.error(e), true); }
+    } catch (e) { if (my === this.seq) { this.say(SpApiService.error(e), true); } }
     this.cd.markForCheck();
   }
   async add(): Promise<void> {
     const b: any = { ...this.f }; if (b.hours === null || b.hours === '') delete b.hours;
-    try { await this.api.post('on-call/', b); this.err = {}; this.say('On-call duty planned – it now waits for approval.'); this.f = { ...this.f, date: '', note: '', callout_hours: 0 }; await this.load(); }
+    try { const r: any = await this.api.post('on-call/', b); this.err = {};
+      this.say(r?.warning ? `${T('On-call duty planned – it now waits for approval.')}\n${r.warning}` : 'On-call duty planned – it now waits for approval.', !!r?.warning);   // v1.67.19 (15)
+      this.f = { ...this.f, date: '', note: '', callout_hours: 0 }; await this.load(); }
     catch (e) { this.err = SpApiService.fieldErrors(e); this.say(SpApiService.error(e), true); }
   }
   async decide(o: any, action: 'approve' | 'reject'): Promise<void> {

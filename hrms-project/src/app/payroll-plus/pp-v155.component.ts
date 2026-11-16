@@ -82,7 +82,7 @@ const STYLES = `.pc-card { background: #fff; border: 1px solid #e3e6ea; border-r
       <tr *ngFor="let p of c.periods" [class.pc-now]="isNow(p)" [attr.data-period]="p.start">
         <td>{{ p.start | date:'dd/MM/yyyy' }} – {{ p.end | date:'dd/MM/yyyy' }}</td><td>{{ p.pay_date | date:'dd/MM/yyyy' }}</td>
         <td><span class="pc-tag warn" *ngIf="p.closes_month">Loans and advances</span></td>
-        <td><a *ngIf="p.run" routerLink="/main-sidebar/salary-options/pay-roll">{{ p.run.name }}</a> <span class="pc-tag" *ngIf="p.run" [class.ok]="p.run.status === 'paid'">{{ p.run.status | titlecase }}</span></td>
+        <td><a *ngIf="p.run" [routerLink]="['/main-sidebar/salary-options/payroll-run', p.run.id]">{{ p.run.name }}</a> <span class="pc-tag" *ngIf="p.run" [class.ok]="p.run.status === 'paid'">{{ p.run.status | titlecase }}</span></td>
         <td class="r">{{ p.run?.payslips ?? '' }}</td><td class="r">{{ p.run ? n2(p.run.net) : '' }}</td>
         <td><button type="button" class="lp-btn" *ngIf="!p.run && c.active" (click)="run(c, p)" [disabled]="busy" data-run>Run this period</button></td></tr>
     </table>
@@ -166,7 +166,7 @@ export class PayCalendarsComponent implements OnInit {
       <tr *ngFor="let o of rows" [attr.data-oc]="o.id"><td><b>{{ o.title }}</b></td><td><span class="pc-tag">{{ o.kind_label }}</span></td>
         <td class="nw">{{ o.pay_date | date:'dd/MM/yyyy' }}</td><td><span class="pc-tag" [class.ok]="o.run?.status === 'paid'">{{ (o.run?.status || '') | titlecase }}</span></td>
         <td class="r">{{ o.run?.payslips }}</td><td class="r nw">AED {{ n2(o.run?.net) }}</td>
-        <td class="r"><a class="lp-btn" style="height:28px;font-size:12px" routerLink="/main-sidebar/salary-options/pay-roll">Open the run</a></td></tr>
+        <td class="r"><a class="lp-btn" style="height:28px;font-size:12px" [routerLink]="o.run?.id ? ['/main-sidebar/salary-options/payroll-run', o.run.id] : '/main-sidebar/salary-options/pay-roll'">Open the run</a></td></tr>
       <tr *ngIf="loaded && !rows.length"><td colspan="7" class="pc-muted">No off-cycle run yet. Use New off-cycle run for a bonus, a commission or a correction.</td></tr>
     </table>
   </div>
@@ -185,7 +185,14 @@ export class OffCycleComponent implements OnInit {
   say(m: string, err = false): void { this.msg = m; this.err = err; this.cd.markForCheck(); }
   add(): void { this.form = { kind: 'bonus', title: '', pay_date: new Date().toISOString().slice(0, 10), lines: [] }; this.line(); this.msg = ''; }
   line(): void { this.form.lines.push({ employee_id: null, component_id: null, amount: null, note: '' }); }
-  total(): number { return (this.form?.lines || []).reduce((s: number, l: any) => s + (+l.amount || 0), 0); }
+  // v1.67.19: a deduction line is taken off the total (as the run made from it nets it); "others" lines are not paid
+  total(): number {
+    const t: any = {}; (this.components || []).forEach((c: any) => t[c.id] = c.type);
+    return (this.form?.lines || []).reduce((s: number, l: any) => {
+      const k = String(t[l.component_id] || '').toLowerCase(), a = +l.amount || 0;
+      return k === 'deduction' ? s - a : (k === 'others' ? s : s + a);
+    }, 0);
+  }
   async save(): Promise<void> {
     const lines = this.form.lines.filter((l: any) => l.employee_id || l.component_id || l.amount);
     this.busy = true;

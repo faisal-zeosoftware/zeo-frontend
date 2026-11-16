@@ -58,7 +58,11 @@ export class ZAuditComponent implements OnInit {
     this.loading = false; this.cd.detectChanges();
   }
   more(): void { this.load(true); }
-  show(v: any): string { return v === null || v === undefined || v === '' ? '–' : typeof v === 'object' ? JSON.stringify(v) : (presentText(String(v)) ?? String(v)); }   // v1.62.1 ui: Yes / No, dd/mm/yyyy
+  show(v: any): string {   // v1.62.1 ui: Yes / No, dd/mm/yyyy; v1.67.18 (checklist 33.1): dates inside lists / objects too
+    if (v === null || v === undefined || v === '') { return '–'; }
+    if (typeof v === 'object') { return JSON.stringify(v).replace(/(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?/g, '$3/$2/$1'); }
+    return presentText(String(v)) ?? String(v).replace(/(\d{4})-(\d{2})-(\d{2})(?:T[\d:.]+Z?)?/g, '$3/$2/$1');
+  }
   async csv(): Promise<void> {
     const q = new URLSearchParams(this.params({ export: 'csv', limit: 5000 })).toString();
     const res = await fetch(`${this.rec.api}/chatter/api/audit/?${q}`, { headers: { Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') } });

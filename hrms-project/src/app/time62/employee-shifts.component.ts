@@ -63,7 +63,7 @@ import { T, T62Base, empName } from './t62';
   </div>
 </div>
 
-<div class="t62-dlg" zPortal *ngIf="off" data-t62-dialog>
+<div class="t62-dlg" zPortal *ngIf="off" data-t62-dialog data-zr-off><!-- v1.67.19: start days – part of another record -->
   <div class="t62-veil" (click)="off = null"></div>
   <div class="t62-box narrow" role="dialog" aria-modal="true">
     <div class="t62-head"><div><h2 class="t62-title">Start days</h2>

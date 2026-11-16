@@ -36,7 +36,7 @@
 
     <!-- v1.62.1: leave rules live in Leave policies; this list is the leave types themselves -->
     <p class="lm-note"><span>The days, accrual and limits of each leave type are set per employee group in</span>
-      <a routerLink="/main-sidebar/leave-options/leave-policies">Leave policies</a>. <span>The Entitlement tab of a leave type is used only for a type that no policy covers.</span></p>
+      <a routerLink="/main-sidebar/leave-options/leave-policies">Leave policies</a>. <span>The Entitlement tab of a leave type (the</span> <mat-icon style="font-size:16px;height:16px;width:16px;vertical-align:-3px">tune</mat-icon> <span>button of its row) is used only for a type that no policy covers.</span></p>
 
 
 
@@ -120,6 +120,9 @@
   <span class="lm-acts">
     <button type="button" class="lm-icon" *ngIf="hasEditPermission" title="Edit" [attr.aria-label]="'Edit ' + leavetype.name"
       (click)="openEditLeaveTypeModal(leavetype)"><mat-icon>edit</mat-icon></button>
+    <!-- v1.67.19: the Entitlement / Applicable to / Leave pay rule tabs of the type (the notes point to them; no button opened them) -->
+    <button type="button" class="lm-icon" *ngIf="hasEditPermission" title="Entitlement, applicable to and pay rules" [attr.aria-label]="'Configure ' + leavetype.name"
+      (click)="openLeaveConfigurationModal(leavetype)" data-lt-configure><mat-icon>tune</mat-icon></button>
     <z-translate *ngIf="hasEditPermission" endpoint="/calendars/api/leave-type/" [recordId]="leavetype.id" [small]="true"></z-translate>
     <button type="button" class="lm-icon danger" *ngIf="hasDeletePermission" title="Delete" [attr.aria-label]="'Delete ' + leavetype.name"
       (click)="deleteOne(leavetype)"><mat-icon>delete</mat-icon></button>

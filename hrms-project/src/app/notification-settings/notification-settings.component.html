@@ -493,7 +493,7 @@
                 class="form-control"
                 required
                 [(ngModel)]="editAsset.days_after_expiry"
-                placeholder="Enter openings"
+                placeholder="e.g. 7"
                 [ngModelOptions]="{ standalone: true }"
                 [ngClass]="{
                   'error-field': registerButtonClicked && !days_after_expiry,
@@ -938,7 +938,7 @@
               class="form-control"
               required
               [(ngModel)]="days_after_expiry"
-              placeholder="Enter openings"
+              placeholder="e.g. 7"
               [ngModelOptions]="{ standalone: true }"
               [ngClass]="{
                 'error-field': registerButtonClicked && !days_after_expiry,

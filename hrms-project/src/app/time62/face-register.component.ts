@@ -4,7 +4,8 @@
  * (Face / Barcode) with browser messages. Now: every employee with "Face registered" Yes / No and the badge number (shared list
  * tools: search, filters, export), "+ New registration" and the row buttons Face / Badge open one dialog in the look of the
  * shared form: employee (error next to the field), Face (camera, capture, register) or Badge (generate, download, register).
- * Saved by the same calls as before: /calendars/api/attendance/enroll_face/ and /register_barcode/. List: /calendars/api/face-register/.
+ * v1.67.16: the face is saved where self service keeps it (/attendance-plus/api/ess-punch/face/ – three descriptors, consent);
+ * the badge by /calendars/api/attendance/register_barcode/. List: /calendars/api/face-register/.
  */
 import { ChangeDetectionStrategy, Component, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,6 +18,8 @@ import { ZListDirective } from '../shared-ui/z-list.directive';
 import { httpErrorText } from '../shared-ui/z-http-error.interceptor';
 import { zToast } from '../shared-ui/z-toast';
 import { T, T62Base } from './t62';
+import { loadFace, faceDescriptor } from '../shared-ui/face-lib';
+import { zConfirm } from '../shared-ui/z-confirm';
 
 @Component({
   selector: 'app-t62-face-register',
@@ -46,11 +49,13 @@ import { T, T62Base } from './t62';
             <tr *ngIf="!loading && !rows.length"><td colspan="7" class="hr-empty">No employees.</td></tr>
             <tr *ngFor="let r of rows" [attr.data-t62-emp]="r.id" [attr.data-z-id]="r.id">
               <td>{{ r.emp_code }}</td><td>{{ r.name }}</td><td>{{ r.branch || '–' }}</td><td>{{ r.department || '–' }}</td>
-              <td><span class="tag" [ngClass]="r.face ? 'tag-green' : 'tag-grey'">{{ r.face ? 'Yes' : 'No' }}</span></td>
+              <td><span class="tag" [ngClass]="r.face ? 'tag-green' : 'tag-grey'" [attr.data-t62-face-state]="r.face ? 'yes' : 'no'">{{ r.face ? 'Yes' : 'No' }}</span>
+                <small class="t62-hint" *ngIf="r.face && r.face_how" style="display:block">{{ r.face_how === 'self service' ? 'By the employee' : (r.face_how === 'HR' ? 'By HR' : 'Photo') }}<span *ngIf="r.face_at"> · {{ r.face_at | date:'dd/MM/yyyy' }}</span></small></td>
               <td>{{ r.barcode || '–' }}</td>
               <td class="t62-actions" *ngIf="can.add">
                 <button type="button" class="t62-link" (click)="open(r, 'face')" data-t62-face>Face</button>
                 <button type="button" class="t62-link" (click)="open(r, 'badge')" data-t62-badge>Badge</button>
+                <button type="button" class="t62-link" *ngIf="r.face && r.face_how !== 'photo'" (click)="removeFace(r)" data-t62-face-remove>Remove face</button>
               </td>
             </tr>
           </tbody>
@@ -60,7 +65,7 @@ import { T, T62Base } from './t62';
   </div>
 </div>
 
-<div class="t62-dlg" zPortal *ngIf="dlg" data-t62-dialog>
+<div class="t62-dlg" zPortal *ngIf="dlg" data-t62-dialog data-zr-off>
   <div class="t62-veil" (click)="close()"></div>
   <div class="t62-box" role="dialog" aria-modal="true" (keydown.escape)="close()">
     <div class="t62-head">
@@ -88,17 +93,19 @@ import { T, T62Base } from './t62';
       </section>
       <section class="t62-sec" *ngIf="dlg.mode === 'face'">
         <h3>Face</h3>
-        <p class="t62-hint" *ngIf="!camera">Start the camera, look straight at it and capture a clear photo.</p>
+        <p class="t62-hint">The employee sits in front of the camera. Three pictures are taken; only a numeric description of the face is
+          kept, no photo – the same face the employee can register in My profile › Face punch.</p>
+        <label class="t62-hint" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0" data-t62-consent>
+          <input type="checkbox" [(ngModel)]="consent"> <span>The employee is present, has read the consent text and agrees to face punching.</span></label>
         <div class="t62-fgrid" *ngIf="camera">
           <div><video #video autoplay playsinline style="width:100%;border-radius:10px;background:#1d2033"></video></div>
           <div style="display:grid;place-items:center;border:1px dashed #dfe1ea;border-radius:10px;min-height:180px">
-            <img *ngIf="photo" [src]="photo" style="max-width:100%;border-radius:10px" alt="">
-            <span class="t62-hint" *ngIf="!photo">The photo appears here</span></div>
+            <span class="t62-hint" data-t62-samples>{{ loadingLib ? 'Loading the face model…' : 'Pictures taken: ' + samples.length + ' / 3' }}</span></div>
         </div>
         <small class="t62-err" *ngIf="err['photo']">{{ err['photo'] }}</small>
         <div style="display:flex;gap:8px;margin-top:10px">
           <button type="button" class="t62-btn" *ngIf="!camera" (click)="startCamera()" data-t62-camera><mat-icon>photo_camera</mat-icon> Start the camera</button>
-          <button type="button" class="t62-btn" *ngIf="camera" (click)="capture()"><mat-icon>camera_alt</mat-icon> Capture</button>
+          <button type="button" class="t62-btn" *ngIf="camera" (click)="capture()" [disabled]="loadingLib || samples.length >= 3"><mat-icon>camera_alt</mat-icon> Take picture</button>
         </div>
       </section>
       <section class="t62-sec" *ngIf="dlg.mode === 'badge'">
@@ -128,7 +135,8 @@ export class T62FaceRegisterComponent extends T62Base {
   @ViewChild('bar') bar?: ElementRef<SVGElement>;
   dlg: { emp: any; employee: number | null; mode: 'face' | 'badge' } | null = null;
   err: Record<string, string> = {};
-  q = ''; camera = false; photo: string | null = null; badge = ''; busy = false;
+  q = ''; camera = false; badge = ''; busy = false;
+  samples: number[][] = []; consent = false; loadingLib = false;   // v1.67.16 (bug list item 1)
   private stream: MediaStream | null = null;
 
   shown(): any[] {
@@ -137,7 +145,7 @@ export class T62FaceRegisterComponent extends T62Base {
   }
   current(): any { return this.rows.find(e => e.id === this.dlg?.employee) || null; }
   open(emp: any, mode: 'face' | 'badge'): void {
-    this.dlg = { emp, employee: emp?.id ?? null, mode }; this.err = {}; this.photo = null; this.badge = ''; this.q = '';
+    this.dlg = { emp, employee: emp?.id ?? null, mode }; this.err = {}; this.samples = []; this.consent = false; this.badge = ''; this.q = '';
   }
   mode(m: 'face' | 'badge'): void { if (this.dlg) { this.dlg.mode = m; this.err = {}; } if (m === 'badge') { this.stop(); } }
   close(): void { if (this.busy) { return; } this.stop(); this.dlg = null; }
@@ -149,12 +157,26 @@ export class T62FaceRegisterComponent extends T62Base {
       this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 400, height: 300 } });
       this.camera = true; this.cd.detectChanges();
       if (this.video) { this.video.nativeElement.srcObject = this.stream; }
-    } catch { this.err = { photo: T('The camera could not be opened – allow the camera for this site.') }; }
+    } catch { this.err = { photo: T('The camera could not be opened – allow the camera for this site.') }; return; }
+    this.loadingLib = true; this.cd.detectChanges();
+    try { await loadFace(); } catch { this.err = { photo: T('The face model could not be loaded. Check the connection and try again.') }; }
+    this.loadingLib = false; this.cd.detectChanges();
   }
-  capture(): void {
-    const v = this.video?.nativeElement; if (!v) { return; }
-    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d')?.drawImage(v, 0, 0); this.photo = c.toDataURL('image/jpeg'); this.err = {};
+  async capture(): Promise<void> {
+    this.err = {};
+    try {
+      const d = await faceDescriptor(this.video?.nativeElement);
+      if (!d) { this.err = { photo: T('No face was found. Look straight at the camera in good light.') }; }
+      else { this.samples = [...this.samples, d]; }
+    } catch { this.err = { photo: T('The face could not be read. Try again.') }; }
+    this.cd.detectChanges();
+  }
+  async removeFace(r: any): Promise<void> {
+    if (!(await zConfirm(T('Remove the registered face of {0}? The employee can no longer punch with the face until it is registered again.', [r.name])))) { return; }
+    try {
+      await firstValueFrom(this.http.delete(this.url('/attendance-plus/api/ess-punch/face/?employee=' + r.id)));
+      zToast(T('Face data removed.'), 'ok'); await this.load();
+    } catch (e) { zToast(httpErrorText(e), 'err'); }
   }
   private stop(): void { this.stream?.getTracks().forEach(t => t.stop()); this.stream = null; this.camera = false; }
 
@@ -173,13 +195,16 @@ export class T62FaceRegisterComponent extends T62Base {
     const d = this.dlg; if (!d) { return; }
     this.err = {};
     if (!d.employee) { this.err['employee'] = T('{0} is required.', [T('Employee')]); }
-    if (d.mode === 'face' && !this.photo) { this.err['photo'] = T('Capture a photo first.'); }
+    if (d.mode === 'face' && !this.consent) { this.err['photo'] = T('Tick that the employee agrees to face punching.'); }
+    else if (d.mode === 'face' && this.samples.length < 3) { this.err['photo'] = T('Take three pictures of the face first.'); }
     if (d.mode === 'badge' && !this.badge) { this.err['badge'] = T('Generate a badge number first.'); }
     if (Object.keys(this.err).length) { return; }
     this.busy = true;
     try {
-      const path = d.mode === 'face' ? '/calendars/api/attendance/enroll_face/' : '/calendars/api/attendance/register_barcode/';
-      const body = d.mode === 'face' ? { employee: d.employee, face_photo: this.photo } : { employee: d.employee, barcode: this.badge };
+      // v1.67.16 (bug list item 1): the face goes where self service keeps it (AttendancePlus face profile) – the old photo enrolment
+      // needed the DeepFace library on the server and was not the face the self-service punch checks
+      const path = d.mode === 'face' ? '/attendance-plus/api/ess-punch/face/' : '/calendars/api/attendance/register_barcode/';
+      const body = d.mode === 'face' ? { employee: d.employee, descriptors: this.samples, consent: this.consent } : { employee: d.employee, barcode: this.badge };
       await firstValueFrom(this.http.post(this.url(path), body));
       zToast(T(d.mode === 'face' ? 'Face registered.' : 'Badge registered.'), 'ok');
       this.busy = false; this.close(); await this.load();

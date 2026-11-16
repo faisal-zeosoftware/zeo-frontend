@@ -507,6 +507,8 @@ export class HseRegisterComponent implements OnInit, OnDestroy {
         else {
           if (this.route.snapshot.queryParamMap.get('new')) this.creating = true;
           this.flt = {};
+          // v1.67.14 (fixes): every filter starts at '' so its drop-down shows "<label>: all" (undefined matched no option – blank box)
+          for (const f of this.reg.filters) this.flt[f.name] = '';
           for (const f of this.reg.filters) if (f.type === 'fk' && f.options) this.fopts[f.name] = await this.api.options(f.options).catch(() => []);
           await this.load();
         }

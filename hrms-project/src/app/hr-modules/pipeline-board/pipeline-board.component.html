@@ -10,6 +10,7 @@
             <option *ngFor="let j of jobs" [ngValue]="j.id">{{ j.job_code }} – {{ j.title }} ({{ j.applicant_count }})</option>
           </select>
           <button class="btn-Create btn btn-success" [disabled]="!jobId" (click)="startAdd()"><span class="header-btn-icon"><mat-icon>person_add</mat-icon></span> Add candidate</button>
+          <z-import-button endpoint="/recruitment/api/applications/" title="Applications (candidate pipeline)"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>

@@ -193,7 +193,7 @@ export const NOMINATION_PAGE: PageConfig = {
 export const RESULT_PAGE: PageConfig = {
   title: 'Attendance & Assessment',
   itemName: 'Result',
-  endpoint: API + 'results/',
+  endpoint: API + 'results/', importEndpoint: API + 'results/',   // v1.67.17
   model: 'participantresult',
   intro: 'Record attendance, pre / post test and feedback per confirmed participant. Pass = attendance ≥ 80% and post-test ≥ course pass mark.',
   // v1.62.0 talent-ops: the session and course of each result (rows of two sessions looked like duplicates); % on the attendance

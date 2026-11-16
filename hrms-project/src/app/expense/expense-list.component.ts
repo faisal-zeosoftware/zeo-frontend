@@ -12,10 +12,11 @@ const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'OMR', 'BHD', 'KWD
 import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.16.0
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-expense-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZPartnerSuggestDirective],
+  imports: [ZImportButtonComponent, CommonModule, FormsModule, ZListDirective, ZPartnerSuggestDirective],
   styleUrls: ['./expense.css'],
   template: `
 <div class="container">
@@ -29,6 +30,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         <div class="ex-actions">
           <button type="button" class="ex-btn" [disabled]="!selected.size" (click)="openAdd()">Add to report ({{ selected.size }})</button>
           <button type="button" class="ex-btn primary" (click)="openNew()">+ New expense</button>
+          <z-import-button endpoint="/expense/api/expenses/" title="Expenses"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
       <div class="ex-tabs">

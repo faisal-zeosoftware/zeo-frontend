@@ -148,8 +148,9 @@ const BLANK_LINE = {
                   <td><input type="number" min="0" [(ngModel)]="l.max_times_in_service"></td>
                   <td><input type="checkbox" [(ngModel)]="l.requires_document"></td>
                   <td><input type="checkbox" [(ngModel)]="l.allow_negative" title="Allow leave beyond the balance (recovered from later accrual)"></td>
-                  <td class="lp-slab"><input type="text" [ngModel]="slabText(l)" (ngModelChange)="setSlabs(l, $event)" placeholder="full pay" style="width:150px">
-                    <small *ngIf="l.pay_slabs?.length">{{ slabWords(l) }}</small>
+                  <td class="lp-slab"><input type="text" [ngModel]="l['_slab_raw'] ?? slabText(l)" (ngModelChange)="setSlabs(l, $event)" placeholder="full pay" style="width:150px" [style.border-color]="l['_slab_error'] ? '#c8423b' : null">
+                    <small *ngIf="l['_slab_error']" style="color:#c8423b">{{ l['_slab_error'] }}</small>
+                    <small *ngIf="!l['_slab_error'] && l.pay_slabs?.length">{{ slabWords(l) }}</small>
                     <ng-container *zCountry="'pack:AE'"><button type="button" class="lp-link" *ngIf="typeCat(l.leave_type_id) === 'sick'" (click)="setSlabs(l, '15@100, 30@50, 45@0')">UAE sick leave</button></ng-container></td>
                   <td><input type="number" min="0" [(ngModel)]="l.carry_forward_max" [placeholder]="l.accrual === 'monthly' ? 'all' : 'none'"></td>
                   <td><input type="number" min="0" [(ngModel)]="l.carry_forward_expiry_months" placeholder="never"></td>
@@ -541,15 +542,22 @@ export class LeavePoliciesComponent implements OnInit {
   }
   typeCat(id: number): string { return this.types.find(t => t.id === id)?.leave_category || ''; }
   slabText(l: Line): string { return (l['pay_slabs'] || []).map((s: number[]) => `${s[0]}@${s[1]}`).join(', '); }
+  // v1.67.19: a part that is not "days@pay%" is shown as an error and the policy is not saved (it was dropped without a word,
+  // so "2@100, 3@abc" was saved as 2 days full pay only)
   setSlabs(l: Line, v: string): void {
-    l['pay_slabs'] = (v || '').split(',').map(x => x.trim()).filter(Boolean).map(x => x.split('@').map(n => Number(n.trim()))).filter(p => p.length === 2 && !isNaN(p[0]) && !isNaN(p[1]));
+    const parts = (v || '').split(',').map(x => x.trim()).filter(Boolean);
+    const pairs = parts.map(x => x.split('@').map(n => n.trim()));
+    const bad = parts.filter((x, i) => pairs[i].length !== 2 || pairs[i].some(n => n === '' || isNaN(Number(n))));
+    l['_slab_raw'] = v;
+    l['_slab_error'] = bad.length ? `Not "days@pay %": ${bad.join(', ')}` : '';
+    if (!bad.length) { l['pay_slabs'] = pairs.map(p => p.map(Number)); }
   }
 
   private clean(p: any): any {
     const out = { ...p };
     delete out.employees_count; delete out.categories;
     out.lines = (p.lines || []).map((l: Line) => {
-      const c: any = { ...l }; delete c.leave_type_name;
+      const c: any = { ...l }; delete c.leave_type_name; delete c._slab_raw; delete c._slab_error;
       for (const k of ['max_per_request', 'max_per_year', 'max_times_in_service', 'carry_forward_max', 'carry_forward_expiry_months', 'encash_max_per_year',
                        'comp_full_day_hours', 'comp_half_day_hours', 'comp_expiry_days']) { if (c[k] === '' || c[k] === undefined) { c[k] = null; } }
       c.service_steps = (c.service_steps || []).filter((x: any) => x.from_year !== null && x.from_year !== '')
@@ -565,6 +573,8 @@ export class LeavePoliciesComponent implements OnInit {
 
   async save(): Promise<void> {
     if (!this.edit.name || !this.edit.code) { this.say('Give the policy a name and a code.', true); return; }
+    const slabBad = (this.edit.lines || []).find((l: Line) => l['_slab_error']);
+    if (slabBad) { this.say(`${this.typeName(slabBad.leave_type_id)} – pay during leave: ${slabBad['_slab_error']}`, true); return; }
     const bad = (this.edit.lines || []).find((l: Line) => this.stepProblem(l));
     if (bad) { this.stepLine = bad; this.say(`${this.typeName(bad.leave_type_id)}: ${this.stepProblem(bad)}`, true); return; }
     this.busy = true;

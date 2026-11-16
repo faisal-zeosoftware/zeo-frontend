@@ -155,7 +155,7 @@ export class AuthenticationService {
   getUserSchema(userId: number): Observable<any> {
     const hit = this.schemaCache.get(userId);
     if (hit && Date.now() - hit.at < 8000) { return hit.obs; }
-    const url = `${this.apiUrl}/api/user/${userId}/tenants`;
+    const url = `${this.apiUrl}/api/user/${userId}/tenants/`;   // v1.67.17: with the closing slash – the server redirected first (fails behind a proxy / second port)
     const obs = this.http.get(url).pipe(shareReplay({ bufferSize: 1, refCount: false }));
     this.schemaCache.set(userId, { at: Date.now(), obs });
     return obs;

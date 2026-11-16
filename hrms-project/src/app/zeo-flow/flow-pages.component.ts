@@ -55,10 +55,10 @@ export class FlowDashboardComponent implements OnInit {
   template: `
 <div class="fw">
   <div class="fw-head"><div><h1>{{ 'Workflow rules' | t }}</h1><p>{{ 'Create, test, activate, duplicate or archive rules. An inactive rule keeps its history.' | t }}</p></div>
-    <span class="sp"></span><button class="fw-btn" (click)="samples()">{{ 'Load sample rules' | t }}</button><a class="fw-btn primary" routerLink="/main-sidebar/automation/rules/new">+ {{ 'New rule' | t }}</a></div>
+    <span class="sp"></span><ng-container *ngIf="meta?.can_configure"><button class="fw-btn" (click)="samples()">{{ 'Load sample rules' | t }}</button><a class="fw-btn primary" routerLink="/main-sidebar/automation/rules/new">+ {{ 'New rule' | t }}</a></ng-container></div>
   <p class="fw-msg err" *ngIf="msg">{{ msg }}</p>
   <div class="fw-filters">
-    <input placeholder="{{ 'Search…' | t }}" [(ngModel)]="q" (ngModelChange)="load()">
+    <!-- v1.67.14 (fixes): the page's own search box removed – the shared list below has the search -->
     <select [(ngModel)]="state" (ngModelChange)="load()"><option value="draft,active,inactive">{{ 'All but archived' | t }}</option><option value="active">{{ 'Active' | t }}</option><option value="draft">{{ 'Draft' | t }}</option><option value="inactive">{{ 'Inactive' | t }}</option><option value="archived">{{ 'Archived' | t }}</option></select>
     <select [(ngModel)]="module" (ngModelChange)="load()"><option value="">{{ 'All modules' | t }}</option><option *ngFor="let m of meta?.modules" [value]="m.key">{{ m.label }}</option></select>
   </div>
@@ -191,11 +191,11 @@ export class FlowScheduledComponent implements OnInit {
   template: `
 <div class="fw">
   <div class="fw-head"><div><h1>{{ 'Notification templates' | t }}</h1><p>{{ 'E-mail and in-app texts used by the rules. Variables:' | t }} <code *ngFor="let v of meta?.variables" style="margin-right:4px">{{ v }}</code></p></div>
-    <span class="sp"></span><button class="fw-btn primary" (click)="edit({ name: '', kind: 'email', model: '', subject: '', body: '', active: true })">+ {{ 'New template' | t }}</button></div>
+    <span class="sp"></span><button class="fw-btn primary" *ngIf="meta?.can_configure" (click)="edit({ name: '', kind: 'email', model: '', subject: '', body: '', active: true })">+ {{ 'New template' | t }}</button></div>
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Kind' | t }}</th><th>{{ 'Record type' | t }}</th><th>{{ 'Subject' | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr></thead>
       <tbody><tr *ngFor="let t of rows"><td><a class="fw-link" (click)="edit(t)"><b>{{ t.name }}</b></a></td><td>{{ t.kind }}</td><td>{{ modelLabel(t.model) }}</td><td class="fw-small">{{ t.subject }}</td><td><span class="fw-chip" [ngClass]="t.active ? 'ok' : 'inactive'">{{ t.active ? 'yes' : 'no' }}</span></td>
-        <td><button class="fw-btn sm" (click)="edit(t)">{{ 'Edit' | t }}</button> <button class="fw-btn sm danger" (click)="del(t)">{{ 'Delete' | t }}</button></td></tr>
+        <td><button class="fw-btn sm" *ngIf="meta?.can_configure" (click)="edit(t)">{{ 'Edit' | t }}</button> <button class="fw-btn sm danger" *ngIf="meta?.can_configure" (click)="del(t)">{{ 'Delete' | t }}</button></td></tr>
       <tr *ngIf="!rows.length && loaded"><td colspan="6" class="fw-empty">{{ 'No template yet.' | t }}</td></tr></tbody></table></div>
   <div class="fw-back" *ngIf="cur" (click)="cur = null"></div>
   <div class="fw-drawer" *ngIf="cur"><header><h2>{{ (cur.id ? 'Edit template' : 'New template') | t }}</h2><button class="fw-ic" (click)="cur = null"><span class="material-icons">close</span></button></header>

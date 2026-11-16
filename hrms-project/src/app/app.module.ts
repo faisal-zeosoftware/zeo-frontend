@@ -112,6 +112,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { EmployeeDashboardComponent } from './employee-dashboard/employee-dashboard.component';
 import { EssDashboardComponent } from './hr-modules/dashboards/ess-dashboard.component';
 import { ZListDirective } from './shared-ui/z-list.directive';
+import { ZImportButtonComponent } from './shared-ui/z-import-button.component';   // v1.67.17
 import { ZAskComponent } from './shared-ui/z-ask.component';
 import { ZAppLauncherComponent } from './shared-ui/z-app-launcher.component';   // v1.20.0
 import { ZPaletteComponent } from './shared-ui/z-palette.component';   // v1.47.0
@@ -537,6 +538,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
     ZJobProgressComponent,   // v1.62.1 company job progress
     EssDashboardComponent,
     ZListDirective,
+    ZImportButtonComponent,   // v1.67.17 Import on screens without a list table
     ZAskComponent,
     ZAppLauncherComponent,   // v1.20.0 app launcher (HRMS / Projects / Settings)
     ZPaletteComponent, ZTopbarToolsComponent, ZWhatsNewComponent, ZTourComponent,   // v1.47.0 search, create, help, tours

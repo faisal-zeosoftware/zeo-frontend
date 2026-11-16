@@ -3,6 +3,7 @@ import { inject, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ZpTicketFieldComponent } from './zp-field.component';   // v1.67.14
 import { PRIORITY_CLASS, SLA_LABEL, STAGE_CLASS, ZP_BASE, ZpApiService, day, minutes, num, slaText, today, when } from './zp-api.service';
 
 const STAGE_ACTION: Record<string, string> = {
@@ -15,7 +16,7 @@ const STAGE_ACTION: Record<string, string> = {
 @Component({
   selector: 'app-zp-ticket',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ZpTicketFieldComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -170,6 +171,10 @@ const STAGE_ACTION: Record<string, string> = {
                 <dt>Product</dt><dd>{{ t.product_name || '–' }}</dd>
                 <dt>Category</dt><dd>{{ t.category_name || '–' }}</dd>
                 <dt>Channel</dt><dd>{{ t.channel_label }}</dd>
+                <dt>Site</dt><dd>{{ t.site_name || '–' }}</dd>   <!-- v1.67.13 (service) -->
+                <dt>Equipment</dt><dd><a *ngIf="t.equipment" class="click" (click)="openEquipment(t.equipment)">{{ t.equipment_name }}</a>{{ t.equipment ? '' : '–' }}</dd>
+                <dt>Kind of work</dt><dd>{{ t.ticket_kind_label }}</dd>
+                <dt>Coverage</dt><dd><span class="zp-b" [ngClass]="{ 'sla-ok': t.coverage_kind === 'covered' || t.coverage_kind === 'warranty', 'sla-breached': t.coverage_kind === 'chargeable' }" data-zp-coverage>{{ coverageLabel(t) }}</span></dd>
                 <dt>AMC</dt><dd>{{ t.contract_number || 'none' }}<div class="zp-muted">{{ t.coverage_note }}</div></dd>
                 <dt>Created</dt><dd>{{ w(t.created_at) }}</dd>
               </dl>
@@ -200,6 +205,7 @@ const STAGE_ACTION: Record<string, string> = {
               <button type="button" class="ex-btn" (click)="assign()" [disabled]="busy">Assign</button>
             </div>
           </div>
+          <zp-ticket-field [ticketId]="t.id"></zp-ticket-field>   <!-- v1.67.14 (service releases 3 – 4): reports, parts, bill the job -->
           <div class="zp-card" *ngIf="t.worklogs">
             <h3>Time · {{ n(t.hours) }} h<span *ngIf="t.hours_limit !== null" style="font-weight:500;text-transform:none;letter-spacing:0"> · {{ n(t.hours_limit) }} h allowed</span></h3>
             <div class="zp-ev" *ngFor="let l of t.worklogs">
@@ -257,6 +263,12 @@ export class ZpTicketComponent implements OnInit {
   sc = STAGE_CLASS;
   pc = PRIORITY_CLASS;
   today = today();
+
+  // v1.67.13 (service)
+  coverageLabel(t: any): string {
+    return ({ covered: 'Covered by AMC', warranty: 'Warranty', chargeable: 'Chargeable', internal: 'Internal' } as any)[t.coverage_kind] || t.billable_label || '–';
+  }
+  openEquipment(id: number): void { this.router.navigate([ZP_BASE, 'equipment', id]); }
 
   constructor(private api: ZpApiService, private route: ActivatedRoute, private router: Router) {}
 

@@ -34,8 +34,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           <option *ngFor="let s of statuses" [value]="s">{{ lbl(s) }}</option></select>
         <select [(ngModel)]="f.asset_type" (ngModelChange)="load()" aria-label="Type"><option value="">All types</option>
           <option *ngFor="let t of lk.types" [value]="t.id">{{ t.name }}</option></select>
-        <select *ngIf="(lk.branches || []).length > 1" [(ngModel)]="f.branch" (ngModelChange)="load()" aria-label="Branch"><option value="">All branches</option>
-          <option *ngFor="let b of lk.branches" [value]="b.id">{{ b.name }}</option></select>
+        <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
         <select [(ngModel)]="f.employee" (ngModelChange)="load()" aria-label="Assigned to"><option value="">Anyone</option>
           <option *ngFor="let e of lk.employees" [value]="e.id">{{ e.name }}</option></select>
         <select [(ngModel)]="f.warranty_expiring" (ngModelChange)="load()" aria-label="Warranty"><option value="">Any warranty</option>

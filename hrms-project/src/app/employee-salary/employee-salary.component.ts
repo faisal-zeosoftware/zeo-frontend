@@ -304,7 +304,9 @@ CreatePayStructure(): void {
     (response) => {
       console.log('Registration successful', response);
       alert('Employee salary has been added');
-        // window.location.reload();
+      this.registerButtonClicked = false;   // v1.67.19: close the form and show the new line
+      this.closeapplicationModal();
+      this.loadEmp();
     },
     (error) => {
       console.error('Added failed', error);

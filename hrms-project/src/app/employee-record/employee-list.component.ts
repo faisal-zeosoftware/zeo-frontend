@@ -21,10 +21,11 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 
 type Col = { key: string; label: string; on: boolean; sort?: (r: any) => any };
 
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZImportButtonComponent, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./er.css'],
   template: `
 <div class="er-page">
@@ -45,6 +46,7 @@ type Col = { key: string; label: string; on: boolean; sort?: (r: any) => any };
       <button type="button" class="er-seg-t" [class.on]="mode === 'pivot'" (click)="setMode('pivot')" [attr.aria-pressed]="mode === 'pivot'" title="Pivot"><span aria-hidden="true">⊞</span> Pivot</button>
     </div>
     <button type="button" class="er-btn primary" *ngIf="canAdd" (click)="create()">+ {{ t('New employee') }}</button>
+    <z-import-button *ngIf="canAdd" endpoint="/employee/api/Employee/" title="Employees" [more]="importMore"></z-import-button><!-- v1.67.17 -->
     <div class="er-menu-wrap">
       <button type="button" class="er-btn icon" (click)="menu = menu === 'more' ? '' : 'more'; $event.stopPropagation()" aria-label="More actions">⋯</button>
       <div class="er-menu" *ngIf="menu === 'more'" (click)="$event.stopPropagation()">
@@ -74,7 +76,7 @@ type Col = { key: string; label: string; on: boolean; sort?: (r: any) => any };
       <option value="added">{{ t('Newest first') }}</option><option value="name">{{ t('Name A–Z') }}</option>
       <option value="other" *ngIf="sortPick() === 'other'">{{ t('Column sort') }}</option>
     </select>
-    <select *ngIf="(look?.branches?.length || 0) > 1" [(ngModel)]="f.branch" (ngModelChange)="load()" aria-label="Branch" [class.set]="f.branch"><!-- v1.67.9 (screens): one branch – no choice --><option value="">Branch</option><option *ngFor="let o of look?.branches" [value]="o.value">{{ o.label }}</option></select>
+    <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
     <select [(ngModel)]="f.department" (ngModelChange)="load()" aria-label="Department" [class.set]="f.department"><option value="">Department</option><option *ngFor="let o of look?.departments" [value]="o.value">{{ o.label }}</option></select>
     <select [(ngModel)]="f.designation" (ngModelChange)="load()" aria-label="Designation" [class.set]="f.designation"><option value="">Designation</option><option *ngFor="let o of look?.designations" [value]="o.value">{{ o.label }}</option></select>
     <select [(ngModel)]="f.category" (ngModelChange)="load()" aria-label="Category" [class.set]="f.category"><option value="">Category</option><option *ngFor="let o of look?.categories" [value]="o.value">{{ o.label }}</option></select>
@@ -202,6 +204,15 @@ type Col = { key: string; label: string; on: boolean; sort?: (r: any) => any };
 </div>`,
 })
 export class EmployeeListComponent implements OnInit {
+  /** v1.67.17: the employees' other records, imported from this screen too (one row per employee and record) */
+  importMore = [
+    { endpoint: '/employee/api/emp-bank-details/', title: 'Bank details' },
+    { endpoint: '/employee/api/emp-Documents/', title: 'Employee documents' },
+    { endpoint: '/employee/api/emp-Qualification/', title: 'Qualifications' },
+    { endpoint: '/employee/api/emp-Family/', title: 'Family members' },
+    { endpoint: '/employee/api/emp-JobHistory/', title: 'Job history' },
+  ];
+
   rows: any[] = []; shown: any[] = []; look: any = null; counters: any = {};
   q = ''; view = 'all'; mode: 'table' | 'cards' | 'kanban' | 'graph' | 'pivot' = 'table'; menu = ''; rowMenu = 0;
   f: any = { branch: '', department: '', designation: '', category: '', status: '', nationality: '', joined_from: '', expiring: '' };

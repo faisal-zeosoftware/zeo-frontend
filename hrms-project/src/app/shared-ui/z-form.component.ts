@@ -7,7 +7,7 @@
  *
  *   const saved = await openZForm(DEPARTMENT_FORM, record?)   // record → edit (PATCH), none → create (POST)
  */
-import { ApplicationRef, ChangeDetectorRef, Component, ComponentRef, EnvironmentInjector, OnInit, createComponent } from '@angular/core';
+import { ApplicationRef, ChangeDetectorRef, Component, ComponentRef, ElementRef, EnvironmentInjector, OnDestroy, OnInit, createComponent } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ZDateFieldComponent } from './z-date-field.component';
@@ -62,6 +62,16 @@ let ENV: EnvironmentInjector | null = null;
 export function setZFormHost(app: ApplicationRef, env: EnvironmentInjector): void { APP = app; ENV = env; }
 /** v1.62.10 (item 167): the same host for the other shared windows (z-review.component.ts) */
 export function zFormHost(): { app: ApplicationRef | null; env: EnvironmentInjector | null } { return { app: APP, env: ENV }; }
+
+// v1.67.19 (field check): the form designer's extra fields on these forms too. The record panel (extra fields, notes, files)
+// was mounted only in the older pop-ups; a z-form showed no extra field and never saved one. The record injector hands over
+// how to mount the panel, the HTTP recorder how to check and store the extra values (no import cycle with those services).
+type ZPanelMount = (el: HTMLElement, endpoint: string, id: string | null, box: HTMLElement) => () => void;
+interface ZExtras { beforeSave(method: string, url: string): Promise<{ snap: any[]; msg: string }>; afterSave(method: string, url: string, body: any, snap: any[]): Promise<void>; }
+let PANEL: ZPanelMount | null = null;
+let EXTRAS: ZExtras | null = null;
+export function setZFormPanel(fn: ZPanelMount): void { PANEL = fn; }
+export function setZFormExtras(x: ZExtras): void { EXTRAS = x; }
 
 /** Open the form; resolves true when something was saved (the screen then reloads its list). */
 export function openZForm(cfg: ZFormConfig, record?: any): Promise<boolean> {
@@ -153,6 +163,7 @@ export function zTitle(s: string): string { return s ? s.charAt(0).toUpperCase()
           <button type="button" class="zf-btn" (click)="history()" data-zf-history>{{ t('History of changes') }}</button></div>
       </div>
     </section>
+    <div class="zf-extra" data-zf-extra></div><!-- v1.67.19 (field check): the record panel – extra fields, notes, files -->
   </div>
   <ng-template #wait><div class="zf-body"><p class="zf-muted">{{ t('Loading…') }}</p></div></ng-template>
   <div class="zf-foot">
@@ -222,7 +233,7 @@ export function zTitle(s: string): string { return s ? s.charAt(0).toUpperCase()
   @media (max-width: 640px) { :host(.zf-drawer) .zf-box { width: 100vw; } :host(.zf-drawer) .zf-body { padding: 4px 14px 16px; } :host(.zf-drawer) .zf-sec { padding: 2px 12px 12px; } }
   `],
 })
-export class ZFormComponent implements OnInit {
+export class ZFormComponent implements OnInit, OnDestroy {
   cfg!: ZFormConfig;
   record: any = null;
   done: (saved: boolean) => void = () => {};
@@ -237,7 +248,24 @@ export class ZFormComponent implements OnInit {
   eff = '';                      // v1.67.12 (effective): the "Effective from" day of the change ('' = a correction)
   effHint = EFFECTIVE_HINT;
 
-  constructor(private cd: ChangeDetectorRef) {}
+  private unpanel: (() => void) | null = null;
+
+  constructor(private cd: ChangeDetectorRef, private el: ElementRef<HTMLElement>) {}
+
+  /** v1.67.19 (field check): the list endpoint and id the extra fields are kept under ('/x/api/y/', '12'). */
+  get recEndpoint(): string { const e = String(this.cfg.endpoint || '').split('?')[0]; return e.endsWith('/') ? e : e + '/'; }
+  get recId(): string | null { const id = this.record ? (this.cfg.idOf ? this.cfg.idOf(this.record) : this.record.id) : null; return id === null || id === undefined || id === '' ? null : String(id); }
+
+  private mountPanel(): void {
+    if (!PANEL || this.unpanel || this.cfg.action) { return; }   // an action form (Run, Approve …) is no record form
+    setTimeout(() => {
+      const box = this.el.nativeElement.querySelector('[data-zform]') as HTMLElement | null;
+      const spot = this.el.nativeElement.querySelector('[data-zf-extra]') as HTMLElement | null;
+      if (box && spot && PANEL && !this.unpanel) { try { this.unpanel = PANEL(spot, this.recEndpoint, this.recId, box); } catch { /* never break the form */ } }
+    });
+  }
+
+  ngOnDestroy(): void { try { this.unpanel?.(); } catch { /* ignore */ } }
 
   history(): void {   // v1.67.12 (effective)
     const id = this.cfg.effective === 'gratuity' ? 0 : (this.record ? (this.cfg.effectiveId ? this.cfg.effectiveId(this.record) : this.cfg.idOf ? this.cfg.idOf(this.record) : this.record.id) : null);
@@ -297,6 +325,7 @@ export class ZFormComponent implements OnInit {
     }
     this.loading = false;
     this.cd.detectChanges();
+    this.mountPanel();   // v1.67.19 (field check)
     setTimeout(() => (document.querySelector('[data-zform] .zf-body input, [data-zform] .zf-body select') as HTMLElement | null)?.focus(), 30);
   }
 
@@ -380,7 +409,15 @@ export class ZFormComponent implements OnInit {
     const id = this.record ? (this.cfg.idOf ? this.cfg.idOf(this.record) : this.record.id) : null;
     const ep = this.cfg.endpoint.endsWith('/') ? this.cfg.endpoint : this.cfg.endpoint + '/';
     const dated = this.cfg.effective ? zEffectiveParam(this.eff) : '';   // v1.67.12 (effective): ?effective_from=
-    const r = await this.api(id ? 'PATCH' : 'POST', (id ? `${ep}${id}/` : ep) + dated, payload);
+    // v1.67.19 (field check): the extra fields are checked before and stored after the record (as on the older pop-ups)
+    const method = id ? 'PATCH' : 'POST';
+    const url = `${environment.apiBaseUrl}${id ? `${ep}${id}/` : ep}`;
+    let snap: any[] = [];
+    if (EXTRAS) {
+      try { const x = await EXTRAS.beforeSave(method, url); if (x.msg) { this.busy = false; this.err = { _: x.msg }; this.cd.detectChanges(); return; } snap = x.snap; } catch { snap = []; }
+    }
+    const r = await this.api(method, (id ? `${ep}${id}/` : ep) + dated, payload);
+    if (r.ok && snap.length && EXTRAS) { try { await EXTRAS.afterSave(method, url, r.data, snap); } catch { /* the toast of the recorder says it */ } }
     this.busy = false;
     const fail = r.ok && this.cfg.failIf ? this.cfg.failIf(r.data, (x, a) => this.t(x, a)) : null;   // v1.62.10 (item 170)
     if (fail) { this.err = { _: fail }; this.cd.detectChanges(); return; }

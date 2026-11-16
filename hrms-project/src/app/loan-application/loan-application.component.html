@@ -11,6 +11,7 @@
           <button type="button" class="at-btn" (click)="lnGo('/main-sidebar/loan-sidebar/loan-approval')">{{ ln.t('Approvals') }}<span class="n" *ngIf="lnSum.waiting_me">({{ lnSum.waiting_me }})</span></button>
           <button type="button" class="at-btn" (click)="lnGo('/main-sidebar/salary-options/loans')">{{ ln.t('Balances and schedules') }}</button>
           <button type="button" class="at-btn primary" *ngIf="hasAddPermission" (click)="openPopus()" data-ln-new>+ {{ ln.t('New loan request') }}</button>
+          <z-import-button endpoint="/payroll/api/loan-application/" title="Loan requests" *ngIf="hasAddPermission"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>

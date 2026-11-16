@@ -1,7 +1,7 @@
 import { Injectable, NgZone } from '@angular/core';
 import { rawText } from './z-present';   // v1.62.0 ui
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
+import { BehaviorSubject, Observable, firstValueFrom, of } from 'rxjs';
 import { ZListService } from './z-list.service';
 import { DesignField } from './field-types';
 
@@ -241,7 +241,11 @@ export class ZRecordService {
   patchActivity(pk: number, body: any): Observable<any> { return this.http.patch(this.url(`activities/${pk}/`), body); }
   todo(scope = 'mine', state = 'open'): Observable<any> { return this.http.get(this.url('todo/', `&scope=${scope}&state=${state}`)); }
   users(): Observable<any[]> { return this.http.get<any[]>(this.url('users/')); }
-  fields(screen: string): Observable<any> { return this.http.get(this.url('fields/', `&screen=${encodeURIComponent(screen)}`)); }
+  fields(screen: string): Observable<any> {
+    // v1.67.15 (checklist scan): ZEO's own service APIs (to-do, tools, dashboards) are not record screens – no request that only answers 400
+    if (SKIP_RE.test(String(screen || '').split('?')[0])) { return of({ model: null, screen, can_design: false, types: [], fields: [] }); }
+    return this.http.get(this.url('fields/', `&screen=${encodeURIComponent(screen)}`));
+  }
   allFields(): Observable<any> { return this.http.get(this.url('fields/')); }
   addField(body: any): Observable<any> { return this.http.post(this.url('fields/'), body); }
   saveField(body: any): Observable<any> { return this.http.put(this.url('fields/'), body); }

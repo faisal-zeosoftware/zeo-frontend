@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { TPipe } from '../shared-ui/i18n.service';
 import { FLOW_CSS } from '../zeo-flow/flow.service';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { ZEO_FLAGS } from '../shared-ui/zeo-flags';
 
 /**
  * v1.35.0 – Payroll → Accounting: payroll runs, month-end provisions, final settlements and expense claims as journals
@@ -88,7 +89,7 @@ function err(e: any): string {
           <option value="failed">{{ 'Failed' | t }}</option><option value="posted,exported">{{ 'Posted / exported' | t }}</option><option value="reversed">{{ 'Reversed' | t }}</option>
         </select>
         <select [(ngModel)]="srcFlt" (change)="loadJ()" style="height:34px;border:1px solid #dcdfea;border-radius:8px">
-          <option value="">{{ 'Every source' | t }}</option><option *ngFor="let o of sourceOpts" [value]="o[0]">{{ o[1] | t }}</option>
+          <option value="">{{ 'Every source' | t }}</option><option *ngFor="let o of sources()" [value]="o[0]">{{ o[1] | t }}</option>
         </select>
         <span class="sp" style="flex:1"></span>
         <button type="button" class="fw-btn" (click)="download('', 'xlsx')" [disabled]="!j?.counts.ready">{{ 'Download ready journals (Excel)' | t }}</button>
@@ -205,6 +206,26 @@ function err(e: any): string {
           <td><a class="fw-link" *ngIf="r.journal" (click)="go('journals'); open(r.journal.id)">{{ r.journal.number }} ({{ r.journal.status }})</a></td>
           <td><button type="button" class="fw-btn sm" *ngIf="rights.can_post && (!r.journal || ['draft','ready','failed','reversed'].includes(r.journal.status))" (click)="build({source: propSource(), id: r.id})">{{ (r.journal ? 'Build again' : 'Make journal') | t }}</button></td></tr>
         <tr *ngIf="!src.property[propKind].length"><td colspan="7" class="fw-muted">{{ 'Nothing to post.' | t }}</td></tr>
+      </table>
+    </div>
+    <!-- v1.67.14 (billing connectors): Projects tax invoices and payments -->
+    <div class="fw-card" *ngIf="src.projects" data-ac-projects>
+      <div class="ac-row" style="margin-bottom:8px">
+        <h2 style="margin:0">{{ 'Projects billing' | t }}</h2>
+        <select [(ngModel)]="prjKind" style="height:32px;border:1px solid #dcdfea;border-radius:8px">
+          <option value="invoices">{{ 'Tax invoices' | t }} ({{ src.projects.invoices.length }})</option>
+          <option value="payments">{{ 'Payments' | t }} ({{ src.projects.payments.length }})</option></select>
+        <span class="sp" style="flex:1"></span>
+        <button type="button" class="fw-btn sm primary" *ngIf="rights.can_post && prjOpen().length" (click)="build({source: prjSource(), ids: prjOpen()})" [disabled]="busy">{{ 'Make journals for all' | t }} ({{ prjOpen().length }})</button>
+      </div>
+      <p class="fw-muted">{{ 'Tax invoices made in ZEO and their payments (last 120 days). A journal is made when the invoice is issued or the payment booked; with Odoo or Zoho Books connected it is sent as a customer invoice and a payment matched to it.' | t }}</p>
+      <table class="fw-table">
+        <tr><th>{{ 'Document' | t }}</th><th>{{ 'Date' | t }}</th><th>{{ 'Party' | t }}</th><th class="ac-num">{{ 'Amount' | t }}</th><th>{{ 'In accounting' | t }}</th><th>{{ 'Journal' | t }}</th><th></th></tr>
+        <tr *ngFor="let r of src.projects[prjKind]"><td>{{ r.label }}</td><td>{{ r.date | date:'dd/MM/yyyy' }}</td><td>{{ r.party }}</td><td class="ac-num">{{ r.amount | number:'1.2-2' }}</td>
+          <td class="fw-small">{{ (r.status || '–') | t }}</td>
+          <td><a class="fw-link" *ngIf="r.journal" (click)="go('journals'); open(r.journal.id)">{{ r.journal.number }} ({{ r.journal.status }})</a></td>
+          <td><button type="button" class="fw-btn sm" *ngIf="rights.can_post && (!r.journal || ['draft','ready','failed'].includes(r.journal.status))" (click)="build({source: prjSource(), id: r.id})">{{ (r.journal ? 'Build again' : 'Make journal') | t }}</button></td></tr>
+        <tr *ngIf="!src.projects[prjKind].length"><td colspan="7" class="fw-muted">{{ 'Nothing to post.' | t }}</td></tr>
       </table>
     </div>
   </ng-container>
@@ -418,12 +439,18 @@ export class AccountingComponent implements OnInit {
   flt = ''; dimKind = 'department'; dimQ = ''; clientName = ''; hookUrl = ''; newSecret: any;
   provDate = ''; expFrom = ''; expTo = '';
   // v1.40.0 Property sources
-  srcFlt = ''; propKind = 'bills';
+  srcFlt = ''; propKind = 'bills'; prjKind: 'invoices' | 'payments' = 'invoices';   // v1.67.14 Projects billing
   propKinds: [string, string, string][] = [['bills', 'Invoices / credit notes', 'prop_bill'], ['receipts', 'Receipts and refunds', 'prop_receipt'],
     ['payouts', 'Owner payouts', 'prop_payout'], ['commissions', 'Commissions', 'prop_commission'], ['vendor_bills', 'Vendor bills', 'prop_vendor']];
   sourceOpts: [string, string][] = [['payroll', 'Payroll run'], ['provision', 'Month-end provisions'], ['settlement', 'Final settlement'], ['expense', 'Expense claims'],
     ['reversal', 'Reversal'], ['prop_bill', 'Property invoices / credit notes'], ['prop_receipt', 'Property receipts'], ['prop_payout', 'Owner payouts'],
-    ['prop_commission', 'Property commissions'], ['prop_vendor', 'Property vendor bills']];
+    ['prop_commission', 'Property commissions'], ['prop_vendor', 'Property vendor bills'], ['prj_invoice', 'Projects tax invoices'], ['prj_payment', 'Projects payments']];
+  /** v1.67.19 (apps): only the sources of the apps the company has – no Property / Projects journals in an HR-only company */
+  sources(): [string, string][] {
+    const a = ZEO_FLAGS.apps; if (!a) { return this.sourceOpts; }
+    const need = (k: string) => k.startsWith('prop_') ? 'property' : k.startsWith('prj_') ? 'projects' : k === 'expense' ? 'hrms' : k === 'reversal' ? '' : 'payroll';
+    return this.sourceOpts.filter(o => { const n = need(o[0]); return !n || a.includes(n); });
+  }
   msg = ''; bad = false; busy = false;
   base = environment.apiBaseUrl;
   accFields: [string, string][] = [['payable_account', 'Salaries payable'], ['default_expense_account', 'Salary expense (no account set)'],
@@ -556,6 +583,8 @@ export class AccountingComponent implements OnInit {
   // v1.40.0 Property
   propSource() { return this.propKinds.find(k => k[0] === this.propKind)?.[2] || 'prop_bill'; }
   propOpen() { return (this.src?.property?.[this.propKind] || []).filter((r: any) => !r.journal || ['reversed'].includes(r.journal.status)).map((r: any) => r.id); }
+  prjSource() { return this.prjKind === 'invoices' ? 'prj_invoice' : 'prj_payment'; }   // v1.67.14
+  prjOpen() { return (this.src?.projects?.[this.prjKind] || []).filter((r: any) => !r.journal).map((r: any) => r.id); }
   hasProp() { return (this.acc?.items || []).some((i: any) => i.kind === 'property'); }
   async checkPaid() {
     this.busy = true;

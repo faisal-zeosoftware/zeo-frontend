@@ -1,3 +1,4 @@
+// v1.67.19 (inbox): icons visible, badge after Open, Restore a done line, tab numbers = unread (see collab_views)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
@@ -47,6 +48,8 @@ const ICON: Record<string, string> = { message: 'mail_outline', mention: 'altern
         <button type="button" class="zr-btn sm" *ngIf="r.source === 'inbox'" (click)="mark(r, r.unread ? 'read' : 'unread')" [title]="r.unread ? 'Mark read' : 'Mark unread'">
           <mat-icon>{{ r.unread ? 'drafts' : 'mark_email_unread' }}</mat-icon></button>
         <button type="button" class="zr-btn sm primary" *ngIf="(r.source === 'inbox' && !r.done) || r.source === 'activity'" (click)="done(r)"><mat-icon>check</mat-icon>Done</button>
+        <!-- v1.67.19 (inbox): a line marked done by mistake can be put back (Show done) -->
+        <button type="button" class="zr-btn sm" *ngIf="r.source === 'inbox' && r.done" (click)="mark(r, 'undone')" title="Put it back in the inbox"><mat-icon>undo</mat-icon>Restore</button>
       </div>
     </article>
     <div class="zr-err" *ngIf="error" role="alert">{{ error }}</div>
@@ -56,7 +59,7 @@ export class ZInboxComponent implements OnInit {
   tabs = [{ key: '', label: 'All' }, { key: 'message', label: 'Messages' }, { key: 'mention', label: 'Mentions' }, { key: 'reply', label: 'Replies' }, { key: 'reminder', label: 'Reminders' }, { key: 'email', label: 'E-mail replies' },
     { key: 'activity', label: 'Activities' }, { key: 'approval', label: 'Approvals' }, { key: 'transfer', label: 'Requests' }];
   kind = ''; app = ''; unread = false; showDone = false;
-  rows: any[] = []; apps: string[] = []; counts: any = {}; loading = false; error = '';
+  rows: any[] = []; apps: string[] = []; counts: any = {}; loading = true; error = '';   // v1.67.19 (inbox): true at first – no "Nothing here" flash before the first load
   constructor(private rec: ZRecordService, private router: Router, private cd: ChangeDetectorRef) {}
   ngOnInit(): void { this.load(); }
   n(k: string): number { return k ? (this.counts[k] || 0) : (this.counts.unread || 0); }
@@ -71,7 +74,9 @@ export class ZInboxComponent implements OnInit {
     this.loading = false; this.cd.detectChanges();
   }
   async mark(r: any, action: string): Promise<void> {
-    try { const x = await firstValueFrom(this.rec.inboxMark([r.id], action)); this.rec.inboxUnread$.next(x.unread_messages); } catch { /* kept */ }
+    try { const x = await firstValueFrom(this.rec.inboxMark([r.id], action)); this.rec.inboxUnread$.next(x.unread_messages || 0);
+      if (r.kind === 'reminder' && (action === 'undone' || action === 'done')) { this.rec.refreshTodo(); }   // v1.67.19 (inbox): the reminder opened / closed in My To-do too
+    } catch { /* kept */ }
     await this.load();
   }
   async markAll(): Promise<void> {
@@ -81,12 +86,13 @@ export class ZInboxComponent implements OnInit {
   async done(r: any): Promise<void> {
     try {
       if (r.source === 'activity') { await firstValueFrom(this.rec.patchActivity(r.id, { state: 'done' })); this.rec.refreshTodo(); }
-      else { const x = await firstValueFrom(this.rec.inboxMark([r.id], 'done')); this.rec.inboxUnread$.next(x.unread_messages); }
+      else { const x = await firstValueFrom(this.rec.inboxMark([r.id], 'done')); this.rec.inboxUnread$.next(x.unread_messages || 0); if (r.kind === 'reminder') { this.rec.refreshTodo(); } }   // v1.67.19 (inbox)
     } catch (e: any) { this.error = e?.error?.detail || 'Not saved.'; }
     await this.load();
   }
   async open(r: any): Promise<void> {
-    if (r.source === 'inbox' && r.unread) { try { await firstValueFrom(this.rec.inboxMark([r.id], 'read')); } catch { /* kept */ } }
+    // v1.67.19 (inbox): the top-bar badge goes down at once (it stayed at the old number until the next refresh)
+    if (r.source === 'inbox' && r.unread) { try { const x = await firstValueFrom(this.rec.inboxMark([r.id], 'read')); this.rec.inboxUnread$.next(x.unread_messages || 0); r.unread = false; } catch { /* kept */ } }
     if (r.page) { this.router.navigateByUrl(r.page); }
   }
 }

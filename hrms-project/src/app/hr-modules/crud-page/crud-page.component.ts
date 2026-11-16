@@ -90,6 +90,7 @@ export class CrudPageComponent implements OnInit {
 
   toast: { text: string; kind: 'ok' | 'err' } | null = null;
   canAdd = true;
+  hrAdd = true;   // v1.67.16: the add right itself (hrOnly fields)
   canChange = true;
   canDeleteAny = true;
 
@@ -134,7 +135,8 @@ export class CrudPageComponent implements OnInit {
     this.loadStats();
     if (this.config.model) {
       this.perms.can(this.config.model).subscribe(p => {
-        this.canAdd = p.add; this.canChange = p.change; this.canDeleteAny = p.delete;
+        this.hrAdd = p.add;
+        this.canAdd = p.add || !!this.config.ownCreate; this.canChange = p.change; this.canDeleteAny = p.delete;
       });
     }
   }
@@ -233,6 +235,10 @@ export class CrudPageComponent implements OnInit {
   }
 
   actionVisible(a: ActionConfig, row: any): boolean {
+    // v1.67.19 (access rights field check): an action that changes the record only with that right
+    if (a.needs === 'change' && !this.canChange) { return false; }
+    if (a.needs === 'delete' && !this.canDeleteAny) { return false; }
+    if (a.needs === 'add' && !this.canAdd) { return false; }
     return !a.showIf || a.showIf(row);
   }
 
@@ -260,7 +266,7 @@ export class CrudPageComponent implements OnInit {
 
   openForm(fields: FieldConfig[], endpoint: string, id: any, row: any, title: string, multipart: boolean, after: () => void, fixed: any = {}): void {
     this.formFixed = fixed;
-    this.formFields = fields.filter(f => (id ? !f.createOnly : !f.editOnly));
+    this.formFields = fields.filter(f => (id ? !f.createOnly : !f.editOnly) && (!f.hrOnly || this.hrAdd));
     this.formModel = {};
     this.pickQ = {};   // v1.67.5 (bugs) L3
     this.formFiles = {};

@@ -226,7 +226,7 @@ const TABS = [
 </div>
 
 <!-- new recovery -->
-<div class="t62-dlg pc-dlg" zPortal *ngIf="nf" data-p163-form>
+<div class="t62-dlg pc-dlg" zPortal *ngIf="nf" data-p163-form data-zr-off><!-- v1.67.19: no record panel (as before) -->
   <div class="t62-veil" (click)="nf = null"></div>
   <div class="t62-box" role="dialog">
     <div class="t62-head"><div><h2 class="t62-title">New recovery</h2><p class="t62-sub">Recovered from the salary month by month on the line of a deduction component.</p></div>
@@ -286,7 +286,7 @@ const TABS = [
 </div>
 
 <!-- one recovery -->
-<div class="t62-dlg pc-dlg" zPortal *ngIf="cur" data-p163-detail>
+<div class="t62-dlg pc-dlg" zPortal *ngIf="cur" data-p163-detail data-zr-off>
   <div class="t62-veil" (click)="cur = null"></div>
   <div class="t62-box" role="dialog">
     <div class="t62-head"><div><h2 class="t62-title">{{ cur.number }} – {{ cur.component }}</h2><p class="t62-sub">{{ cur.employee }} · {{ cur.reason }}</p></div>

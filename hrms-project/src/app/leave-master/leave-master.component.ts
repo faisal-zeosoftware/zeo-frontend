@@ -124,10 +124,11 @@ leaveApplicableTopSection!: ElementRef;
 
 
   gender: any = '';
-  branch: any = '';
-  designation: any = '';
-  department: any = '';
-  role: any = '';
+  // v1.67.19: multi-selects need arrays (the Entitlement / Applicable to tabs logged "Value must be an array")
+  branch: any = [];
+  designation: any = [];
+  department: any = [];
+  role: any = [];
 
   branches: any[] = [];
   departments: any[] = [];
@@ -1334,7 +1335,7 @@ async deleteFullConfiguration(ent: any): Promise<void> {
           }
           // Inside the subscribe block of loadDeparmentBranch
           if (this.branches.length === 1) {
-            this.branch = this.branches[0].id;
+            this.branch = [this.branches[0].id];   // v1.67.19: a multi-select value is a list
           }
   
           console.log('Filtered branches for selection:', this.branches);

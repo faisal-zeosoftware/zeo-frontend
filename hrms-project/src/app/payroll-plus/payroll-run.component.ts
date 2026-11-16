@@ -252,7 +252,8 @@ export class PayrollRunComponent implements OnInit {
     const st = String(this.r?.status || '').toLowerCase();
     if (st === 'paid' && this.r?.journal?.done) { return null; }
     return (this.r?.actions || []).filter((x: any) => !x.ready && x.reason && order.includes(x.key)
-      && !(x.key === 'send' && (st !== 'processed' || !(x.ids || []).length)) && !(x.key === 'approve_run' && st !== 'processed'))
+      && !(x.key === 'send' && (st !== 'processed' || !(x.ids || []).length)) && !(x.key === 'approve_run' && st !== 'processed')
+      && !(x.key === 'pay' && st === 'paid'))   // v1.67.19: a paid run's next step is the journal, not "Approve the run first"
       .sort((a: any, b: any) => order.indexOf(a.key) - order.indexOf(b.key))[0] || null;
   }
 

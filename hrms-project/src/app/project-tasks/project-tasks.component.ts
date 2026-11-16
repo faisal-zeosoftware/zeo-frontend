@@ -835,6 +835,12 @@ managerSearch: string = '';
 memberSearch: string = '';
 
 
+/** v1.67.19 (walkthrough): the manager / member lists showed only employee codes – the name is shown and searched too */
+empLabel(e: any): string {
+  const name = [e?.emp_first_name, e?.emp_last_name].filter(Boolean).join(' ');
+  return name ? `${e.emp_code} – ${name}` : (e?.emp_code || '');
+}
+
 filterManagers(): any[] {
   if (!this.managerSearch || this.managerSearch.trim() === '') {
     return this.Employees;
@@ -843,7 +849,7 @@ filterManagers(): any[] {
   const search = this.managerSearch.toLowerCase().trim();
 
   return this.Employees.filter((emp: any) =>
-    emp.emp_code?.toLowerCase().includes(search)
+    this.empLabel(emp).toLowerCase().includes(search)
   );
 }
 
@@ -855,7 +861,7 @@ filterMembers(): any[] {
   const search = this.memberSearch.toLowerCase().trim();
 
   return this.Employees.filter((emp: any) =>
-    emp.emp_code?.toLowerCase().includes(search)
+    this.empLabel(emp).toLowerCase().includes(search)
   );
 }
 

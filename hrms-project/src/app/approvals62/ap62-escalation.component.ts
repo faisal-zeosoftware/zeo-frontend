@@ -70,7 +70,7 @@ import { Ap62User, ap62After, ap62Kind, ap62TypeLabel, ap62UserId, ap62UserLabel
   </div>
 </div>
 
-<div class="t62-dlg" zPortal *ngIf="f" data-t62-dialog data-zform data-ap62-dialog>
+<div class="t62-dlg" zPortal *ngIf="f" data-t62-dialog data-zform data-ap62-dialog data-zr-off><!-- v1.67.19: part of another record – no record panel -->
   <div class="t62-veil" (click)="close()"></div>
   <div class="t62-box narrow" role="dialog" aria-modal="true" (keydown.escape)="close()">
     <div class="t62-head">

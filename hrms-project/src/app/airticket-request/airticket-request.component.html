@@ -9,6 +9,7 @@
         </div>
         <div class="at-actions">
           <button type="button" class="at-btn primary" *ngIf="hasAddPermission" (click)="openPopus()">+ New request</button>
+          <z-import-button endpoint="/payroll/api/airticket-request/" title="Air ticket requests" *ngIf="hasAddPermission"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>

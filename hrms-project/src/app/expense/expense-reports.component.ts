@@ -11,10 +11,11 @@ import { EXPENSE_BASE, ExpenseApiService, STATUS_LABEL, money } from './expense-
 import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.16.0
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-expense-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ZListDirective],   // v1.62.0 print: RouterModule for the Print link
+  imports: [ZImportButtonComponent, CommonModule, FormsModule, RouterModule, ZListDirective],   // v1.62.0 print: RouterModule for the Print link
   styleUrls: ['./expense.css'],
   template: `
 <div class="container">
@@ -28,6 +29,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         <div class="ex-actions">
           <button type="button" class="ex-btn" (click)="goExpenses()">My expenses</button>
           <button type="button" class="ex-btn primary" (click)="openNew()">+ New report</button>
+          <z-import-button endpoint="/expense/api/reports/" title="Expense reports"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
       <div class="ex-tabs">
@@ -36,7 +38,8 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
     </div>
     <div class="com_list mt-4">
       <p class="ex-msg" *ngIf="msg" [class.err]="msgErr">{{ msg }}</p>
-      <div class="ex-split">
+      <!-- v1.67.15: one column until a report is opened – the list was squeezed into 2/5 of the page next to an empty panel -->
+      <div class="ex-split" [class.one]="!cur">
         <div class="ex-panel" *ngIf="!(narrow && cur)">
           <p class="ex-muted" *ngIf="loading">Loading…</p>
           <!-- v1.16.0: a table, so the list tools (search, filters, group by, columns, saved views, exports) work here too -->

@@ -24,7 +24,7 @@ interface Node { id: number; code: string; name: string; designation: string; de
       <span class="zr-grow"></span>
       <div class="zo-tools">
         <label class="zo-search"><mat-icon>search</mat-icon><input [value]="q" (input)="search($any($event.target).value)" placeholder="Find an employee" aria-label="Find an employee"></label>
-        <select class="zr-in" *ngIf="branches.length > 1" (change)="branch = $any($event.target).value; build()" aria-label="Branch"><!-- v1.67.9 (screens): one branch – no choice --><option value="">All branches</option><option *ngFor="let b of branches" [value]="b">{{ b }}</option></select>
+        <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
         <select class="zr-in" (change)="dept = $any($event.target).value; build()" aria-label="Department"><option value="">All departments</option><option *ngFor="let d of depts" [value]="d">{{ d }}</option></select>
         <select class="zr-in" *ngIf="units.length" (change)="unit = $any($event.target).value; build()" aria-label="Organisation unit"><option value="">All units</option><option *ngFor="let u of units" [value]="u.key">{{ u.label }}</option></select>
         <button type="button" class="zr-btn" (click)="all(true)">Expand all</button>

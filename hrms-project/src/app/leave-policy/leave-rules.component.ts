@@ -140,6 +140,8 @@ export class LeaveRulesComponent implements OnInit {
         ] },
         { title: 'Who may take it', fields: [
           { key: 'hr_eligibility', label: 'HR confirms the eligibility of the employee first (e.g. Hajj)', type: 'check', full: true },
+          // v1.67.19: e.g. UAE National Service Leave – Emirati employees only
+          { key: 'nationals_only', label: 'Only for nationals of the country (e.g. National Service Leave)', type: 'check', full: true },
           { key: 'min_service_years', label: 'Years of service needed (to be confirmed)', type: 'number', hint: tc.min_service_years },
           { key: 'notice_exempt', label: 'Allowed during the notice period (e.g. sick leave)', type: 'check' },
         ] },

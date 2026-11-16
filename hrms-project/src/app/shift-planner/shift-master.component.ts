@@ -155,7 +155,7 @@ export class SpShiftMasterComponent implements OnInit {
     this.form = s ? { ...EMPTY, ...s, branch_ids: [...(s.branch_ids || [])], segments: (s.segments || []).map((p: any) => ({ ...p })), skills: (s.skills || []).map((k: any) => ({ ...k })) }
       : { ...EMPTY, branch_ids: [], segments: [], skills: [] };
     this.nightMode = !s || s.night_auto ? 'auto' : (s.night_shift ? 'yes' : 'no');
-    this.err = {};
+    this.err = {}; this.msg = ''; this.msgErr = false;   // v1.67.19 (shift check 19): a new form starts without the last error
   }
   async save(): Promise<void> {
     const b: any = { ...this.form };
@@ -169,7 +169,11 @@ export class SpShiftMasterComponent implements OnInit {
       if (this.form.id) await this.api.patch(`shift-master/${this.form.id}/`, b); else await this.api.post('shift-master/', b);
       this.form = null; this.say('Shift saved.');
       await this.load();
-    } catch (e) { this.err = SpApiService.fieldErrors(e); this.say(SpApiService.error(e), true); }
+    } catch (e) {
+      this.err = SpApiService.fieldErrors(e); this.say(SpApiService.error(e), true);
+      // v1.67.19 (shift check 2): the message is next to the field at the top of the form – bring it into view
+      setTimeout(() => { const el = document.querySelector('.sp-panel .sp-err, .lp-msg.err'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    }
     this.busy = false;
   }
   async remove(s: any): Promise<void> {

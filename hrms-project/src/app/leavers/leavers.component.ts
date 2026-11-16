@@ -81,9 +81,7 @@ import { LV_STYLES } from './leavers.styles';
         <option value="">All stages</option><option value="open">Open</option>
         <option *ngFor="let s of stages" [value]="s.key">{{ s.label }}</option>
       </select>
-      <select class="f" [(ngModel)]="branch" (ngModelChange)="load()" aria-label="Branch" *ngIf="branches.length > 1">
-        <option value="">All branches</option><option *ngFor="let b of branches" [value]="b.id">{{ b.name }}</option>
-      </select>
+      <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
       <select class="f" [(ngModel)]="groupBy" (ngModelChange)="regroup()" [attr.aria-label]="'Group by' | t" data-group-by>   <!-- v1.62.11 (EOS settings) -->
         <option value="">{{ 'No grouping' | t }}</option><option value="stage">{{ 'Group by stage' | t }}</option><option value="branch">{{ 'Group by branch' | t }}</option>
         <option value="reason">{{ 'Group by exit reason' | t }}</option><option value="month">{{ 'Group by month of last working day' | t }}</option>

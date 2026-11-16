@@ -33,7 +33,9 @@ import { COUNTRY_PACK_UI, cpPack } from '../shared-ui/country-pack.service';   /
           <p class="lp-desc">Leave encashment requests with the policy checks. When the approval chain is on, HR confirms the balance, Finance verifies the amount and management gives the final approval – each step by a different person. Approving takes the days off the balance; the amount is paid with the next payroll.</p>
         </div>
         <div class="lp-actions">
-          <button type="button" class="lp-btn primary" (click)="newOpen = !newOpen" style="margin-right:8px">New encashment</button>
+          <!-- v1.67.16 (bug list 11/11 item 7): an encashment is made only on Leave encashment; Encashment approvals is for deciding -->
+          <button type="button" class="lp-btn primary" *ngIf="canCreate" (click)="newOpen = !newOpen" style="margin-right:8px" data-enc-new>New encashment</button>
+          <button type="button" class="lp-btn" *ngIf="!canCreate" (click)="router.navigate(['/main-sidebar/leave-options/leave-encashment'])" style="margin-right:8px">Leave encashment register</button>
           <select [(ngModel)]="status" (ngModelChange)="load()" style="height:34px;border:1px solid #dcdfea;border-radius:8px;padding:0 8px" aria-label="Status">
             <option value="pending,draft">Waiting for approval</option><option value="approved">Approved, not paid yet</option><option value="processed">Paid</option><option value="rejected">Rejected</option><option value="">All</option></select>
         </div>
@@ -50,7 +52,7 @@ import { COUNTRY_PACK_UI, cpPack } from '../shared-ui/country-pack.service';   /
       </form>
       <p class="lp-msg" *ngIf="msg" [class.err]="msgErr">{{ msg }}</p>
       <p class="lp-muted" *ngIf="loading">Loading…</p>
-      <table class="table" *ngIf="!loading">
+      <table class="table" *ngIf="!loading" data-zl-endpoint="/payroll/api/emp-leave-encashment/"><!-- v1.67.17 Import makes encashment requests -->
         <thead><tr><th>Employee</th><th>Leave type</th><th>Days</th><th>{{ 'Amount (AED)' | zc }}</th><th>Balance now</th><th>Requested</th><th>Status</th><th>Checks</th><th>Approval steps</th><th>Remarks</th><th>Actions</th></tr></thead>
         <tbody>
           <tr *ngFor="let r of rows">
@@ -77,7 +79,7 @@ import { COUNTRY_PACK_UI, cpPack } from '../shared-ui/country-pack.service';   /
           </tr>
         </tbody>
       </table>
-      <p class="lp-muted" *ngIf="!loading && !rows.length">{{ status ? 'No encashment in this status. Choose "All" to see every encashment.' : 'No leave encashment yet – use New encashment.' }}</p>
+      <p class="lp-muted" *ngIf="!loading && !rows.length">{{ status ? 'No encashment in this status. Choose "All" to see every encashment.' : (canCreate ? 'No leave encashment yet – use New encashment.' : 'No leave encashment yet. They are made on Leave encashment.') }}</p>
     </div>
   </div>
 </div>`,
@@ -85,12 +87,14 @@ import { COUNTRY_PACK_UI, cpPack } from '../shared-ui/country-pack.service';   /
 export class EncashmentApprovalsComponent implements OnInit {
   rows: any[] = []; status = 'pending,draft'; loading = false; busy = false; msg = ''; msgErr = false;
   title = 'Encashment approvals';   // v1.62.0 people
+  canCreate = false;   // v1.67.16: only the Leave encashment page makes encashments
   newOpen = false; nf: any = { employee: null, leave_type: null, encashment_days: null, remarks: '' }; emps: any[] = []; types: any[] = [];
 
-  constructor(private http: HttpClient, private rec: ZRecordService, private router: Router, private cd: ChangeDetectorRef, private route: ActivatedRoute) {
+  constructor(private http: HttpClient, private rec: ZRecordService, public router: Router, private cd: ChangeDetectorRef, private route: ActivatedRoute) {
     const d = this.route.snapshot.data || {};
     if (d['title']) { this.title = d['title']; }
     if (d['status'] !== undefined) { this.status = d['status']; }
+    this.canCreate = !!d['create'];
   }
   private url(p: string, q = ''): string { return `${this.rec.api}/${p}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`; }
 

@@ -19,6 +19,7 @@ import { firstValueFrom } from 'rxjs';
 import { ZListDirective } from '../shared-ui/z-list.directive';
 import { httpErrorText } from '../shared-ui/z-http-error.interceptor';
 import { zToast } from '../shared-ui/z-toast';
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.67.19
 import { T, T62Base } from '../time62/t62';
 import { AP62_TYPES, Ap62Kind } from './ap62-kinds';
 import { Ap62User, ap62After, ap62BranchIds, ap62Kind, ap62TypeLabel, ap62UserId, ap62UserLabel, ap62Users } from './ap62';
@@ -78,7 +79,7 @@ interface Lv { role: string; approver: number | null; escalate_to: number | null
 
 <div class="t62-dlg" zPortal *ngIf="f" data-t62-dialog data-zform data-ap62-dialog>
   <div class="t62-veil" (click)="close()"></div>
-  <div class="t62-box" role="dialog" aria-modal="true" (keydown.escape)="close()">
+  <div class="t62-box" role="dialog" aria-modal="true" (keydown.escape)="close()" [attr.data-zr-endpoint]="endpoint" [attr.data-zr-id]="f.id || null"><!-- v1.67.19: the record the extra fields belong to -->
     <div class="t62-head">
       <div><h2 class="t62-title">{{ f.id ? t('Edit approval workflow') : t('New approval workflow') }}</h2>
         <p class="t62-sub">{{ t('Who approves {0}, for which branches.', [t(k.where)]) }}</p></div>
@@ -131,7 +132,7 @@ interface Lv { role: string; approver: number | null; escalate_to: number | null
             <!-- v1.62.11 (item 95): who approves this level while its approver is out of office -->
             <label class="t62-f"><span class="t62-l">{{ t('Stand-in when the approver is away') }}</span>
               <select [(ngModel)]="l.standin" [class.bad]="err['standin' + i]" data-ap62-standin>
-                <option [ngValue]="null">{{ t('None – the approver\'s own choice') }}</option>
+                <option [ngValue]="null">{{ t("None – the approver's own choice") }}</option>
                 <option *ngFor="let u of users" [ngValue]="u.id">{{ u.label }}</option></select>
               <small class="t62-err" *ngIf="err['standin' + i]" data-zf-field-error>{{ err['standin' + i] }}</small></label>
           </div>
@@ -233,6 +234,8 @@ export class Ap62LevelsComponent extends T62Base {
       }
     } else if (this.branches.length === 1) { f.branch = [this.branches[0].id]; }
     if (!f.levels.length) { f.levels = [this.emptyLevel()]; }
+    // v1.67.19: the approvers as opened – a changed approver offers to move the approvals already waiting for the old one
+    this.was = f.id && f.approval_type === 'multi_approval' ? f.levels.map((l: Lv) => Number(l.approver) || 0) : [];
     this.f = f;
   }
   tick(id: number): void { const b: number[] = this.f.branch; const i = b.indexOf(id); if (i >= 0) { b.splice(i, 1); } else { b.push(id); } }
@@ -285,6 +288,23 @@ export class Ap62LevelsComponent extends T62Base {
     return b;
   }
 
+  was: number[] = [];
+  /** v1.67.19: the approvals waiting for a level's old approver move to the new one (asked; Yes is the default) */
+  async moveWaiting(wfId: number): Promise<void> {
+    const changes = this.f.levels.map((l: Lv, i: number) => ({ level: i + 1, from: this.was[i] || 0, to: Number(l.approver) || 0 }))
+      .filter((c: any) => c.from && c.to && c.from !== c.to);
+    if (!changes.length) { return; }
+    const url = this.url('/zeo-admin/api/approval-levels/move-waiting/');
+    try {
+      const dry: any = await firstValueFrom(this.http.post(url, { kind: this.k.key, workflow_id: wfId, changes, dry_run: true }));
+      if (!dry?.total) { return; }
+      const who = (dry.changes || []).filter((c: any) => c.count).map((c: any) => T('level {0}: {1} → {2} ({3})', [c.level, c.from_name, c.to_name, c.count])).join('; ');
+      if (!(await zConfirm(T('{0} approval(s) are waiting for the old approver ({1}). Move them to the new approver now? Otherwise they stay with the old approver.', [dry.total, who]), { title: T('Approvals already waiting'), ok: T('Move them'), cancel: T('Leave them') }))) { return; }
+      const r: any = await firstValueFrom(this.http.post(url, { kind: this.k.key, workflow_id: wfId, changes }));
+      zToast(T('{0} waiting approval(s) moved to the new approver.', [r?.total || 0]), 'ok');
+    } catch { zToast(T('The waiting approvals could not be moved.'), 'err'); }
+  }
+
   async save(another: boolean): Promise<void> {
     if (this.busy || !this.check()) { return; }
     this.busy = true;
@@ -298,6 +318,7 @@ export class Ap62LevelsComponent extends T62Base {
         const levels = this.f.approval_type === 'multi_approval' ? this.f.levels.map((l: Lv, i: number) => ({ level_no: i + 1, delegate_id: l.standin || null })) : [];
         try { await firstValueFrom(this.http.put(this.url('/zeo-admin/api/stand-ins/levels/'), { kind: this.k.key, workflow_id: wfId, levels })); } catch { zToast(T('The stand-ins could not be saved.'), 'err'); }
       }
+      if (this.f.id && this.f.approval_type === 'multi_approval') { await this.moveWaiting(this.f.id); }
       zToast(T('{0} saved.', [T('Approval workflow')]), 'ok');
       this.busy = false;
       if (another && !this.f.id) { this.open(null); } else { this.f = null; }

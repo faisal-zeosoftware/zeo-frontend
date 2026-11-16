@@ -9,10 +9,11 @@ import { COUNTRY_PACK_UI } from '../../shared-ui/country-pack.service';   // v1.
 const APPS = '/recruitment/api/applications/';
 
 /** Kanban: Applied → Screening → Interview → Offer → Hired (+ Rejected / Withdrawn). */
+import { ZImportButtonComponent } from '../../shared-ui/z-import-button.component';   // v1.67.17
 @Component({
   selector: 'app-hr-pipeline-board',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule, DragDropModule],
+  imports: [ZImportButtonComponent, ...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule, DragDropModule],
   templateUrl: './pipeline-board.component.html',
   styleUrls: ['../hr-shared.css', './pipeline-board.component.css'],
 })

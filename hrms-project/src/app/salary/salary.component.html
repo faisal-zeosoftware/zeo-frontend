@@ -1,5 +1,14 @@
 <div class="container" *ngIf="hasViewPermission">
   <div class="comapny_section">
+    <!-- v1.67.16 (bug list item 14): switch off a duplicate component (from the GPSSA warning's Fix) -->
+    <div class="py-wrap" *ngIf="switchOff" data-py-switch-off style="background:#fff7e6;border:1px solid #f0d49b;border-radius:10px;padding:12px 16px;margin-bottom:12px">
+      <b>{{ switchOff.name }} ({{ switchOff.code }})</b>
+      <span *ngIf="switchOff.duplicate_of"> takes the same contribution as the statutory scheme <b>{{ switchOff.duplicate_of }}</b> – the pension would be deducted twice.</span>
+      <div style="margin-top:6px">Switching it off takes it off the salary of {{ switchOff.employees }} employee(s) and out of {{ switchOff.templates }} salary structure(s);
+        the statutory scheme keeps deducting the pension. The component itself stays (for the old payslips).</div>
+      <button type="button" class="py-btn primary" style="margin-top:8px" *ngIf="switchOff.can" [disabled]="switchBusy" (click)="doSwitchOff()" data-py-switch-off-go>Switch it off</button>
+      <span *ngIf="!switchOff.can"> Ask a company administrator to switch it off.</span>
+    </div>
     <!-- v1.62.0 payroll: card header with a one-line description; Create stays, edit / delete are row actions -->
     <div class="header_section">
       <div class="py-wrap py-head">
@@ -10,6 +19,7 @@
         <div class="py-tools">
           <input type="search" class="py-in" placeholder="Search component or code…" [(ngModel)]="scQ" [ngModelOptions]="{standalone: true}" aria-label="Search components">
           <button type="button" class="py-btn primary" (click)="openPopus()" *ngIf="hasAddPermission" data-py-sc-new>+ New component</button>
+          <z-import-button endpoint="/payroll/api/salarycomponent/" title="Salary components" *ngIf="hasAddPermission"></z-import-button><!-- v1.67.17 -->
         </div>
       </div>
     </div>

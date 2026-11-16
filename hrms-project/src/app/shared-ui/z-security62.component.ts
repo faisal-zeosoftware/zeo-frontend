@@ -216,7 +216,7 @@ export class ZSecurityDashboardComponent extends ZAdminBase implements OnInit {
         <span><b>{{ w.t | t }}</b><small>{{ w.d | t }}</small><small class="zad-bad" *ngIf="w.off">{{ w.off | t }}</small></span></label>
     </div>
     <div class="zad-grid" *ngIf="way === 'typed'"><label>Password<input type="text" [(ngModel)]="typed" autocomplete="off" data-ga-typed></label></div>
-    <div class="zad-act"><button type="button" class="zad-btn primary" (click)="give()" [disabled]="busy || !sel.size" data-ga-give>Give access to {{ sel.size }} employee(s)</button></div>
+    <div class="zad-act"><button type="button" class="zad-btn primary" (click)="give()" [disabled]="busy || !sel.size" data-ga-give>{{ tx('Give access to {0} employee(s)', sel.size) }}</button></div>
   </section>
   <section class="zad-card" *ngIf="res" data-ga-result>
     <h3><mat-icon>task_alt</mat-icon>Result</h3>
@@ -235,6 +235,7 @@ export class ZSecurityDashboardComponent extends ZAdminBase implements OnInit {
 </div>`,
 })
 export class ZGiveAccessComponent extends ZAdminBase implements OnInit {
+  tx(x: string, ...p: any[]): string { return i18nT(x, p.length ? p : null); }   // v1.67.18 (checklist Arabic)
   rows: any[] = []; grants: any[] = []; sel = new Set<number>(); flt = 'not_activated'; q = ''; way = 'auto'; typed = ''; res: any = null; info: any = {};
   ways: any[] = [];
   constructor(http: HttpClient, rec: ZRecordService, cd: ChangeDetectorRef) { super(http, rec, cd); }
@@ -263,7 +264,7 @@ export class ZGiveAccessComponent extends ZAdminBase implements OnInit {
   tog(id: number): void { if (this.sel.has(id)) { this.sel.delete(id); } else { this.sel.add(id); } }
   all(ev: Event): void { this.sel = (ev.target as HTMLInputElement).checked ? new Set(this.rows.map(r => r.id)) : new Set(); }
   async give(): Promise<void> {
-    if (!(await zConfirm(`Give access to ${this.sel.size} employee(s) – ${(this.ways.find(w => w.k === this.way) || {}).t}?`))) { return; }
+    if (!(await zConfirm(this.tx('Give access to {0} employee(s) – {1}?', this.sel.size, this.tx((this.ways.find(w => w.k === this.way) || {}).t || ''))))) { return; }
     await this.act(async () => {
       this.res = await this.post('/zeo-admin/api/access/', { employee_ids: [...this.sel], method: this.way, password: this.typed });
       this.say(`${this.res.done.length} given, ${this.res.missed.length} not given.`, !!this.res.missed.length && !this.res.done.length);

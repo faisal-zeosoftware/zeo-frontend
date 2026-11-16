@@ -571,7 +571,7 @@ const routes: Routes = [
             component: LeaveMasterComponent,
           },
           // v1.62.0 people: one encashment register (all statuses, New encashment) – Encashment approvals is the same, filtered
-          { path: 'leave-encashment', component: EncashmentApprovalsComponent, data: { title: 'Leave encashment', status: '' } },
+          { path: 'leave-encashment', component: EncashmentApprovalsComponent, data: { title: 'Leave encashment', status: '', create: true } },   // v1.67.16 (item 7): made here only
           { path: 'leave-request', component: CrudPageComponent, data: { config: LEAVE_REQUEST_PAGE } },   // v1.62.0 people register
           {
             path: 'leave-approval-level',

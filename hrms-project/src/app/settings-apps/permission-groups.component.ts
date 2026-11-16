@@ -145,7 +145,15 @@ export class PermissionGroupsComponent implements OnInit {
     } catch (e) { this.msg = httpErrorText(e); this.rows = []; }
     this.loading = false; this.cd.markForCheck();
   }
-  async add(): Promise<void> { if (await openZForm(GROUP_NAME_FORM)) { await this.load(); } }
+  /** v1.67.16 (bug list 11/11 item 16): after the name, the new group opens in the rights editor (apps, screens, view / add / change /
+   *  delete / approve, search) – before only a name was asked and the rights had to be found under Edit, so the group looked empty. */
+  async add(): Promise<void> {
+    let made: any = null;
+    const ok = await openZForm({ ...GROUP_NAME_FORM, okText: (d: any) => { made = d; return null; } } as any);
+    if (!ok) { return; }
+    await this.load();
+    if (made?.id) { await this.open({ id: made.id, name: made.name }); zToast(i18nT('Now tick the rights of the group and save.')); }
+  }
   async duplicate(g: any): Promise<void> {
     try {
       const full: any = await firstValueFrom(this.http.get(this.u(`/organisation/api/Group/${g.id}/`)));

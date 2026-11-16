@@ -14,6 +14,8 @@ import { environment } from '../../environments/environment';
 import { combineLatest, Subscription } from 'rxjs';
 import { DepartmentServiceService } from '../department-master/department-service.service';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { firstValueFrom } from 'rxjs';
+import { zToast } from '../shared-ui/z-toast';
 @Component({
   selector: 'app-salary',
   templateUrl: './salary.component.html',
@@ -113,7 +115,28 @@ export class SalaryComponent {
 
   ) { }
 
+  /** v1.67.16 (bug list 11/11 item 14): "Fix" of the GPSSA duplicate warning opens this page with ?switch_off=<component>: the
+   *  component is taken off every salary here (a component has no on / off of its own) – before, Fix opened the edit form only. */
+  switchOff: any = null; switchBusy = false;
+  private swUrl(): string { return `${environment.apiBaseUrl}/payroll/api/component-switch-off/?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}`; }
+  async loadSwitchOff(): Promise<void> {
+    const id = new URLSearchParams(window.location.search).get('switch_off');
+    if (!id || !/^\d+$/.test(id)) { return; }
+    try { const r: any = await firstValueFrom(this.http.get(this.swUrl() + '&component=' + id)); this.switchOff = r?.duplicate_of ? r : null; }   // only a pension duplicate
+    catch { this.switchOff = null; }
+  }
+  async doSwitchOff(): Promise<void> {
+    const c = this.switchOff; if (!c) { return; }
+    if (!(await zConfirm(`Switch off ${c.name}? It is taken off the salary of ${c.employees} employee(s) and out of ${c.templates} salary structure(s). `
+      + `The statutory scheme${c.duplicate_of ? ' (' + c.duplicate_of + ')' : ''} keeps deducting the pension.`))) { return; }
+    this.switchBusy = true;
+    try { const r: any = await firstValueFrom(this.http.post(this.swUrl(), { component: c.id })); zToast(r?.detail || 'Switched off.', 'ok'); this.switchOff = null; }
+    catch (e: any) { zToast(e?.error?.detail || 'It could not be switched off.', 'err'); }
+    this.switchBusy = false;
+  }
+
   ngOnInit(): void {
+    this.loadSwitchOff();
     this.loadFormulaHelp();
 
 this.loadDeparmentBranch();

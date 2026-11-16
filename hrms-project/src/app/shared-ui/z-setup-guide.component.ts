@@ -1,3 +1,4 @@
+import { zConfirm } from './z-confirm';   // v1.67.17
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -299,6 +300,8 @@ import { Subscription } from 'rxjs';
       <button type="button" class="zad-btn" *ngIf="st.can_skip" (click)="skip()" [disabled]="busy" data-skip>Skip for now</button>
       <button type="button" class="zad-btn" *ngIf="st.key !== 'golive'" (click)="save('save')" [disabled]="busy" data-save>Save</button>
       <button type="button" class="zad-btn primary" *ngIf="st.key !== 'golive'" (click)="save('next')" [disabled]="busy" data-next>Save and continue</button>
+      <button type="button" class="zad-btn" *ngIf="st.status !== 'done'" (click)="complete()" [disabled]="busy" data-complete
+              title="Your decision: the step counts as completed; checks still open stay as warnings">{{ 'Mark as completed' | t }}</button><!-- v1.67.17 -->
       <button type="button" class="zad-btn primary" *ngIf="st.key === 'golive'" (click)="goLive()" [disabled]="busy || st.blocking.length" data-go-live>Start using ZEO</button>
     </div>
   </main>
@@ -396,9 +399,11 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
     this.busy = false; this.cd.markForCheck();
   }
 
+  orig: any = {};
   fill(): void {
     this.vals = {};
     for (const f of this.st.fields || []) { this.vals[f.key] = f.value; }
+    this.orig = { ...this.vals };
     this.codes = {};
     for (const a of this.st.codes || []) { for (const t of a.types) { this.codes[t.type] = t.code; } }
   }
@@ -445,7 +450,26 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
     if (r) { await this.onward(); }
   }
 
-  async act(key: string): Promise<void> { await this.post(key); this.refreshCounts(); }
+  async act(key: string): Promise<void> {
+    // v1.67.19: an action (test e-mail, standard chains …) does not save the step – keep what the user typed and has not saved yet
+    const dirty: any = {};
+    for (const k of Object.keys(this.vals)) { if (this.vals[k] !== this.orig[k]) { dirty[k] = this.vals[k]; } }
+    const r = await this.post(key);
+    if (r) { for (const k of Object.keys(dirty)) { if (k in this.vals) { this.vals[k] = dirty[k]; } } this.cd.markForCheck(); }
+    this.refreshCounts();
+  }
+
+  /** v1.67.17 (user request): the user may mark any step completed – the open checks are listed and kept as warnings */
+  async complete(): Promise<void> {
+    const open = [...(this.st?.blocking || []), ...(this.st?.warnings || []), ...(this.st?.checks || [])].filter((c: any) => !!c && (c.ok === false || c.level === 'block'));
+    const items = open.map((c: any) => String(c.text || '')).filter(Boolean).slice(0, 8);
+    const ok = await zConfirm(items.length ? i18nT('Mark this step as completed? These checks are still open – they stay as warnings:') : i18nT('Mark this step as completed?'),
+      { title: i18nT('Mark as completed'), ok: i18nT('Mark as completed'), items: items.map((label: string) => ({ label })) });
+    if (!ok) { return; }
+    const r = await this.post('complete', { accept: this.notes });
+    this.refreshCounts();
+    if (r && this.st?.key !== 'golive') { await this.onward(); }
+  }
 
   async goLive(): Promise<void> {
     const r = await this.post('go_live', { accept: this.notes });

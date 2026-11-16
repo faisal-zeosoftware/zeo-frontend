@@ -45,6 +45,8 @@ export interface FieldConfig {
   /** v1.67.5 (bugs) L3: a 'select' shown as a search box over a list that stays open – after a pick the list is still there
    *  (the chosen one highlighted), so the user can change the pick or search again */
   search?: boolean;
+  /** v1.67.16: shown only to users with the add right of the page's model (e.g. the employee picker of a self-service request) */
+  hrOnly?: boolean;
 }
 
 export type ColumnType = 'text' | 'date' | 'datetime' | 'money' | 'number' | 'tag' | 'stars' | 'progress' | 'bool' | 'list' | 'percent';
@@ -70,6 +72,8 @@ export interface ActionConfig {
   method?: 'post' | 'get';
   color?: 'green' | 'blue' | 'red' | 'grey' | 'cyan' | 'orange';
   showIf?: (row: any) => boolean;
+  /** v1.67.19 (access rights field check): shown only with this right of the page's model ('add' | 'change' | 'delete') */
+  needs?: 'add' | 'change' | 'delete';
   confirm?: string;
   /** ask the user for these fields before calling (e.g. reason) */
   prompt?: FieldConfig[];
@@ -126,6 +130,8 @@ export interface PageConfig {
   /** heading of the detail panel; defaults to the first column */
   detailTitle?: (row: any) => string;
   endpoint: string; // e.g. '/performance/api/kpis/'
+  /** v1.67.17: the list API the Import menu of this page imports into (when it is not `endpoint`, or the list is often empty) */
+  importEndpoint?: string;
   /** model name for permission checks, e.g. 'kpi' -> add_kpi / change_kpi */
   model?: string;
   intro?: string;
@@ -137,6 +143,8 @@ export interface PageConfig {
   defaultParams?: Record<string, string>;
   searchKeys?: string[];
   canCreate?: boolean;
+  /** v1.67.16: every login may add (its own records – the server decides whose); fields marked hrOnly show only with the add right */
+  ownCreate?: boolean;
   canEdit?: boolean | ((row: any) => boolean);
   canDelete?: boolean | ((row: any) => boolean);
   rowActions?: ActionConfig[];

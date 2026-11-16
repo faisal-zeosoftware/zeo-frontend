@@ -23,27 +23,7 @@ import { I18N_UI, i18nT } from '../shared-ui/i18n.service';
 import { ApApi, currentPosition } from '../attendance-plus/ap-api';
 import { zConfirm } from '../shared-ui/z-confirm';
 
-declare const faceapi: any;
-const FACE_LIB = 'assets/vendor/face-api/face-api.js';
-const FACE_MODELS = 'assets/vendor/face-api/model';
-let faceReady: Promise<void> | null = null;
-
-/** The face library and its three models, once per page load. */
-function loadFace(): Promise<void> {
-  if (faceReady) { return faceReady; }
-  faceReady = new Promise<void>((resolve, reject) => {
-    if ((window as any).faceapi) { resolve(); return; }
-    const s = document.createElement('script'); s.src = FACE_LIB; s.async = true;
-    s.onload = () => resolve(); s.onerror = () => reject(new Error('face library'));
-    document.head.appendChild(s);
-  }).then(async () => {
-    const f = (window as any).faceapi;
-    try { await f.tf.setBackend('webgl'); await f.tf.ready(); } catch { await f.tf.setBackend('cpu'); await f.tf.ready(); }
-    await Promise.all([f.nets.tinyFaceDetector.loadFromUri(FACE_MODELS), f.nets.faceLandmark68Net.loadFromUri(FACE_MODELS),
-      f.nets.faceRecognitionNet.loadFromUri(FACE_MODELS)]);
-  }).catch(e => { faceReady = null; throw e; });
-  return faceReady;
-}
+import { loadFace, faceDescriptor } from '../shared-ui/face-lib';   // v1.67.16: shared with HR's Face register
 
 type Mode = '' | 'scan' | 'register' | 'face';
 
@@ -183,12 +163,7 @@ export class EssPunchComponent implements OnInit, OnDestroy {
     try { await loadFace(); } catch { this.loadingLib = false; this.say(i18nT('The face model could not be loaded. Check the connection and try again.'), true); this.stop(false); return; }
     this.loadingLib = false; await camOk; this.cd.markForCheck();
   }
-  private async descriptor(): Promise<number[] | null> {
-    const v = this.video?.nativeElement; if (!v) { return null; }
-    const f = (window as any).faceapi;
-    const r = await f.detectSingleFace(v, new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptor();
-    return r ? Array.from(r.descriptor as Float32Array).map(x => +x.toFixed(6)) : null;
-  }
+  private descriptor(): Promise<number[] | null> { return faceDescriptor(this.video?.nativeElement); }
   async takeSample(): Promise<void> {
     this.busy = true; this.cd.markForCheck();
     try {

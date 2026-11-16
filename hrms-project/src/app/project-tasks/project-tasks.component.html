@@ -208,7 +208,7 @@
     *ngFor="let emp of filterManagers()"
     [value]="emp.id"
   >
-    {{ emp.emp_code }}
+    {{ empLabel(emp) }}
   </mat-option>
 
 </mat-select>
@@ -253,7 +253,7 @@
   *ngFor="let food of filterMembers()"
   [value]="food.id"
 >
-  {{ food.emp_code }}
+  {{ empLabel(food) }}
 </mat-option>
           </mat-select>
         </mat-form-field>
@@ -482,7 +482,7 @@
     *ngFor="let emp of filterManagers()"
     [value]="emp.id"
   >
-    {{ emp.emp_code }}
+    {{ empLabel(emp) }}
   </mat-option>
 
 </mat-select>
@@ -527,7 +527,7 @@
   *ngFor="let food of filterMembers()"
   [value]="food.id"
 >
-  {{ food.emp_code }}
+  {{ empLabel(food) }}
 </mat-option>
           </mat-select>
         </mat-form-field>

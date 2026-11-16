@@ -46,7 +46,11 @@ export class ZDateFieldComponent implements OnChanges {
 
   constructor(private cd: ChangeDetectorRef) {}
 
-  ngOnChanges(): void { this.text = ZDateFieldComponent.dmy(this.value || ''); this.bad = false; }
+  private sent: string | null = null;   // v1.67.19: the value this box just sent – its echo keeps the text being typed
+  ngOnChanges(): void {
+    if (this.sent !== null && (this.value || '') === this.sent) { this.sent = null; return; }
+    this.sent = null; this.text = ZDateFieldComponent.dmy(this.value || ''); this.bad = false;
+  }
 
   static dmy(iso: string): string {
     const m = (iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -54,6 +58,9 @@ export class ZDateFieldComponent implements OnChanges {
   }
 
   static iso(t: string): string | null {
+    // v1.67.19 (shift check 14): a date typed year first (2027-01-16) is read too
+    const y = (t || '').trim().match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/);
+    if (y) { return ZDateFieldComponent.iso(`${y[3]}/${y[2]}/${y[1]}`); }
     const m = (t || '').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
     if (!m) { return null; }
     const d = new Date(+m[3], +m[2] - 1, +m[1]);
@@ -67,6 +74,7 @@ export class ZDateFieldComponent implements OnChanges {
     const iso = ZDateFieldComponent.iso(t);
     this.bad = !iso && t.length >= 8;
     if (iso) { this.emit(iso); }
+    else if (this.bad && this.value) { this.emit(''); }   // v1.67.19 (shift check 14): an unreadable date no longer keeps the old one
   }
 
   blur(): void { const iso = ZDateFieldComponent.iso(this.text); if (iso) { this.text = ZDateFieldComponent.dmy(iso); } this.cd.markForCheck(); }
@@ -79,5 +87,5 @@ export class ZDateFieldComponent implements OnChanges {
     try { el.showPicker ? el.showPicker() : el.click(); } catch { el.focus(); }
   }
 
-  private emit(iso: string): void { this.value = iso; this.valueChange.emit(iso); }
+  private emit(iso: string): void { this.value = iso; this.sent = iso; this.valueChange.emit(iso); }
 }

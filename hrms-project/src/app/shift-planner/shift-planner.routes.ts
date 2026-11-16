@@ -38,8 +38,10 @@ export const SHIFT_PLANNER_ROUTES: Routes = [
     children: [
       { path: '', redirectTo: 'my-schedule', pathMatch: 'full' },
       { path: 'my-schedule', component: SpMyScheduleComponent },
+      { path: 'my-shedule', redirectTo: 'my-schedule', pathMatch: 'full' },   // v1.67.16 (bug list item 6): the misspelt address
       { path: 'requests', component: SpRequestsComponent },
       { path: 'rosters', component: SpRosterComponent },
+      { path: 'rosters/:id', component: SpRosterComponent },   // v1.67.19 (shift check 8): one roster – the approver's link
       { path: 'roster-grid', component: T62MonthRosterComponent },   // v1.67.0 (item 21) month roster grid
       { path: 'shifts', component: SpShiftMasterComponent },
       { path: 'patterns', component: T62ShiftPatternsComponent },      // v1.62.10 (item 171) new design (v1.62.1 item 199: ShiftPatternComponent, was shift-options/shift-pattern)

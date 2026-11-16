@@ -194,7 +194,7 @@ export const PUNCH_PAGE: PageConfig = {
     { key: 'note', label: 'Note', type: 'text', width: 12 },
   ],
   canEdit: false, canDelete: false,
-  rowActions: [{ label: 'Remove', icon: 'block', action: 'void', color: 'red', showIf: r => !r.is_void, prompt: [{ key: 'reason', label: 'Why is this punch wrong?', type: 'text', required: true }] }],
+  rowActions: [{ label: 'Remove', icon: 'block', action: 'void', color: 'red', needs: 'change', showIf: r => !r.is_void, prompt: [{ key: 'reason', label: 'Why is this punch wrong?', type: 'text', required: true }] }],
 };
 
 const dayColumns = [
@@ -211,7 +211,7 @@ export const DAY_PAGE: PageConfig = {
   defaultParams: { from: new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10) },
   columns: dayColumns,
   filters: [
-    { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees }, { key: 'branch', label: 'Branch', lookup: LOOKUPS.branches },
+    { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees },   // v1.67.18 (checklist 33.6): branches from the top bar
     { key: 'status', label: 'Status', options: opt([['present', 'Present'], ['absent', 'Absent'], ['half_day', 'Half day'], ['missing_punch', 'Missing punch'], ['leave', 'Leave'], ['holiday', 'Holiday'], ['weekly_off', 'Weekly off']]) },
     { key: 'late', label: 'Late', options: opt([['true', 'Late']]) }, { key: 'early', label: 'Early out', options: opt([['true', 'Early out']]) },
   ],

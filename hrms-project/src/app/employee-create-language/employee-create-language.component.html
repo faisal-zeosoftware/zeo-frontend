@@ -25,7 +25,7 @@
             <div class="col-md-6" >
                
       <label>Percentage</label>
-     <input type="number"  class="form-control" required  [(ngModel)]="percentage"  placeholder="Enter Language Skill"
+     <input type="number"  class="form-control" required  [(ngModel)]="percentage"  placeholder="e.g. 80"
       [ngModelOptions]="{standalone: true}" [ngClass]="{'error-field': registerButtonClicked && !percentage}">
      
      <div *ngIf="registerButtonClicked && !percentage" class="error-message">Language Skill is required.</div>

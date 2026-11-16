@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.22.0 HRMS list
 import { ActivatedRoute, Router } from '@angular/router';
+import { ZpAmcServiceComponent } from './zp-service.component';   // v1.67.13 (service)
 import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, csv, day, money, num, slaText, today, when } from './zp-api.service';
 
 const STATUS_CLASS: Record<string, string> = { draft: 'draft', active: 'approved', expiring: 'pending', renewed: 'closed', expired: 'rejected', cancelled: 'rejected' };
@@ -99,7 +100,7 @@ export class ZpContractFormComponent implements OnInit {
           <p class="ex-desc">{{ renewals ? 'Contracts ending in the next 90 days or already expired, with the renewal follow-up.' : 'Maintenance contracts with coverage, hours used and left, billing and renewal.' }}</p></div>
         <div class="ex-actions">
           <button type="button" class="ex-btn" (click)="export()" [disabled]="!rows.length">Export CSV</button>
-          <button type="button" class="ex-btn primary" *ngIf="rights.amc_edit" (click)="creating = true">+ New contract</button></div>
+          <button type="button" class="ex-btn primary" *ngIf="rights.amc_add" (click)="creating = true">+ New contract</button></div>
       </div>
       <div class="zp-filters">
         <input type="search" [(ngModel)]="f.q" (ngModelChange)="soon()" placeholder="Search number, title, customer…" aria-label="Search">
@@ -186,7 +187,7 @@ export class ZpContractsComponent implements OnInit {
 @Component({
   selector: 'app-zp-contract',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpContractFormComponent],
+  imports: [CommonModule, FormsModule, ZpContractFormComponent, ZpAmcServiceComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -199,10 +200,10 @@ export class ZpContractsComponent implements OnInit {
             <span *ngIf="c.previous_number"> · renews {{ c.previous_number }}</span></p></div>
         <div class="ex-actions">
           <button type="button" class="ex-btn" *ngIf="canPrint.has('amc_contract')" (click)="zprint.open('amc_contract', c.id)" data-print-design>Print</button>   <!-- v1.67.7 (admin) -->
-          <button type="button" class="ex-btn green" *ngIf="c.status === 'draft' && rights.amc_edit" (click)="act('activate')">Activate</button>
-          <button type="button" class="ex-btn" *ngIf="rights.amc_edit && c.status !== 'cancelled'" (click)="editing = true">Edit</button>
+          <button type="button" class="ex-btn green" *ngIf="c.status === 'draft' && rights.amc_change" (click)="act('activate')">Activate</button>
+          <button type="button" class="ex-btn" *ngIf="rights.amc_change && c.status !== 'cancelled'" (click)="editing = true">Edit</button>
           <button type="button" class="ex-btn primary" *ngIf="rights.amc_renew && !c.renewals?.length && c.status !== 'draft' && c.status !== 'cancelled'" (click)="renewing = true">Renew</button>
-          <button type="button" class="ex-btn danger" *ngIf="rights.amc_edit && (c.status === 'draft' || c.status === 'active')" (click)="cancel()">Cancel contract</button>
+          <button type="button" class="ex-btn danger" *ngIf="rights.amc_change && (c.status === 'draft' || c.status === 'active')" (click)="cancel()">Cancel contract</button>
         </div>
       </div>
     </div>
@@ -227,12 +228,12 @@ export class ZpContractsComponent implements OnInit {
               <p class="zp-muted" style="margin:6px 0 0">{{ c.usage.used_pct ?? 0 }}% of the included hours used. Work outside the coverage is chargeable at {{ m(c.hourly_rate_outside, c.currency) }} / h.</p>
             </div>
             <div class="zp-card" *ngIf="c.billing.length">
-              <h3>Billing · {{ c.billing_frequency_label }}</h3>
+              <h3>Billing · {{ c.billing_frequency_label }} <a href="javascript:void(0)" style="font-size:12.5px;font-weight:500;margin-left:8px" (click)="go(['billing'], { contract: c.id })">PI, invoices and follow-ups</a></h3>
               <div class="zp-scroll"><table class="zp-table" zPlain>
                 <tr><th>Due</th><th>Period</th><th class="r">Amount</th><th>Status</th><th>Invoice</th><th></th></tr>
                 <tr *ngFor="let b of c.billing">
                   <td>{{ d(b.due_date) }}</td><td class="zp-muted">{{ b.period_label }}</td><td class="r">{{ m(b.amount, b.currency) }}</td>
-                  <td><span class="ex-tag" [ngClass]="b.status === 'paid' ? 'paid' : b.status === 'invoiced' ? 'closed' : 'draft'">{{ b.status_label }}</span></td>
+                  <td><span class="ex-tag" [ngClass]="'st-' + b.status" data-translate>{{ b.status_label }}</span></td>
                   <td>{{ b.invoice_no }}<div class="zp-muted">{{ d(b.invoice_date) }}</div></td>
                   <td class="r"><ng-container *ngIf="rights.billing_edit">
                     <button type="button" class="ex-btn sm" *ngIf="b.status === 'planned' || b.status === 'to_invoice'" (click)="invoice(b)">Invoiced</button>
@@ -255,6 +256,7 @@ export class ZpContractsComponent implements OnInit {
             </div>
           </div>
           <div class="zp-side">
+            <app-zp-amc-service [k]="c" [canEdit]="!!rights.amc_change && c.status !== 'cancelled'" (changed)="load()"></app-zp-amc-service>   <!-- v1.67.13 (service) -->
             <div class="zp-card" *ngIf="renewing">
               <h3>Renew</h3>
               <div class="ex-form" style="grid-template-columns:1fr">
@@ -352,7 +354,7 @@ export class ZpContractComponent implements OnInit {
   }
   paid(b: any): Promise<any> { return this.do(() => this.api.patch(`billing/${b.id}/`, { status: 'paid', paid_date: today() })); }
   productNames(): string { return (this.c.products || []).map((p: any) => p.name).join(', '); }
-  go(path: any[]): void { this.router.navigate([ZP_BASE, ...path]); }
+  go(path: any[], q: any = null): void { this.router.navigate([ZP_BASE, ...path], q ? { queryParams: q } : {}); }
   sla(t: any): string { return slaText(t); }
   d(v: any): string { return day(v); }
   w(v: any): string { return when(v); }

@@ -370,8 +370,34 @@ isDaySelected(dayKey: string): boolean {
 }
 
 
+/** v1.67.16 (bug list 11/11 item 11): the form is checked before it is sent and says, in words, what is missing – a refused
+ *  save (e.g. no "Start your first payroll from") showed only "payroll_start_month: This field is required." and the new pay
+ *  structure did not appear, which read as "saved but not listed". */
+psErrors(): string[] {
+  const out: string[] = [];
+  if (!this.selectedWorkingDays?.length) { out.push('Pick the days of the work week.'); }
+  if (!this.salary_calculation_type) { out.push('Choose the salary calculation type.'); }
+  if (this.salary_calculation_type && this.salary_calculation_type !== 'CALENDAR_DAYS' && !(Number(this.fixed_working_days) > 0)) {
+    out.push('Enter the days a month is paid on (for example 26 or 30).');
+  }
+  if (!this.attendance_cycle_type) { out.push('Choose the attendance cycle type.'); }
+  if (this.attendance_cycle_type === 'CUSTOM') {
+    const a = Number(this.cycle_start_day), b = Number(this.cycle_end_day);
+    if (!(a >= 1 && a <= 31) || !(b >= 1 && b <= 31)) { out.push('Enter the cycle start and end day (1 to 31), for example 26 and 25.'); }
+  }
+  if (!this.payroll_start_month) { out.push('Choose the month of the first payroll ("Start your first payroll from").'); }
+  return out;
+}
+
+static PS_LABELS: Record<string, string> = { payroll_start_month: 'Start your first payroll from', salary_calculation_type: 'Salary calculation type',
+  fixed_working_days: 'Days', attendance_cycle_type: 'Attendance cycle type', cycle_start_day: 'Cycle start day', cycle_end_day: 'Cycle end day',
+  working_days: 'Work week', branch: 'Branch', department: 'Department', category: 'Category', designation: 'Designation', payday: 'Pay day',
+  non_field_errors: '' };
+
 CreatePayStructure(): void {
   this.registerButtonClicked = true;
+  const missing = this.psErrors();
+  if (missing.length) { alert(missing.join('\n')); return; }
 
   const formData = new FormData();
 
@@ -498,7 +524,7 @@ CreatePayStructure(): void {
     (response) => {
       console.log('Registration successful:', response);
 
-      alert('Pay Structure has been added');
+      alert('Pay structure added.');
       this.iscreateovertimepolicy = false;
       this.reloadList();   // v1.26.0: no full page reload
     },
@@ -515,13 +541,14 @@ CreatePayStructure(): void {
         Object.entries(error.error).forEach(
           ([key, value]: [string, any]) => {
 
+            const lbl = PayStructureComponent.PS_LABELS[key] ?? key.replace(/_/g, ' ');   // v1.67.16: the field's name, not its key
             if (Array.isArray(value)) {
               messages.push(
-                `${key}: ${value.join(', ')}`
+                lbl ? `${lbl}: ${value.join(', ')}` : value.join(', ')
               );
             } else if (typeof value === 'string') {
               messages.push(
-                `${key}: ${value}`
+                lbl ? `${lbl}: ${value}` : value
               );
             } else {
               messages.push(
@@ -1088,7 +1115,7 @@ updatePayStr(): void {
 
     payroll_start_month: formattedPayrollDate,
 
-    working_days: JSON.stringify(this.editAsset.working_days)
+    working_days: Array.isArray(this.editAsset.working_days) ? this.editAsset.working_days : []   // v1.67.19: a list, not a JSON text inside JSON
   };
 
 
@@ -1397,7 +1424,8 @@ loadCAtegory(callback?: Function): void {
     return parts.length ? parts.join(' · ') : 'Every employee of the branch';
   }
   psWeek(p: any): string {
-    const d: string[] = p.working_days || [];
+    // v1.67.17: a working week stored as text ("MON, TUE") made the screen fail – read both
+    const w = p.working_days; const d: string[] = Array.isArray(w) ? w : (typeof w === 'string' && w ? w.split(/[\s,;]+/).filter(Boolean) : []);
     const n: any = { SUN: 'Sun', MON: 'Mon', TUE: 'Tue', WED: 'Wed', THU: 'Thu', FRI: 'Fri', SAT: 'Sat' };
     return d.length ? 'Work week: ' + d.map(x => n[x] || x).join(', ') : 'Work week from the branch week calendar';
   }

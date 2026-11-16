@@ -12,6 +12,7 @@ import { ZRecordService } from './z-record.service';
 import { httpErrorText } from './z-http-error.interceptor';
 import { TPipe, ZDatePipe, i18nT } from './i18n.service';   // v1.53.1 Arabic
 import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { ZEO_FLAGS } from './zeo-flags';   // v1.67.19 (apps)
 
 /**
  * v1.52.0 – administration pages:
@@ -459,7 +460,7 @@ export class ZMyAccountComponent extends ZAdminBase implements OnInit {
     <p class="zad-muted">Before these actions ZEO asks for the password (or the authenticator code) again – a stolen open session cannot approve payroll or change a bank account.</p>
     <label class="zad-chk"><input type="checkbox" [(ngModel)]="p.step_up" data-step-up> On</label>
     <div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0">
-      <label class="zad-chk" *ngFor="let a of stepActs"><input type="checkbox" [checked]="!p.step_up_actions?.length || p.step_up_actions.includes(a.k)" (change)="togStep(a.k)" [attr.data-step-act]="a.k"> {{ a.t | t }}</label></div>
+      <label class="zad-chk" *ngFor="let a of stepShown()"><input type="checkbox" [checked]="!p.step_up_actions?.length || p.step_up_actions.includes(a.k)" (change)="togStep(a.k)" [attr.data-step-act]="a.k"> {{ a.t | t }}</label></div>
     <div class="zad-grid"><label>Asked again after (minutes)<input type="number" min="1" max="120" [(ngModel)]="p.step_up_minutes"></label></div>
     <div class="zad-act"><button type="button" class="zad-btn primary" (click)="saveF(['step_up','step_up_minutes','step_up_actions'])" [disabled]="busy" data-save-stepup>Save</button></div>
   </section>
@@ -515,6 +516,8 @@ export class ZSignInSecurityComponent extends ZAdminBase implements OnInit {
   p: any = null; rows: any[] = []; q = ''; alerts: any[] = []; defPw = '';
   stepActs = [{ k: 'payroll_approve', t: 'Approving payroll' }, { k: 'wps', t: 'The WPS salary file' }, { k: 'bank', t: 'Bank details' },
     { k: 'rights', t: 'User rights' }, { k: 'export', t: 'Exports' }];
+  /** v1.67.19 (apps): payroll approval and the WPS file only with Payroll, bank details only with HR */
+  stepShown() { const a = ZEO_FLAGS.apps; if (!a) { return this.stepActs; } const need: any = { payroll_approve: 'payroll', wps: 'payroll', bank: 'hrms' }; return this.stepActs.filter(x => !need[x.k] || a.includes(need[x.k])); }
   togStep(k: string): void {
     let cur: string[] = (this.p.step_up_actions && this.p.step_up_actions.length) ? [...this.p.step_up_actions] : this.stepActs.map(a => a.k);
     cur = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k];
@@ -594,7 +597,7 @@ export function startImpersonation(r: any): void {
     <span>You are viewing ZEO as <b>{{ name || 'another user' }}</b>{{ ro ? ' – read only' : ' – changes are recorded as made by you' }}.</span>
     <button type="button" (click)="stop()" data-imp-stop>Stop viewing as this user</button></div>
   <div class="zib ask" *ngIf="!on && ask.length && !onAccount()" role="status" data-security-ask>
-    <span>{{ ask.includes('2fa') ? 'Your company asks you to switch on the authenticator app.' : 'Your password has expired under the company\'s sign-in rules.' }}</span>
+    <span>{{ ask.includes('2fa') ? 'Your company asks you to switch on the authenticator app.' : 'Your password has expired under the company sign-in rules.' }}</span>
     <button type="button" (click)="openAccount()">{{ ask.includes('2fa') ? 'Set it up' : 'Open' }}</button><button type="button" (click)="ask = []">Later</button></div>`,
 })
 export class ZImpBannerComponent implements OnInit {
@@ -661,7 +664,7 @@ export class ZImpBannerComponent implements OnInit {
     <section class="zad-card" data-api-v1-doc><h3><mat-icon>menu_book</mat-icon>API v1</h3>
       <p class="zad-muted">A small, stable API for integrations. Field names do not change within v1; new fields may be added. Every call needs the key and <code>?schema={{ schema }}</code>; lists are paged with <code>page</code> and <code>page_size</code> (at most 500). The key sees the branches of the user it acts as.</p>
       <table class="zad-t"><tr><th>Address</th><th>Method</th><th>Scope</th><th>Filters</th></tr>
-        <tr *ngFor="let e of v1Doc"><td><code>{{ e[0] }}</code></td><td>{{ e[1] }}</td><td><code>{{ e[2] }}</code></td><td class="zad-muted">{{ e[3] }}</td></tr></table>
+        <tr *ngFor="let e of v1Shown()"><td><code>{{ e[0] }}</code></td><td>{{ e[1] }}</td><td><code>{{ e[2] }}</code></td><td class="zad-muted">{{ e[3] }}</td></tr></table>
       <p class="zad-muted" style="margin-top:8px">Example:</p>
       <p class="zad-secret">curl -H "Authorization: Api-Key zeo_…" "{{ apiBase }}/api/v1/employees/?schema={{ schema }}&amp;active=1&amp;page_size=100"</p></section>
     <section class="zad-card"><table class="zad-t"><tr><th>Name</th><th>Key</th><th>Acts as</th><th>Access</th><th>Last used</th><th>Uses</th><th></th></tr>
@@ -714,6 +717,8 @@ export class ZIntegrationsComponent extends ZAdminBase implements OnInit {
   kf: any = { name: '', user_id: null, allowed_ips: '', expires_at: '', read_only: true, scopes: [], v1_only: true };
   hf: any = { name: '', url: '', models_list: [], events: ['created', 'updated'] };
   scopes: any[] = []; apiBase = this.rec.api;   // v1.61.0 API v1
+  /** v1.67.19 (apps): the API endpoints of the scopes this company can give */
+  v1Shown(): string[][] { const ok = new Set((this.scopes || []).map((x: any) => x.scope)); return this.v1Doc.filter(e => e[2] === '–' || !ok.size || ok.has(e[2])); }
   v1Doc: string[][] = [
     ['/api/v1/', 'GET', '–', 'the endpoints and the scopes of the key'],
     ['/api/v1/employees/', 'GET', 'employees:read', 'active, branch, department, updated_since'],

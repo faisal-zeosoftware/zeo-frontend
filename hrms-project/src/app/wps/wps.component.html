@@ -54,6 +54,11 @@
               <button type="button" class="py-btn sm" *ngIf="hasExportPermission" (click)="downloadSIFStyledExcel()">Download Excel</button>
               <button type="button" class="py-btn sm primary" *ngIf="hasExportPermission" (click)="downloadSIFFile()" data-py-sifdl>Download SIF for the bank</button>
               <button type="button" class="py-x" (click)="closeFile()" aria-label="Close">×</button></span></h3>
+          <div *ngIf="ests().length > 1" class="py-ests" data-py-ests style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px">
+            <span class="py-muted" style="align-self:center">One file per WPS establishment:</span>
+            <button type="button" *ngFor="let g of ests()" class="py-btn sm" [class.primary]="isEst(g)" (click)="pickEst(g)" [attr.data-py-est]="g.employer_id">
+              {{ g.branches.join(', ') }} · {{ g.employer_id }}</button>
+          </div>
           <div class="py-tiles" *ngIf="sifData.summary" style="margin-top:4px">
             <div class="py-tile"><span>Employees in the file</span><b>{{ sifData.summary.employees }}</b></div>
             <div class="py-tile hi"><span>Total</span><b><i class="py-cur">{{ sifData.summary.currency }}</i>{{ sifData.summary.total_salary | number:'1.2-2' }}</b></div>

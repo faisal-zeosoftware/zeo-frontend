@@ -41,7 +41,7 @@ export const KPI_PAGE: PageConfig = {
 export const TEMPLATE_PAGE: PageConfig = {
   title: 'Appraisal templates',
   itemName: 'Appraisal template',
-  endpoint: API + 'templates/',
+  endpoint: API + 'templates/', importEndpoint: API + 'templates/',   // v1.67.17
   model: 'appraisaltemplate',
   intro: 'KPI / competency split and the goal count rules used by a cycle.',
   columns: [

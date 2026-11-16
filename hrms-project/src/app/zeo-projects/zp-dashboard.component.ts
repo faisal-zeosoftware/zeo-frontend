@@ -1,3 +1,4 @@
+import { i18nT } from '../shared-ui/i18n-core';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,7 +36,7 @@ import { HEALTH_LABEL, PRIORITY_CLASS, ZP_BASE, ZpApiService, day, minutes, mone
           <button type="button" class="ex-tile t2" (click)="go(['tickets'], { view: 'breached' })"><div class="lbl">SLA breached</div><div class="num" [style.color]="s.breached_open ? '#b42318' : null">{{ s.breached_open }}</div>
             <div class="amt">compliance {{ s.sla_compliance_pct ?? '–' }}% in the period</div></button>
           <button type="button" class="ex-tile t3" *ngIf="a" (click)="go(['renewals'])"><div class="lbl">AMCs expiring in 30 days</div><div class="num">{{ a.expiring_30 }}</div><div class="amt">{{ a.renewals_pending }} renewals pending</div></button>
-          <button type="button" class="ex-tile t4" (click)="go(['projects'])"><div class="lbl">Active projects</div><div class="num">{{ p.active }}</div><div class="amt">{{ p.delayed }} delayed · {{ p.at_risk }} at risk</div></button>
+          <button type="button" class="ex-tile t4" (click)="go(['projects'])"><div class="lbl">Active projects</div><div class="num">{{ p.active }}</div><div class="amt">{{ tx('{0} delayed · {1} at risk', p.delayed, p.at_risk) }}</div></button>
         </div>
 
         <!-- support -->
@@ -154,6 +155,7 @@ import { HEALTH_LABEL, PRIORITY_CLASS, ZP_BASE, ZpApiService, day, minutes, mone
 </div>`,
 })
 export class ZpDashboardComponent implements OnInit {
+  tx(x: string, ...p: any[]): string { return i18nT(x, p.length ? p : null); }   // v1.67.18 (checklist Arabic)
   d: any = null;
   s: any = {};
   a: any = null;

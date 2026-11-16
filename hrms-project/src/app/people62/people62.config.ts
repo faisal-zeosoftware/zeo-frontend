@@ -79,7 +79,8 @@ const lvTypeLabel2 = (r: any) => { if (['maternity', 'paternity'].includes(r.lea
 const isBirthType = (m: any) => BIRTH_TYPES.has(Number(m?.leave_type));
 const LEAVE_TAGS = { pending: 'orange', rejected: 'red', approved: 'blue', on_leave: 'cyan', returned: 'green', not_back: 'red', cancelled: 'grey' };   // v1.65.0 (item 83) cancelled
 export const LEAVE_REQUEST_PAGE: PageConfig = {
-  title: 'Leave requests', itemName: 'Leave request', endpoint: LV_API, model: 'employee_leave_request', multipart: true,
+  title: 'Leave requests', itemName: 'Leave request', endpoint: LV_API, importEndpoint: '/calendars/api/emp-leave-request/', model: 'employee_leave_request',   // v1.67.17 import into the leave request list
+  multipart: true,
   intro: 'Every leave request with its stage: the approvers decide level by level, the days come off the balance on approval and the return '
     + 'is recorded in Return from leave. "Balance after" is the balance once the request is approved.',
   stats: { endpoint: LV_API + 'stats/', tiles: [
@@ -102,11 +103,12 @@ export const LEAVE_REQUEST_PAGE: PageConfig = {
     { key: 'start_date', label: 'From', type: 'date', required: true, width: 3 },
     { key: 'end_date', label: 'To', type: 'date', required: true, width: 3 },
     { key: 'dis_half_day', label: 'Half day', type: 'checkbox', default: false, width: 3, showIf: m => !isHourly(m) },
-    { key: 'half_day_period', label: 'Which half', type: 'select', width: 3, options: opt([['first_half', 'First half'], ['second_half', 'Second half']]), showIf: m => !!m.dis_half_day && !isHourly(m) },
+    // v1.67.19: ONE field for the half of the day (a half-day leave) and when in the day (short leave in hours) – two fields with the
+    // same key showed the short-leave options under "Which half"
+    { key: 'half_day_period', label: 'Which half / when', type: 'select', width: 3, showIf: m => (!!m.dis_half_day && !isHourly(m)) || isHourly(m),
+      options: opt([['first_half', 'First half (start of the day)'], ['second_half', 'Second half (end of the day)']]) },
     // v1.62.4 (item 81): short leave in hours – one working day (From = To), the hours and when in the day
     { key: 'leave_duration', label: 'Hours', type: 'number', width: 3, showIf: m => isHourly(m) },
-    { key: 'half_day_period', label: 'When', type: 'select', width: 3, showIf: m => isHourly(m),
-      options: opt([['first_half', 'Start of the day (arriving late)'], ['second_half', 'End of the day (leaving early)']]) },
     // v1.65.0 (item 82): the date of birth of the child – maternity / parental leave (asked when the leave type's rule says so)
     { key: 'birth_date', label: 'Date of birth of the child', type: 'date', width: 4, showIf: m => isBirthType(m) },
     { key: 'reason', label: 'Reason', type: 'textarea', required: true, width: 12 },
@@ -163,7 +165,8 @@ const months = () => {
 export const OVERTIME_PAGE: PageConfig = {
   title: 'Overtime', itemName: 'Overtime', endpoint: OT_API, model: 'employeeovertime',
   intro: 'Overtime from attendance, one row per employee and day: hours (h:mm), the rate of the day type, and the decision. The reporting manager '
-    + 'or HR approves; only approved overtime is paid in payroll. UAE Labour Law (Art. 19): at most 2 hours of overtime a day.',
+    + 'or HR approves; only approved overtime is paid in payroll. HR can also enter overtime by hand with + New overtime (approved at once). '
+    + 'UAE Labour Law (Art. 19): at most 2 hours of overtime a day.',
   stats: { endpoint: OT_API + 'stats/', tiles: [
     { key: 'hours', label: 'Approved hours (last 31 days)' }, { key: 'waiting', label: 'Waiting for me', color: '#c2410c' },
     { key: 'unpaid', label: 'Approved, not paid yet' }, { key: 'over_limit', label: 'Days over 2 h', color: '#b91c1c' }] },
@@ -178,7 +181,19 @@ export const OVERTIME_PAGE: PageConfig = {
     { key: 'type', label: 'Day type', options: opt([['NORMAL', 'Normal day'], ['WEEKEND', 'Rest day'], ['HOLIDAY', 'Public holiday']]) },
     { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees },
   ],
-  canCreate: false, canEdit: false, canDelete: false,
+  // v1.67.16 (bug list 11/11 item 5): HR enters overtime by hand – kept as "Entered by HR" (approved, paid with the payroll of its month)
+  fields: [
+    { key: 'employee', label: 'Employee', type: 'select', lookup: LOOKUPS.employees, required: true, width: 6 },
+    { key: 'date', label: 'Date', type: 'date', required: true, width: 6, help: 'The day the overtime was worked – today or earlier.' },
+    { key: 'hours', label: 'Hours', type: 'text', required: true, width: 6, placeholder: 'e.g. 2:30 or 2.5',
+      help: 'Hours of overtime that day – h:mm or a decimal. UAE Labour Law (Art. 19): at most 2 hours a day.' },
+    { key: 'ot_type', label: 'Kind of day', type: 'select', required: true, width: 6, default: 'NORMAL',
+      options: [{ value: 'NORMAL', label: 'Normal day' }, { value: 'WEEKEND', label: 'Rest day' }, { value: 'HOLIDAY', label: 'Public holiday' }, { value: 'NIGHT', label: 'Night' }],
+      help: 'Sets the rate: the overtime rule of the employee for that kind of day.' },
+    { key: 'note', label: 'Reason', type: 'textarea', width: 12, placeholder: 'e.g. stock count after closing time',
+      help: 'Why the overtime was worked – shown in the row.' },
+  ],
+  canCreate: true, canEdit: false, canDelete: (r: any) => !!r.can_delete,
   detailFields: [{ key: 'employee_display', label: 'Employee' }, { key: 'date', label: 'Date', type: 'date' }, { key: 'hours_hm', label: 'Hours' },
     { key: 'type_rate', label: 'Day type and rate' }, { key: 'weighted_hm', label: 'Paid as (hours)' }, { key: 'source_label', label: 'From' },
     { key: 'status_label', label: 'Status' },
@@ -207,7 +222,18 @@ export const LATE_EARLY_PAGE: PageConfig = {
     { key: 'view', label: 'Show', options: opt([['waiting', 'Waiting for me'], ['pending', 'Waiting for approval']]) },
     { key: 'status', label: 'Status', options: opt([['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']]) },
   ],
-  canCreate: false, canEdit: false, canDelete: false,
+  // v1.67.16 (bug list 11/11 item 2): a request is made here – by the employee for themself, or by HR for an employee
+  fields: [
+    { key: 'employee', label: 'Employee', type: 'select', lookup: LOOKUPS.employees, width: 6, hrOnly: true,
+      help: 'Leave empty for your own request. HR picks the employee the request is for.' },
+    { key: 'request_type', label: 'Type', type: 'select', required: true, width: 6, default: 'LATE_IN',
+      options: [{ value: 'LATE_IN', label: 'Late in' }, { value: 'EARLY_OUT', label: 'Early out' }],
+      help: 'Late in: arriving after the start of the shift. Early out: leaving before its end.' },
+    { key: 'date', label: 'Date', type: 'date', required: true, width: 6, help: 'The working day of the late arrival or early departure.' },
+    { key: 'reason', label: 'Reason', type: 'textarea', required: true, width: 12, placeholder: 'e.g. hospital appointment in the morning',
+      help: 'Why – the approvers read it. An approved request waives the late / early mark of the day.' },
+  ],
+  canCreate: true, ownCreate: true, canEdit: false, canDelete: false,
   detailFields: [{ key: 'number', label: 'Number' }, { key: 'employee_display', label: 'Employee' }, { key: 'date', label: 'Date', type: 'date' },
     { key: 'type_label', label: 'Type' }, { key: 'minutes_label', label: 'Late / early by' }, { key: 'branch', label: 'Branch' },
     { key: 'stage_label', label: 'Stage' }, { key: 'reason', label: 'Reason' }],
@@ -218,8 +244,13 @@ export const LATE_EARLY_PAGE: PageConfig = {
   ],
   emptyText: 'No late in / early out request.',
 };
+export const LATE_EARLY_MY_PAGE: PageConfig = {   // v1.67.16 (bug list item 2): Self service › Late in / early out
+  ...LATE_EARLY_PAGE, title: 'My late in / early out requests', defaultParams: { mine: '1' }, stats: undefined, filters: [],
+  intro: 'Tell your approvers in advance or right after: a late arrival or an early departure. An approved request waives the late / early mark of the day.',
+  emptyText: 'You have no late in / early out request. Use + New request.',
+};
 export const LATE_EARLY_APPROVALS_PAGE: PageConfig = {
-  ...LATE_EARLY_PAGE, title: 'Late in / early out approvals', defaultParams: { view: 'waiting' },
+  ...LATE_EARLY_PAGE, title: 'Late in / early out approvals', defaultParams: { view: 'waiting' }, canCreate: false,
   intro: 'Late in / early out requests waiting for your decision. Approve or reject in the row.',
   emptyText: 'Nothing is waiting for you. Change "Show" to see every request.',
 };
@@ -231,6 +262,8 @@ const requestPage = (kind: 'general' | 'document'): PageConfig => {
   const general = kind === 'general';
   return {
     title: general ? 'General requests' : 'Document requests', itemName: general ? 'Request' : 'Document request', endpoint: api,
+    importEndpoint: general ? '/employee/api/general-request/' : '/employee/api/Doc-request/',   // v1.67.17
+   
     model: general ? 'generalrequest' : 'documentrequest', multipart: general,
     intro: general
       ? 'Requests of the employees (allowance advances, reimbursements, sponsorships …): the approvers sign them off level by level; approved money requests are paid with the payroll.'
@@ -293,7 +326,7 @@ export const SHIFT_OVERRIDE_PAGE: PageConfig = {
   filters: [{ key: 'when', label: 'Show', options: opt([['current', 'Current and coming']]) }, { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees }],
   fields: [
     { key: 'employee', label: 'Employee', type: 'select', lookup: LOOKUPS.employees, required: true, width: 6 },
-    { key: 'override_shift', label: 'Shift', type: 'select', lookup: { endpoint: '/calendars/api/shifts/', label: 'name' }, required: true, width: 6 },
+    { key: 'override_shift', label: 'Shift', type: 'select', lookup: { endpoint: '/calendars/api/shifts/', params: { active: '1' }, label: 'name' }   /* v1.67.19 (shift check 10) */, required: true, width: 6 },
     { key: 'from', label: 'From', type: 'date', required: true, width: 4 },
     { key: 'to', label: 'To', type: 'date', required: true, width: 4 },
     { key: 'skip_weekends', label: 'Not on Saturday / Sunday', type: 'checkbox', default: true, width: 4 },

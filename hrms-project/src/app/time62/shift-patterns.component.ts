@@ -6,6 +6,7 @@
  * Monthly (day ranges per month of the cycle) or Rotating (N working days with their shifts, then M days off). Errors are
  * shown next to the cell / field. Saved as before: /calendars/api/shiftpattern/ {name, pattern_type, changes_every, pattern_config}.
  */
+import { zConfirm } from '../shared-ui/z-confirm';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -66,7 +67,7 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
 
 <div class="t62-dlg" zPortal *ngIf="f" data-t62-dialog data-zform>
   <div class="t62-veil" (click)="close()"></div>
-  <div class="t62-box" role="dialog" aria-modal="true" (keydown.escape)="close()">
+  <div class="t62-box" role="dialog" aria-modal="true" (keydown.escape)="close()" [attr.data-zr-endpoint]="endpoint" [attr.data-zr-id]="f.id || null"><!-- v1.67.19: the record the extra fields belong to -->
     <div class="t62-head">
       <div><h2 class="t62-title">{{ f.id ? 'Edit shift pattern' : 'New shift pattern' }}</h2>
         <p class="t62-sub">Choose how the shifts repeat and the shift of each day.</p></div>
@@ -93,7 +94,7 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
           <thead><tr><th>Day</th><th *ngFor="let w of f.weeks; let i = index">{{ f.weeks.length > 1 ? t('Week {0}', [i + 1]) : t('Shift') }}</th></tr></thead>
           <tbody><tr *ngFor="let d of days; let di = index"><td>{{ d }}</td>
             <td *ngFor="let w of f.weeks; let wi = index"><select [(ngModel)]="w[di]" [class.bad]="bad && !w.some(has)" [attr.data-t62-cell]="wi + '-' + di">
-              <option [ngValue]="null">{{ t('No shift (day off)') }}</option><option *ngFor="let s of shifts" [ngValue]="s.id">{{ s.name }}</option></select></td></tr></tbody>
+              <option [ngValue]="null">{{ t('No shift (day off)') }}</option><option *ngFor="let s of planShifts()" [ngValue]="s.id">{{ s.name }}</option></select></td></tr></tbody>
         </table></div>
         <small class="t62-err" *ngIf="err['cells']" data-zf-field-error>{{ err['cells'] }}</small>
       </section>
@@ -106,7 +107,7 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
             <tbody><tr *ngFor="let r of m; let ri = index">
               <td><select [(ngModel)]="r.from" [class.bad]="bad && !r.from"><option *ngFor="let n of dayNo" [ngValue]="n">{{ n }}</option></select></td>
               <td><select [(ngModel)]="r.to" [class.bad]="bad && !r.to"><option *ngFor="let n of dayNo" [ngValue]="n">{{ n }}</option><option ngValue="last_day">{{ t('Last day of the month') }}</option></select></td>
-              <td><select [(ngModel)]="r.shift_id" [class.bad]="bad && !r.shift_id"><option [ngValue]="null">–</option><option *ngFor="let s of shifts" [ngValue]="s.id">{{ s.name }}</option></select></td>
+              <td><select [(ngModel)]="r.shift_id" [class.bad]="bad && !r.shift_id"><option [ngValue]="null">–</option><option *ngFor="let s of planShifts()" [ngValue]="s.id">{{ s.name }}</option></select></td>
               <td><button type="button" class="z-row-btn danger" *ngIf="m.length > 1" (click)="m.splice(ri, 1)" title="Remove" aria-label="Remove"><mat-icon>close</mat-icon></button></td></tr></tbody></table>
         </div>
         <small class="t62-err" *ngIf="err['cells']" data-zf-field-error>{{ err['cells'] }}</small>
@@ -121,7 +122,7 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
         </div>
         <table class="t62-tbl" zPlain style="margin-top:10px"><thead><tr><th>Working day</th><th>Shift</th></tr></thead>
           <tbody><tr *ngFor="let x of f.seq; let i = index; trackBy: idx"><td>{{ t('Day {0}', [i + 1]) }}</td>
-            <td><select [(ngModel)]="f.seq[i]" [class.bad]="bad && !f.seq[i]"><option [ngValue]="null">–</option><option *ngFor="let s of shifts" [ngValue]="s.id">{{ s.name }}</option></select></td></tr></tbody></table>
+            <td><select [(ngModel)]="f.seq[i]" [class.bad]="bad && !f.seq[i]"><option [ngValue]="null">–</option><option *ngFor="let s of planShifts()" [ngValue]="s.id">{{ s.name }}</option></select></td></tr></tbody></table>
         <small class="t62-err" *ngIf="err['cells']" data-zf-field-error>{{ err['cells'] }}</small>
       </section>
     </div>
@@ -155,6 +156,13 @@ export class T62ShiftPatternsComponent extends T62Base {
   }
   // v1.67.5 (bugs) S2: a steady order (by name) – the API gave the rows in storage order, so an edited pattern moved
   override shape(rows: any[]): any[] { return [...rows].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }) || (a.id - b.id)); }
+  /** v1.67.19 (shift check 3): shifts switched off in Shift master are not offered – except one this pattern already uses */
+  planShifts(): any[] {
+    const used = new Set<string>();
+    const f = this.f;
+    if (f) { [...(f.weeks || []).flat(), ...(f.months || []).flat().map((r: any) => r?.shift_id), ...(f.seq || [])].forEach((x: any) => { if (x) { used.add(String(x)); } }); }
+    return this.shifts.filter(s => s.active !== false || used.has(String(s.id)));
+  }
   shiftName(id: any): string { return this.shifts.find(s => String(s.id) === String(id))?.name || ''; }
   kindLabel(k: string): string { return T(({ weekly: 'Weekly', monthly: 'Monthly', rotating: 'Rotating' } as any)[k] || k || '–'); }
   repeats(r: any): string {
@@ -235,6 +243,8 @@ export class T62ShiftPatternsComponent extends T62Base {
   }
   async save(another: boolean): Promise<void> {
     if (this.busy || !this.check()) { return; }
+    // v1.67.19 (shift check 4): a rotation without days off means the employee is never off – asked before saving
+    if (this.f.type === 'rotating' && !+this.f.off && !(await zConfirm(T('With 0 days off the employees on this pattern never have a day off (UAE law: at least one paid rest day a week). Save it anyway?'), { title: T('No days off'), ok: T('Save anyway') }))) { return; }
     this.busy = true;
     const b = this.body();
     try {

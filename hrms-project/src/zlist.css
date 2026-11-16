@@ -164,6 +164,8 @@ table.zl-table tr.zl-emptyrow > td { text-align: center; color: var(--zl-muted);
 .zl-df { display: flex; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--zl-line); align-items: center; }
 .zl-drop { display: flex !important; align-items: center; justify-content: center; border: 1.5px dashed #c9c4f5; border-radius: 10px; padding: 22px; cursor: pointer; color: var(--zl-primary-ink); font-weight: 500; background: #fbfaff; margin: 8px 0 12px !important; }
 .zl-drop input { display: none; }
+.zl-drop[hidden] { display: none !important; }   /* v1.67.17 attach files: only for screens with file columns */
+.zl-att { padding: 14px; }
 .zl-sum { border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 13.5px; }
 .zl-sum.ok { background: var(--zl-good-bg); color: var(--zl-good); }
 .zl-sum.warn { background: var(--zl-warn-bg); color: var(--zl-warn); }

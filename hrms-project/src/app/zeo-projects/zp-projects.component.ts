@@ -109,7 +109,7 @@ export class ZpProjectFormComponent implements OnInit {
     <div class="header_section">
       <div class="ex-head">
         <div><h1 class="page-title">Projects</h1><p class="ex-desc">Implementation, customisation, migration, integration, infrastructure and consulting projects with milestones, changes, risks and profitability.</p></div>
-        <div class="ex-actions"><button type="button" class="ex-btn primary" *ngIf="rights.project_edit" (click)="creating = true">+ New project</button></div>
+        <div class="ex-actions"><button type="button" class="ex-btn primary" *ngIf="rights.project_add" (click)="creating = true">+ New project</button></div>
       </div>
       <div class="zp-filters">
         <input type="search" [(ngModel)]="f.q" (ngModelChange)="soon()" placeholder="Search project…" aria-label="Search">
@@ -348,7 +348,7 @@ export class ZpProjectsComponent implements OnInit {
               <td [style.color]="x.overdue ? '#b42318' : null">{{ d(x.planned_date) }}</td><td class="r">{{ x.amount ? m(x.amount) : '–' }}</td>
               <td><span class="ex-tag" [class.approved]="x.status === 'accepted'" [class.pending]="x.status === 'ready'" [class.rejected]="x.status === 'rejected'">{{ x.status_label }}</span></td>
               <td>{{ x.accepted_by }}<div class="zp-muted">{{ w(x.accepted_at) }}{{ x.acceptance_note ? ' · ' + x.acceptance_note : '' }}</div></td>
-              <td>{{ x.invoice_status_label }}<div class="zp-muted">{{ x.invoice_no }}</div></td>
+              <td><a href="javascript:void(0)" (click)="go(['billing'], { project: p.id })" title="Billing and collections"><span class="ex-tag" [ngClass]="'st-' + x.invoice_status" data-translate>{{ x.invoice_status_label }}</span></a><div class="zp-muted">{{ x.invoice_no }}</div></td>
               <td class="r"><div class="zp-acts" style="justify-content:flex-end" *ngIf="p.can_manage">
                 <button type="button" class="ex-btn sm" *ngIf="x.status === 'planned' || x.status === 'rejected'" (click)="msStatus(x, 'in_progress')">Start</button>
                 <button type="button" class="ex-btn sm primary" *ngIf="x.status === 'in_progress' || x.status === 'planned' || x.status === 'rejected'" (click)="msStatus(x, 'ready')">Ready for customer</button>
@@ -713,7 +713,7 @@ export class ZpProjectComponent implements OnInit {
   tog(list: number[], id: number): void { const i = list.indexOf(id); i >= 0 ? list.splice(i, 1) : list.push(id); }
   names(list: any[]): string { return (list || []).map(x => x.name).join(', '); }
   bm(v: string): string { return (this.lk.billing_methods || []).find((x: any) => x.value === v)?.label || v || '–'; }
-  go(path: any[]): void { this.router.navigate([ZP_BASE, ...path]); }
+  go(path: any[], q: any = null): void { this.router.navigate([ZP_BASE, ...path], q ? { queryParams: q } : {}); }
   d(v: any): string { return day(v); }
   w(v: any): string { return when(v); }
   n(v: any): string { return num(v); }

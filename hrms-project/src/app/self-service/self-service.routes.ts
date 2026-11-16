@@ -13,6 +13,8 @@ import { EssClaimsComponent } from './ess-claims.component';
 import { MyAirTicketComponent } from '../air-ticket-ui/my-air-ticket.component';   // v1.62.0 air ticket
 import { EssSettingsComponent } from './ess-settings.component';
 import { EssHrHelpComponent } from './ess-hr-help.component';   // v1.51.0
+import { CrudPageComponent } from '../hr-modules/crud-page/crud-page.component';
+import { LATE_EARLY_MY_PAGE } from '../people62/people62.config';   // v1.67.16 (bug list item 2)
 
 /** v1.13.0 – sub-menu of the Self service app. Employee pages need no rights; HR pages need view_emp_master (server checks the real rights). */
 export const SELF_SERVICE_MENU: ModuleMenuItem[] = [
@@ -23,8 +25,9 @@ export const SELF_SERVICE_MENU: ModuleMenuItem[] = [
   { path: 'payslips', label: 'My payslips', icon: 'receipt', selfService: true },
   { path: '/main-sidebar/my-loans', label: 'My loans', icon: 'credit_score', selfService: true },   // v1.49.0
   { path: 'air-ticket', label: 'My air ticket', icon: 'flight', selfService: true },   // v1.62.0 air ticket
+  { path: 'late-early', label: 'Late in / early out', icon: 'more_time', selfService: true },   // v1.67.16 (bug list item 2)
   { path: 'documents', label: 'My documents', icon: 'folder_shared', selfService: true },
-  { path: 'claims', label: 'Claims and requests', icon: 'request_quote', selfService: true },
+  { path: 'requests', label: 'My requests', icon: 'request_quote', selfService: true },   // v1.67.16 (bug list item 12): every request in one place
   { path: 'letters', label: 'My letters', icon: 'description', selfService: true },
   { path: 'hr-help', label: 'Ask HR', icon: 'contact_support', selfService: true },   // v1.51.0 HR helpdesk
   { path: 'complaints', label: 'Complaints', icon: 'report', selfService: true },
@@ -56,8 +59,10 @@ export const SELF_SERVICE_ROUTES: Routes = [
       { path: 'leave', component: EssLeaveComponent },
       { path: 'payslips', component: EssPayslipsComponent },
       { path: 'documents', component: EssDocumentsComponent },
-      { path: 'claims', component: EssClaimsComponent },
+      { path: 'requests', component: EssClaimsComponent },   // v1.67.16 (bug list item 12)
+      { path: 'claims', redirectTo: 'requests', pathMatch: 'full' },
       { path: 'air-ticket', component: MyAirTicketComponent },   // v1.62.0 air ticket
+      { path: 'late-early', component: CrudPageComponent, data: { config: LATE_EARLY_MY_PAGE } },   // v1.67.16 (bug list item 2)
       { path: 'letters', component: EssLettersComponent, data: { hr: false } },
       { path: 'complaints', component: EssComplaintsComponent, data: { handler: false } },
       { path: 'hr-help', component: EssHrHelpComponent },   // v1.51.0

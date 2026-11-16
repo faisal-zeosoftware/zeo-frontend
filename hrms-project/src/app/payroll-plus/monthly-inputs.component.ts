@@ -155,6 +155,8 @@ function errText(e: any): string {
                 <ng-container *ngIf="pv[r.employee_id] as p">
                   <span *ngFor="let l of p.lines; let last = last">{{ l.name }} {{ +l.amount | number:'1.2-2' }}<span class="mi-acc" *ngIf="l.accrued">{{ 'accrued' | t }}</span>{{ last ? '' : ' · ' }}</span>
                   <span *ngIf="p.lines.length"> = <b>{{ +p.total | number:'1.2-2' }}</b></span>
+                  <!-- v1.67.15 (C14): the payroll period the preview counted (attendance cut-off) -->
+                  <span *ngIf="p.period" class="pc-small mi-period" [attr.data-mi-period]="r.emp_code"> ({{ p.period.from | date:'dd/MM' }} – {{ p.period.to | date:'dd/MM' }})</span>
                   <span *ngIf="!p.lines.length" class="pc-small">–</span>
                 </ng-container>
               </td>

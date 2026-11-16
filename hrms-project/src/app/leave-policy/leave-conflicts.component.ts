@@ -53,13 +53,13 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           <td><ng-container *ngIf="s.can_edit"><button type="button" class="lp-btn" (click)="edit(b)">Change</button> <button type="button" class="lp-btn" (click)="del(b)">Delete</button></ng-container></td></tr>
         <tr *ngIf="!s.blackouts.length"><td colspan="6" class="lc-hint">No blackout period.</td></tr></table>
       <div class="lc-form" style="margin-top:14px" *ngIf="s.can_edit">
-        <label style="min-width:220px">Name<input [(ngModel)]="b.name" placeholder="e.g. Year-end closing" data-bo-name></label>
+        <label style="min-width:220px">Name<input [(ngModel)]="b.name" placeholder="e.g. Year-end closing" maxlength="120" data-bo-name></label>
         <label>From<z-date-field [(value)]="b.start_date" data-bo-from></z-date-field></label><label>To<z-date-field [(value)]="b.end_date" data-bo-to></z-date-field></label>
         <label>When it applies<select [(ngModel)]="b.action" data-bo-action><option value="warn">Warn the employee</option><option value="block">Block (only HR enters leave)</option></select></label>
         <label>Departments (none = all)<select multiple [(ngModel)]="b.department_ids"><option *ngFor="let o of s.options.departments" [ngValue]="o.id">{{ o.name }}</option></select></label>
         <label>Branches (none = all)<select multiple [(ngModel)]="b.branch_ids"><option *ngFor="let o of s.options.branches" [ngValue]="o.id">{{ o.name }}</option></select></label>
         <label>Leave types it does not apply to<select multiple [(ngModel)]="b.exempt_leave_type_ids"><option *ngFor="let o of s.options.leave_types" [ngValue]="o.id">{{ o.name }}</option></select></label>
-        <label style="flex:1;min-width:220px">Note to the employee<input [(ngModel)]="b.note"></label>
+        <label style="flex:1;min-width:220px">Note to the employee<input [(ngModel)]="b.note" maxlength="255"></label>
         <button type="button" class="lp-btn" *ngIf="b.id" (click)="reset()">Cancel</button>
         <button type="button" class="lp-btn primary" (click)="addBlackout()" [disabled]="busy" data-bo-save>{{ b.id ? 'Save the period' : 'Add the period' }}</button>
       </div>
