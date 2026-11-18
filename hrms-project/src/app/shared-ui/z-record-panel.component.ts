@@ -1,5 +1,6 @@
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, ElementRef, Input, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
@@ -37,7 +38,7 @@ const ACT_TYPES = [
 @Component({
   selector: 'z-record-panel',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, ZFieldInputComponent, ZFieldDesignerComponent],
+  imports: [ZQuickCreateDirective, CommonModule, RouterModule, MatIconModule, ZFieldInputComponent, ZFieldDesignerComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
   <section class="zr" [class.zr-page]="mode === 'page'" aria-label="Record details, notes and activity">

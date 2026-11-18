@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, ViewChild } from '@angular/core';
 import { CountryService } from '../country.service';
 import { AuthenticationService } from '../login/authentication.service';
@@ -322,7 +323,7 @@ groupDetailsByMonth(): any {
 
 
 formatDate(date: Date): string {
-  return new Date(date).toISOString().split('T')[0];
+  return zLocalIso(new Date(date));
 }
 
 getDayName(date: Date): string {

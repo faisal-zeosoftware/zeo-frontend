@@ -1,5 +1,5 @@
 <!-- v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm) -->
-<div class="zdash" [class.page]="!inPortal && !embedded" [class.in-home]="embedded">
+<div class="zdash ess2" [class.page]="!inPortal && !embedded" [class.in-home]="embedded">
   <p class="err" *ngIf="error">{{ error }}</p>
   <p class="muted" *ngIf="!d && !error">Loading your dashboard…</p>
 
@@ -7,7 +7,7 @@
     <!-- greeting + today -->
     <p class="muted" *ngIf="embedded && d.message">{{ d.message }}</p>
     <header class="zh" *ngIf="!embedded">
-      <div class="zh-who">
+      <div class="zh-who" *ngIf="!d.employee">
         <div class="avatar">{{ initials(d.employee?.name) }}</div>
         <div>
           <h1>{{ greeting }}<span *ngIf="firstName">, {{ firstName }}</span></h1>
@@ -24,6 +24,37 @@
     <app-manager-dashboard *ngIf="view === 'team'" [embedded]="true" [inPortal]="inPortal" (openTab)="openTab.emit($event)"></app-manager-dashboard>
 
     <ng-container *ngIf="view === 'me' && d.employee">
+      <!-- v1.73.6: profile banner – photo, who I am, quick actions and my numbers -->
+      <section class="ess2-hero" data-ess-hero>
+        <div class="ess2-top">
+          <div class="ess2-ph" [class.img]="photoUrl"><img *ngIf="photoUrl" [src]="photoUrl" [alt]="d.employee.name"><span *ngIf="!photoUrl">{{ initials(d.employee.name) }}</span><i class="ess2-dot" [class.in]="d.attendance?.today?.checked_in" [title]="d.attendance?.today?.checked_in ? 'Checked in' : 'Not checked in'"></i></div>
+          <div class="ess2-id">
+            <div class="ess2-hi">{{ greeting }}   </div>
+            <h2>{{ d.employee.name }}</h2>
+            <p class="ess2-role">{{ d.employee.designation }}<span *ngIf="d.employee.department">&nbsp;· {{ d.employee.department }}</span></p>
+            <div class="ess2-tags">
+              <span title="Employee code"><mat-icon>badge</mat-icon>{{ d.employee.code }}</span>
+              <span *ngIf="d.employee.branch" title="Branch"><mat-icon>location_on</mat-icon>{{ d.employee.branch }}</span>
+              <span *ngIf="d.employee.joined" title="Joined"><mat-icon>event</mat-icon>Joined {{ d.employee.joined | date:'dd/MM/yyyy' }}<b *ngIf="d.employee.service_years !== null"> · {{ d.employee.service_years }} yrs</b></span>
+              <span *ngIf="d.employee.manager_name" title="Reports to"><mat-icon>supervisor_account</mat-icon>{{ d.employee.manager_name }}</span>
+            </div>
+          </div>
+          <div class="ess2-qa">
+            <button type="button" (click)="newRequest('leave')" data-ess-apply-leave><mat-icon>beach_access</mat-icon>Apply leave</button>
+            <button type="button" (click)="drill('my_payslips', 'My payslips')"><mat-icon>receipt_long</mat-icon>Payslips</button>
+            <button type="button" (click)="drill('my_requests', 'All my requests')"><mat-icon>inbox</mat-icon>My requests</button>
+            <button type="button" (click)="drill('my_documents', 'My documents')"><mat-icon>folder_shared</mat-icon>Documents</button>
+          </div>
+        </div>
+        <div class="ess2-stats">
+          <button type="button" class="ess2-s" (click)="drill('my_leave', 'My leave')"><mat-icon>beach_access</mat-icon><small>{{ annual?.name || 'Leave balance' }}</small><b>{{ annual ? (annual.balance | number:'1.0-1') : '–' }}<em> days</em></b><span>{{ annual ? (annual.used | number:'1.0-1') + ' used' : 'No leave types' }}</span></button>
+          <button type="button" class="ess2-s" (click)="drill('my_attendance', 'My attendance')"><mat-icon>how_to_reg</mat-icon><small>Attendance</small><b>{{ d.attendance?.present ?? 0 }}<em> / {{ d.attendance?.working_days ?? 0 }}</em></b><span>{{ d.attendance?.month_label }}</span></button>
+          <button type="button" class="ess2-s" (click)="drill('my_payslips', 'My payslips')"><mat-icon>payments</mat-icon><small>Last net pay</small><b>{{ d.payslip ? (d.payslip.net | number:'1.0-0') : '–' }}<em *ngIf="d.payslip"> AED</em></b><span>{{ d.payslip?.period || 'No payslip yet' }}</span></button>
+          <button type="button" class="ess2-s" (click)="drill('my_tasks', 'My tasks and to-dos')"><mat-icon>task_alt</mat-icon><small>Open tasks</small><b>{{ d.tasks?.open ?? 0 }}</b><span>{{ d.tasks?.overdue ? d.tasks.overdue + ' overdue' : 'none overdue' }}</span></button>
+          <div class="ess2-s"><mat-icon>celebration</mat-icon><small>Next holiday</small><b class="sm">{{ d.holidays?.[0]?.name || '–' }}</b><span>{{ d.holidays?.[0]?.from | date:'dd/MM/yyyy' }}</span></div>
+          <button type="button" class="ess2-s" (click)="drill('my_documents', 'My documents')"><mat-icon>description</mat-icon><small>Next document expiry</small><b class="sm">{{ nextDoc?.type || 'All valid' }}</b><span>{{ nextDoc ? 'in ' + nextDoc.days + ' days' : '' }}</span></button>
+        </div>
+      </section>
       <!-- v1.16.0: period of the dashboard, drag & drop, sizes, a period per card -->
       <z-dash-designer name="ess" [scope]="'#' + boardId" (periods)="onPeriods($event)"></z-dash-designer>
       <div class="zdd-board" [id]="boardId">

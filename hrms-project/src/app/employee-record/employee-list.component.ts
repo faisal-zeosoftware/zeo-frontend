@@ -1,10 +1,14 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
+import { ZIfOrgDirective } from '../org-structure/z-if-org.directive';
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 /**
  * v1.19.0 – Employees list in the new design: a table by default (cards as an option), search on name / code / Emirates ID /
  * mobile / e-mail, filter chips, saved views, four counters that are also filters, sort on every column, 25 / 50 / 100 rows,
  * row menu (Open, Edit, Transfer, Deactivate, Delete) and bulk actions (Export selected, Change department / manager, Send ESS
  * invite, Deactivate). API: employee-profile/api/directory/.
  */
-import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit, ViewChild } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { VCol, VRow, ViewState, defaults as viewDefaults, graphHtml, pivotData, pivotHtml } from '../shared-ui/z-views';
@@ -25,7 +29,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
 @Component({
   selector: 'app-employee-list',
   standalone: true,
-  imports: [ZImportButtonComponent, CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, ZImportButtonComponent, CommonModule, FormsModule, ZDateFieldComponent, ZOrgFiltersComponent, ZIfOrgDirective],
   styleUrls: ['./er.css'],
   template: `
 <div class="er-page">
@@ -79,9 +83,10 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
     <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
     <select [(ngModel)]="f.department" (ngModelChange)="load()" aria-label="Department" [class.set]="f.department"><option value="">Department</option><option *ngFor="let o of look?.departments" [value]="o.value">{{ o.label }}</option></select>
     <select [(ngModel)]="f.designation" (ngModelChange)="load()" aria-label="Designation" [class.set]="f.designation"><option value="">Designation</option><option *ngFor="let o of look?.designations" [value]="o.value">{{ o.label }}</option></select>
-    <select [(ngModel)]="f.category" (ngModelChange)="load()" aria-label="Category" [class.set]="f.category"><option value="">Category</option><option *ngFor="let o of look?.categories" [value]="o.value">{{ o.label }}</option></select>
+    <select *zIfOrg="'employee_categories'" [(ngModel)]="f.category" (ngModelChange)="load()" aria-label="Category" [class.set]="f.category"><option value="">Category</option><option *ngFor="let o of look?.categories" [value]="o.value">{{ o.label }}</option></select>
     <select [(ngModel)]="f.status" (ngModelChange)="load()" aria-label="Status" [class.set]="f.status"><option value="">Status</option><option value="active">Active</option><option value="probation">On probation</option><option value="on_notice">Notice period</option><option value="left">Left</option></select>
     <select [(ngModel)]="f.nationality" (ngModelChange)="load()" aria-label="Nationality" [class.set]="f.nationality"><option value="">Nationality</option><option *ngFor="let o of look?.nationalities" [value]="o.value">{{ o.label }}</option></select>
+    <z-org-filters #orgf [show]="['location']" (changed)="load()"></z-org-filters>   <!-- v1.73.7 Location when switched on -->
     <label class="er-date">Joined from <z-date-field [(value)]="f.joined_from" (valueChange)="load()"></z-date-field></label>
     <select [(ngModel)]="f.expiring" (ngModelChange)="load()" aria-label="Documents expiring" [class.set]="f.expiring"><option value="">Documents expiring</option><option value="30">In 30 days</option><option value="60">In 60 days</option><option value="90">In 90 days</option></select>
     <button type="button" class="er-link" *ngIf="anyFilter()" (click)="clear()">Clear</button>
@@ -127,8 +132,8 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
           </ng-container>
           <td class="act" (click)="$event.stopPropagation()">
             <div class="er-menu-wrap">
-              <button type="button" class="er-icon" (click)="rowMenu = rowMenu === r.id ? 0 : r.id" [attr.aria-label]="'Actions for ' + r.name">⋯</button>
-              <div class="er-menu right" *ngIf="rowMenu === r.id">
+              <button type="button" class="er-icon" (click)="toggleRowMenu(r, $event)" [attr.aria-label]="'Actions for ' + r.name">⋯</button>
+              <div class="er-menu right" [class.up]="rowMenuUp" *ngIf="rowMenu === r.id">
                 <button type="button" (click)="open(r)">Open</button>
                 <button type="button" (click)="open(r, true)">Edit</button>
                 <button type="button" (click)="transfer(r)">Transfer</button>
@@ -204,6 +209,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
 </div>`,
 })
 export class EmployeeListComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
   /** v1.67.17: the employees' other records, imported from this screen too (one row per employee and record) */
   importMore = [
     { endpoint: '/employee/api/emp-bank-details/', title: 'Bank details' },
@@ -324,7 +330,7 @@ export class EmployeeListComponent implements OnInit {
     if (this.view === 'incomplete') { q.incomplete = 1; }
     try {
       const d: any = await this.api.get('employee-profile/api/directory/', q);
-      this.rows = d.rows || []; this.counters = d.counters || {}; this.canAdd = !!d.can_add; this.canDelete = !!d.can_delete;
+      this.rows = (d.rows || []).filter((r: any) => !this.orgf || this.orgf.ok(r.id)); this.counters = d.counters || {}; this.canAdd = !!d.can_add; this.canDelete = !!d.can_delete;
     } catch (e) { this.rows = []; zToast(ErService.error(e, 'The employee list could not be loaded.'), 'err'); }
     this.loading = false; this.pg = 0; this.applySort();
   }
@@ -337,8 +343,8 @@ export class EmployeeListComponent implements OnInit {
     }
     this.load();
   }
-  saveView(): void {
-    const name = prompt('Name of the view');
+  async saveView(): Promise<void> {
+    const name = (await zAsk('Name of the view'));
     if (!name) { return; }
     this.myViews = [...this.myViews.filter(v => v.name !== name), { name, f: { ...this.f }, q: this.q }];
     try { localStorage.setItem('er_views', JSON.stringify(this.myViews)); } catch { /* ignore */ }
@@ -402,6 +408,18 @@ export class EmployeeListComponent implements OnInit {
     zToast(bad.length ? `${ok} updated, ${bad.length} not:\n${bad.slice(0, 5).join('\n')}` : `${ok} employee${ok === 1 ? '' : 's'} updated`, bad.length ? 'err' : 'ok');
     this.sel.clear(); await this.load();
   }
+  /** v1.67.24 (L-BUG-19): the row menu opens upwards near the bottom of the list – it was cut off by the list's scroll area */
+  rowMenuUp = false;
+  toggleRowMenu(r: any, ev: Event): void {
+    if (this.rowMenu === r.id) { this.rowMenu = 0; return; }
+    const b = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+    let box: HTMLElement | null = (ev.currentTarget as HTMLElement).parentElement;
+    while (box && box !== document.body && !/(auto|scroll|hidden)/.test(getComputedStyle(box).overflowY + getComputedStyle(box).overflowX)) { box = box.parentElement; }
+    const bottom = box && box !== document.body ? Math.min(box.getBoundingClientRect().bottom, window.innerHeight) : window.innerHeight;
+    this.rowMenuUp = bottom - b.bottom < 240;
+    this.rowMenu = r.id;
+  }
+
   async deactivate(rows: any[]): Promise<void> {
     if (!rows.length || !(await zConfirm(rows.length === 1 ? `Deactivate ${rows[0].name}?` : `Deactivate ${rows.length} employees?`))) { return; }
     let ok = 0;
@@ -411,7 +429,7 @@ export class EmployeeListComponent implements OnInit {
   }
   async remove(r: any): Promise<void> {
     if (!(await zConfirm(`Delete ${r.name}? This cannot be undone.`))) { return; }
-    try { await this.api.del(`employee/api/Employee/${r.id}/`); zToast(`${r.name} deleted`, 'ok'); await this.load(); }
+    try { const x: any = await this.api.del(`employee/api/Employee/${r.id}/`); zToast(x?.deleted === false || x?.is_active === false ? `${r.name} is used in transactions – deactivated instead` : `${r.name} deleted`, 'ok'); await this.load(); }   // v1.67.24 (L-BUG-18)
     catch (e) { zToast(ErService.error(e, 'It could not be deleted. Deactivate the employee instead.'), 'err'); }
   }
 

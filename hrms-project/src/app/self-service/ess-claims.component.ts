@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -6,6 +8,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { ESS_BASE, EssApiService } from './ess-api.service';
 import { COUNTRY_PACK_UI, CountryPackService } from '../shared-ui/country-pack.service';   // v1.14.0
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.73.1
+import { i18nT } from '../shared-ui/i18n-core';   // v1.73.3: the withdraw question in the user's language
 
 /**
  * v1.13.0 – claims and requests in one list (the dashboard "my requests" feed of every module).
@@ -27,7 +31,7 @@ interface Kind {
 }
 interface Me { emp: number | null; branch: number | null; }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => zLocalIso();
 
 export const ESS_REQUEST_KINDS: Kind[] = [
   { key: 'general', icon: 'request_quote', label: 'General request', hint: 'Allowance, reimbursement, sponsorship …', endpoint: '/employee/api/general-request/',
@@ -68,10 +72,10 @@ export const ESS_REQUEST_KINDS: Kind[] = [
         lookup: { endpoint: '/payroll-plus/api/air-tickets/mine/', label: r => `${r.policy} – remaining ${r.remaining}`, value: r => r.id } },
       { key: 'request_type', label: 'Ticket or cash', type: 'select', required: true, default: () => 'TICKET',
         options: [{ value: 'TICKET', label: 'Ticket' }, { value: 'ENCASHMENT', label: 'Cash (encashment)' }] },
-      { key: 'departure_date', label: 'Departure', type: 'date' },
+      { key: 'departure_date', label: 'Departure', type: 'date', help: 'Required for a ticket.' },
       { key: 'return_date', label: 'Return', type: 'date' },
       { key: 'origin', label: 'From', type: 'text', placeholder: 'e.g. Dubai (DXB)' },
-      { key: 'destination', label: 'To', type: 'text', placeholder: 'e.g. Kochi (COK)' }] },
+      { key: 'destination', label: 'To', type: 'text', placeholder: 'e.g. Kochi (COK)', help: 'Required for a ticket.' }] },
   { key: 'late', icon: 'more_time', label: 'Late in / early out', hint: 'Be excused for arriving late or leaving early', endpoint: '/attendance-plus/api/late-early/', json: true,
     ok: 'Your late in / early out request was sent for approval.',
     fields: [
@@ -93,7 +97,7 @@ export const ESS_REQUEST_KINDS: Kind[] = [
 @Component({
   selector: 'app-ess-claims',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule],
   styleUrls: ['./ess.css'],
   styles: [`
     .rq-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 6px 0 18px; }
@@ -136,7 +140,9 @@ export const ESS_REQUEST_KINDS: Kind[] = [
       <div class="es-rows" data-rq-list>
         <div class="es-row" *ngFor="let r of filtered()">
           <div class="main"><div class="t">{{ r.module_label }}<ng-container *ngIf="r.document_number || r.number"> · {{ r.document_number || r.number }}</ng-container></div><div class="s">{{ r.summary }} · {{ r.date | date:'dd/MM/yyyy' }}</div></div>
-          <div class="r"><span class="es-tag" [ngClass]="r.status_key">{{ cap(r.status) }}</span></div>
+          <div class="r"><span class="es-tag" [ngClass]="r.status_key">{{ cap(r.status) }}</span>
+            <!-- v1.73.1 (ESS test B7) withdraw a request nobody has acted on yet -->
+            <button type="button" class="es-btn sm danger" *ngIf="r.can_withdraw" [disabled]="busy" (click)="withdraw(r)" data-rq-withdraw>Withdraw</button></div>
         </div>
         <p class="es-muted" *ngIf="loading">Loading…</p>
         <p class="es-muted" *ngIf="!loading && !rows.length">You have no requests yet.</p>
@@ -230,6 +236,18 @@ export class EssClaimsComponent implements OnInit {
   }
   close(): void { if (!this.busy) { this.kind = null; } }
 
+  /** v1.73.1 (ESS test B7) – before, a wrong request stayed until an approver rejected it */
+  async withdraw(r: any): Promise<void> {
+    if (!(await zConfirm(i18nT('Withdraw {0} {1}?', [i18nT(r.module_label || ''), r.document_number || ''])))) { return; }
+    this.busy = true; this.ok = ''; this.msg = ''; this.cd.detectChanges();
+    try {
+      const x: any = await this.api.post('requests/withdraw/', { module: r.module, id: r.id });
+      this.ok = x?.detail || 'Request withdrawn.';
+      await this.load();
+    } catch (e: any) { this.msg = EssApiService.error(e, 'The request could not be withdrawn.'); }
+    this.busy = false; this.cd.detectChanges();
+  }
+
   async save(): Promise<void> {
     const k = this.kind; if (!k) { return; }
     this.errs = {}; this.ferr = '';
@@ -240,6 +258,10 @@ export class EssClaimsComponent implements OnInit {
       else if (fl.type === 'number' && v !== null && v !== '' && fl.step === 1 && !Number.isInteger(Number(v))) { this.errs[fl.key] = 'A whole number, please.'; }
     }
     if (k.key === 'air' && this.f.departure_date && this.f.return_date && this.f.return_date < this.f.departure_date) { this.errs['return_date'] = 'The return is before the departure.'; }
+    if (k.key === 'air' && this.f.request_type === 'TICKET') {   // v1.73.1 (ESS test B8) an empty ticket request used up the entitlement
+      if (!this.f.departure_date) { this.errs['departure_date'] = 'The departure date is required for a ticket.'; }
+      if (!String(this.f.destination || '').trim()) { this.errs['destination'] = 'The destination is required for a ticket.'; }
+    }
     if (Object.keys(this.errs).length) { this.cd.detectChanges(); return; }
     if (!this.me.emp) { this.ferr = 'Your login is not linked to an employee – ask HR to link it.'; return; }
     let body: any;

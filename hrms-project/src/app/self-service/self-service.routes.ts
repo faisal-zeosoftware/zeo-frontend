@@ -13,6 +13,7 @@ import { EssClaimsComponent } from './ess-claims.component';
 import { MyAirTicketComponent } from '../air-ticket-ui/my-air-ticket.component';   // v1.62.0 air ticket
 import { EssSettingsComponent } from './ess-settings.component';
 import { EssHrHelpComponent } from './ess-hr-help.component';   // v1.51.0
+import { LeaveStatementComponent } from '../hr169/leave-statement.component';   // v1.69.0
 import { CrudPageComponent } from '../hr-modules/crud-page/crud-page.component';
 import { LATE_EARLY_MY_PAGE } from '../people62/people62.config';   // v1.67.16 (bug list item 2)
 
@@ -22,6 +23,7 @@ export const SELF_SERVICE_MENU: ModuleMenuItem[] = [
   { path: 'profile', label: 'My profile', icon: 'badge', selfService: true },
   { path: 'my-requests', label: 'My change requests', icon: 'pending_actions', selfService: true },
   { path: 'leave', label: 'My leave', icon: 'event_busy', selfService: true },
+  { path: 'leave-statement', label: 'My leave statement', icon: 'receipt_long', selfService: true },   // v1.69.0
   { path: 'payslips', label: 'My payslips', icon: 'receipt', selfService: true },
   { path: '/main-sidebar/my-loans', label: 'My loans', icon: 'credit_score', selfService: true },   // v1.49.0
   { path: 'air-ticket', label: 'My air ticket', icon: 'flight', selfService: true },   // v1.62.0 air ticket
@@ -30,6 +32,8 @@ export const SELF_SERVICE_MENU: ModuleMenuItem[] = [
   { path: 'requests', label: 'My requests', icon: 'request_quote', selfService: true },   // v1.67.16 (bug list item 12): every request in one place
   { path: 'letters', label: 'My letters', icon: 'description', selfService: true },
   { path: 'hr-help', label: 'Ask HR', icon: 'contact_support', selfService: true },   // v1.51.0 HR helpdesk
+  { path: 'knowledge-base', label: 'HR knowledge base', icon: 'menu_book', selfService: true },   // v1.67.26 (item 236)
+  { path: 'calendar-sync', label: 'Calendar sync', icon: 'event', selfService: true },   // v1.67.26 (item 236) Google / Outlook / phone
   { path: 'complaints', label: 'Complaints', icon: 'report', selfService: true },
   { path: 'announcements', label: 'Announcements', icon: 'campaign', selfService: true },
   { path: '/main-sidebar/my-one-on-ones', label: 'My 1:1s', icon: 'forum', selfService: true },
@@ -41,6 +45,7 @@ export const SELF_SERVICE_MENU: ModuleMenuItem[] = [
   { path: '/main-sidebar/zeo-people/chat', label: 'Chat', icon: 'chat', selfService: true, app: 'people' },
   { path: 'hr-requests', label: 'Profile changes (HR)', icon: 'fact_check', model: 'emp_master' },
   { path: 'hr-letters', label: 'Letters to issue (HR)', icon: 'history_edu', model: 'emp_master' },
+  { path: 'mail-merge', label: 'Mail merge (HR)', icon: 'forward_to_inbox', model: 'emp_master' },   // v1.67.26 (item 234)
   { path: 'hr-complaints', label: 'Complaints to handle', icon: 'gavel', model: 'grievance' },
   { path: 'settings', label: 'Self-service settings', icon: 'tune', model: 'emp_master' },
 ];
@@ -57,6 +62,7 @@ export const SELF_SERVICE_ROUTES: Routes = [
       { path: 'profile', component: EssProfileComponent },
       { path: 'my-requests', component: EssRequestsComponent, data: { hr: false } },
       { path: 'leave', component: EssLeaveComponent },
+      { path: 'leave-statement', component: LeaveStatementComponent, data: { mine: true } },   // v1.69.0
       { path: 'payslips', component: EssPayslipsComponent },
       { path: 'documents', component: EssDocumentsComponent },
       { path: 'requests', component: EssClaimsComponent },   // v1.67.16 (bug list item 12)
@@ -66,6 +72,10 @@ export const SELF_SERVICE_ROUTES: Routes = [
       { path: 'letters', component: EssLettersComponent, data: { hr: false } },
       { path: 'complaints', component: EssComplaintsComponent, data: { handler: false } },
       { path: 'hr-help', component: EssHrHelpComponent },   // v1.51.0
+      { path: 'knowledge-base', loadComponent: () => import('../hr26/people26.component').then(m => m.KbComponent) },   // v1.67.26
+      { path: 'knowledge-base/:id', loadComponent: () => import('../hr26/people26.component').then(m => m.KbComponent) },
+      { path: 'calendar-sync', loadComponent: () => import('../hr26/people26.component').then(m => m.CalendarSyncComponent) },
+      { path: 'mail-merge', loadComponent: () => import('../hr26/comp26.component').then(m => m.MailMergeComponent) },
       { path: 'announcements', component: EssAnnouncementsComponent },
       { path: 'hr-requests', component: EssRequestsComponent, data: { hr: true } },
       { path: 'hr-letters', component: EssLettersComponent, data: { hr: true } },

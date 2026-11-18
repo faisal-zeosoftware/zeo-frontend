@@ -407,6 +407,7 @@ export const ONBOARDING_PAGE: PageConfig = {
   canCreate: false,
   canEdit: false,
   rowActions: [
+    { label: 'Pre-onboarding', color: 'blue', route: (r: any) => `/main-sidebar/recruitment-options/preonboarding/${r.id}`, showIf: (r: any) => r.status === 'accepted' && !r.employee },   // v1.67.26 (item 233)
     { label: 'Link to employee', action: 'link_employee', color: 'blue', showIf: (r: any) => r.status === 'accepted' && !r.employee && !!r.existing_employee,
       confirm: 'Link this offer to the employee record that already exists? The offer becomes Joined; no second employee is made.' },   // v1.62.0 talent-ops
     { label: 'Create employee', action: 'convert_to_employee', color: 'green', showIf: r => r.status === 'accepted' && !r.employee && !r.existing_employee,

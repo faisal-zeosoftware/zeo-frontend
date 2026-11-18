@@ -141,3 +141,9 @@ export function zPrompt(message: any, opts: ZConfirmOptions = {}): Promise<strin
   queue = run.catch(() => null);
   return run;
 }
+
+/** v1.67.24 (the browser prompt boxes left on 38 screens): prompt(message, value) in ZEO's own window – resolves the text, or null
+ *  for Cancel / Esc, like the browser's prompt(). */
+export function zAsk(message: any, value?: string | null): Promise<string | null> {
+  return zPrompt(message, { input: { value: value ?? '' } });
+}

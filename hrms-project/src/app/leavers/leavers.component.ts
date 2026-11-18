@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
  * v1.62.0 EOS – Leavers: one workspace for everyone leaving the company (approved resignation, termination, end of contract,
  * retirement, death) from the approved exit to the paid final settlement. Replaces the menu entries Approved resignations,
@@ -20,7 +22,7 @@ import { LV_STYLES } from './leavers.styles';
 @Component({
   selector: 'app-leavers',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZEmpPickComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZEmpPickComponent],
   styles: [LV_STYLES + `
 .lv .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:16px 0}
 @media (max-width:1100px){.lv .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -235,7 +237,7 @@ export class LeaversComponent implements OnInit {
     if (kind === 'xlsx') { exportExcel(i18nT('Leavers'), h, rows); } else { exportCsv(i18nT('Leavers'), h, rows); }
   }
   openNew(): void {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = zLocalIso();
     this.errs = {}; this.dlgErr = '';
     this.nw = { employee: null, exit_type: 'termination', notice_date: today, notice_days: 30, last_working_date: '', reason: '' };
   }

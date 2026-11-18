@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ const PRIOS = ['critical', 'high', 'medium', 'low'];
 @Component({
   selector: 'app-zp-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpNotifyComponent, ZpPlansComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpNotifyComponent, ZpPlansComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">

@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 /**
  * v1.62.1 – "New employee" in the new design (replaces the classic Create Employee form on the Employees list).
  * Asks only what is needed to start the employee; everything else is completed on the employee page, which opens on save.
@@ -5,12 +6,13 @@
  * automatic numbering is off for the branch. API: employee/api/Employee/ (create), employee-profile/api/code-settings/next/,
  * employee-profile/api/duplicates/, employee-profile/api/record-lookups/.
  */
-import { ChangeDetectorRef, Component, OnInit, Optional } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, Optional, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';
+import { ZEmpSalaryFieldsComponent } from '../org-structure/z-emp-salary-fields.component';   // v1.73.8
 import { ErService, erPage } from './er.service';
 import { zToast } from '../shared-ui/z-toast';
 import { i18nT } from '../shared-ui/i18n-core';
@@ -20,14 +22,14 @@ type Opt = { value: any; label: string };
 @Component({
   selector: 'app-employee-new',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent, ZEmpSalaryFieldsComponent],
   styleUrls: ['./er.css'],
   template: `
 <div class="en-wrap" (keydown.escape)="close()">
   <div class="en-head">
     <div>
       <h2 class="en-title">{{ t('New employee') }}</h2>
-      <p class="en-sub">{{ t('Enter the basics now. Documents, salary, leave and the other details are added on the employee page that opens after saving.') }}</p>
+      <p class="en-sub">{{ t('Enter the basics now, and the salary if you like. Documents, leave and the other details are added on the employee page that opens after saving.') }}</p>
     </div>
     <button type="button" class="er-btn icon" (click)="close()" [attr.aria-label]="t('Close')">×</button>
   </div>
@@ -100,6 +102,8 @@ type Opt = { value: any; label: string };
       </div>
     </section>
 
+    <section class="en-sec"><z-emp-salary-fields #salaryFields></z-emp-salary-fields></section>   <!-- v1.73.8 -->
+
     <p class="en-err en-top" *ngIf="err['_']" role="alert">{{ err['_'] }}</p>
   </div>
   <ng-template #wait><div class="en-body en-wait">{{ t('Loading…') }}</div></ng-template>
@@ -153,6 +157,7 @@ type Opt = { value: any; label: string };
   `]
 })
 export class EmployeeNewComponent implements OnInit {
+  @ViewChild('salaryFields') salaryFields?: ZEmpSalaryFieldsComponent;   // v1.73.8
   t = i18nT;
   loading = true; busy = false;
   look: any = { branches: [], departments: [], designations: [], categories: [], nationalities: [] };
@@ -235,11 +240,15 @@ export class EmployeeNewComponent implements OnInit {
     try {
       const r: any = await this.api.post('employee/api/Employee/', body);
       await this.savePhoto(r?.id);   // v1.67.5 (bugs) E1
+      if (r?.id && this.salaryFields) {   // v1.73.8 the salary of the template chosen (nothing when no template)
+        const problem = await this.salaryFields.save(r.id);
+        if (problem) { zToast(i18nT('The employee is saved; the salary was not: {0}', [problem]), 'err'); }
+      }
       this.created++;
       const name = [this.f.emp_first_name, this.f.emp_last_name].filter(Boolean).join(' ');
       zToast(i18nT('{0} added as {1}', [name, r?.emp_code || this.f.emp_code || '']), 'ok');
       if (another) {
-        this.f = this.blank(); this.dups = []; this.err = {};
+        this.f = this.blank(); this.dups = []; this.err = {}; this.salaryFields?.reset();
         await this.codeCheck();
         setTimeout(() => (document.getElementById('en-first') as HTMLInputElement | null)?.focus(), 50);
       } else {

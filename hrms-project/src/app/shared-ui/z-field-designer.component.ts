@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,10 +12,10 @@ import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design conf
 @Component({
   selector: 'z-field-designer',
   standalone: true,
-  imports: [CommonModule, MatIconModule, ZFieldInputComponent],
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule, ZFieldInputComponent],
   encapsulation: ViewEncapsulation.None,
   template: `
-  <div class="zd-modal" (click)="$event.target === $event.currentTarget && close()">
+  <div class="zd-modal" (click)="backdrop($event)">
     <div class="zd" role="dialog" aria-modal="true" aria-labelledby="zd-title">
       <header class="zd-h">
         <div><h3 id="zd-title">Form designer{{ adapter ? ' · ' + adapter.title : '' }}</h3><span class="zr-muted">{{ subtitle }}</span></div>
@@ -74,6 +75,10 @@ import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design conf
               <ng-container *ngIf="!adapter">
               <label class="zf-check"><input type="checkbox" [checked]="edit.show_in_list !== false" (change)="edit.show_in_list = $any($event.target).checked"><span>Show as a list column</span></label>
               <label class="zf-check"><input type="checkbox" [checked]="edit.active !== false" (change)="edit.active = $any($event.target).checked"><span>Active</span></label>
+              </ng-container>
+              <ng-container *ngIf="adapter?.flags">
+              <label class="zf-check" title="Not shown on the forms – the values are kept"><input type="checkbox" data-zd-hidden [checked]="edit.active === false" (change)="edit.active = !$any($event.target).checked"><span>Hidden</span></label>
+              <label class="zf-check" title="Shown but only its default value or an administrator fills it"><input type="checkbox" data-zd-readonly [checked]="!!edit.read_only" (change)="edit.read_only = $any($event.target).checked"><span>Read-only</span></label>
               </ng-container>
             </div>
           </div>
@@ -143,6 +148,8 @@ export class ZFieldDesignerComponent implements OnInit, OnDestroy {
   @Input() screenName = '';
   /** Employee custom fields (or any other store); default: the screen's extra fields. */
   @Input() adapter?: DesignerAdapter;
+  /** v1.70.7: open with a new field ready (the "Add field" buttons) */
+  @Input() newField = false;
   @Output() closed = new EventEmitter<boolean>();
   fields: any[] = [];
   edit: any = null;
@@ -160,10 +167,10 @@ export class ZFieldDesignerComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // employee custom fields keep their value as text: no file / employee picker there (v1.12.0)
-    if (this.adapter) { this.types = FIELD_TYPES.filter(t => t.value !== 'file' && t.value !== 'employee'); }
+    if (this.adapter && !this.adapter.allTypes) { this.types = FIELD_TYPES.filter(t => t.value !== 'file' && t.value !== 'employee'); }
     // the dialog sits on the page body, so no parent layout can clip or shift it
     document.body.appendChild(this.el.nativeElement);
-    this.load();
+    this.load().then(() => { if (this.newField) { this.startNew(); this.cd.detectChanges(); } });
   }
 
   ngOnDestroy(): void { this.el.nativeElement.remove(); }
@@ -270,6 +277,10 @@ export class ZFieldDesignerComponent implements OnInit, OnDestroy {
     } catch { this.error = 'The order was not saved.'; }
     this.cd.detectChanges();
   }
+
+  /** v1.70.7: a click on the dark backdrop closes; returns nothing – the old `target === currentTarget && close()` gave false
+   *  for every click inside, and Angular then cancelled it (no checkbox in the designer could be ticked). */
+  backdrop(ev: MouseEvent): void { if (ev.target === ev.currentTarget) { this.close(); } }
 
   close(): void { this.closed.emit(this.changed); }
 }

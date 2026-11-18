@@ -1,4 +1,5 @@
 // v1.62.11 (item 227, follow-up 03/11/2026): new screen – Payroll › File layouts (designable payment file templates)
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -28,7 +29,7 @@ const schema = () => localStorage.getItem('selectedSchema') || '';
 @Component({
   selector: 'app-payment-layouts',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [BF_CSS + `
 .pl-gen{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));margin:8px 0 12px}

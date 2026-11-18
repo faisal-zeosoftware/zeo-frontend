@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
 import { inject, Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -11,7 +13,7 @@ import { HSE_BASE, HseApiService, csv, day, localDT, stClass, when } from './hse
 @Component({
   selector: 'hse-permit-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -104,7 +106,7 @@ export class HsePermitFormComponent implements OnInit {
 @Component({
   selector: 'app-hse-permits',
   standalone: true,
-  imports: [CommonModule, FormsModule, HsePermitFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HsePermitFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -329,9 +331,9 @@ export class HsePermitsComponent implements OnInit, OnDestroy {
     try { this.set(await fn()); this.ok = done; } catch (e) { this.msg = HseApiService.error(e); }
   }
 
-  act(a: string, field = '', ask = ''): Promise<void> {
+  async act(a: string, field = '', ask = ''): Promise<void> {
     const body: any = {};
-    if (field) { const v = prompt(ask) || ''; if (!v.trim()) return Promise.resolve(); body[field] = v; }
+    if (field) { const v = (await zAsk(ask)) || ''; if (!v.trim()) return Promise.resolve(); body[field] = v; }
     return this.call(() => this.api.post(`permits/${this.id}/${a}/`, body), 'Done.');
   }
 

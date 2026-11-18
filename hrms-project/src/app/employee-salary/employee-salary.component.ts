@@ -454,6 +454,9 @@ closeUploadForm(): void {
 
 
       openPopus():void{
+        // v1.73.2 (test run): the form kept the last employee, component and amount, so the next line could be saved for the
+        // previous employee. Each "+ New salary assignment" starts empty.
+        this.employee = ''; this.component = ''; this.amount = ''; this.is_active = false; this.showAmountField = false;
         this.iscreateovertimepolicy = true;
 
       }
@@ -974,6 +977,26 @@ const match = employee.rawAssignments.find((item: any) =>
   /**
    * Triggers when user edits a value directly inside a cell input box
    */
+  /** v1.73.7: the monthly gross – every addition item of the employee (with the amounts being edited), fixed items only */
+  grossOf(employee: any): number {
+    const adds = new Set((this.allComponentsList || []).filter((c: any) => (c.component_type || 'addition') === 'addition').map((c: any) => String(c.name || '').toLowerCase()));
+    let total = 0;
+    const seen = new Set<string>();
+    for (const item of employee.rawAssignments || []) {
+      const n = String(item.component || '').trim();
+      if (!n || seen.has(n.toLowerCase()) || !adds.has(n.toLowerCase())) { continue; }
+      seen.add(n.toLowerCase());
+      const v = Number(this.getCellValue(employee, n));
+      if (!isNaN(v)) { total += v; }
+    }
+    for (const n of this.selectedPayrollCategories || []) {   // a column typed in for an item the employee does not have yet
+      if (seen.has(n.toLowerCase()) || !adds.has(n.toLowerCase())) { continue; }
+      const v = Number(this.getCellValue(employee, n));
+      if (!isNaN(v)) { total += v; }
+    }
+    return Math.round(total * 100) / 100;
+  }
+
   onCellValueChange(employee: any, category: string, newValue: any): void {
     const cellKey = this.getCellKey(employee.employee_code, category);
     this.editedCells[cellKey] = newValue;

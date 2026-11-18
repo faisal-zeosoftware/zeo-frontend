@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { LOOKUPS } from '../hr-modules/module-api.service';
 import { PageConfig } from '../hr-modules/page-config';
 import { AP_API } from './ap-api';
@@ -176,7 +177,7 @@ export const PUNCH_PAGE: PageConfig = {
   title: 'Punches', itemName: 'Punch', endpoint: AP_API + 'punches/', model: 'attendance',
   intro: 'Every clock-in, clock-out, break and lunch punch with its method (web, mobile, kiosk, QR, device, import, correction), device and address. '
     + 'HR can add a missed punch for an employee or remove a wrong one; the day is recalculated at once.',
-  defaultParams: { from: new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10) },
+  defaultParams: { from: zLocalIso(new Date(Date.now() - 6 * 864e5)) },
   columns: [
     { key: 'employee_display', label: 'Employee' }, { key: 'work_date', label: 'Work day', type: 'date' }, { key: 'local_time', label: 'Time', value: (r: any) => { const m = /^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d)/.exec(r.local_time || ''); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}` : (r.local_time || '–'); } },   // v1.62.0 people dd/mm/yyyy
     { key: 'kind_label', label: 'Punch' }, { key: 'source_label', label: 'Method', type: 'tag', colorKey: 'source', tagColors: { web: 'blue', mobile: 'cyan', kiosk: 'green', device: 'grey', qr: 'green', import: 'orange', correction: 'orange', manual: 'orange', biometric: 'cyan' } },
@@ -208,7 +209,7 @@ export const DAY_PAGE: PageConfig = {
   title: 'Daily attendance', itemName: 'Day', endpoint: AP_API + 'days/', model: 'attendance',
   intro: 'The daily result of every employee: status from the shift and the attendance rules, in / out, worked hours after breaks, late, early and overtime. '
     + 'It is recalculated on every punch and correction, and every night for the day before.',
-  defaultParams: { from: new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10) },
+  defaultParams: { from: zLocalIso(new Date(Date.now() - 6 * 864e5)) },
   columns: dayColumns,
   filters: [
     { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees },   // v1.67.18 (checklist 33.6): branches from the top bar

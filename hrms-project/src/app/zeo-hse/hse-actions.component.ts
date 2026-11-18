@@ -1,3 +1,7 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.73.0
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +13,7 @@ import { HSE_BASE, HseApiService, csv, day, stClass, today, when } from './hse-a
 @Component({
   selector: 'hse-new-action',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -51,7 +55,7 @@ export class HseNewActionComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.f.title = this.title;
-    const d = new Date(); d.setDate(d.getDate() + 14); this.f.due_date = d.toISOString().slice(0, 10);
+    const d = new Date(); d.setDate(d.getDate() + 14); this.f.due_date = zLocalIso(d);
     try { this.lk = await this.api.lookups(); } catch (e) { this.err = HseApiService.error(e); }
   }
 
@@ -70,7 +74,7 @@ export class HseNewActionComponent implements OnInit {
 @Component({
   selector: 'hse-action-view',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -181,7 +185,7 @@ export class HseActionViewComponent implements OnInit {
 @Component({
   selector: 'app-hse-actions',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseNewActionComponent, HseActionViewComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseNewActionComponent, HseActionViewComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -203,13 +207,16 @@ export class HseActionViewComponent implements OnInit {
     <div class="com_list mt-4">
       <p class="hs-note err" *ngIf="msg">{{ msg }}</p>
       <div class="hs-scroll"><table class="hs-table zl-hse">
-        <tr><th>Action</th><th>Branch</th><th>From</th><th>Owner</th><th>Priority</th><th>Due</th><th>Status</th></tr>
+        <tr><th>Action</th><th>Branch</th><th>From</th><th>Owner</th><th>Priority</th><th>Due</th><th>Status</th><th></th></tr>
         <tr class="click" *ngFor="let a of rows" (click)="openId = a.id">
-          <td><span class="hs-code">{{ a.number }}</span><div style="font-weight:600;color:#1b1640">{{ a.title }}</div><div class="hs-muted">{{ a.site_name }}</div></td><td>{{ a.branch_name }}</td>
+          <td style="min-width:240px"><span class="hs-code">{{ a.number }}</span><div style="font-weight:600;color:#1b1640">{{ a.title }}</div><div class="hs-muted">{{ a.site_name }}</div></td><td>{{ a.branch_name }}</td>
           <td>{{ a.source_label }}<div class="hs-muted">{{ a.source_ref }}</div></td>
           <td>{{ a.owner?.name }}</td><td><span class="hs-b" [ngClass]="'pr-' + a.priority">{{ a.priority_label }}</span></td>
           <td [style.color]="a.overdue ? '#b42318' : null">{{ d(a.due_date) }}<div class="hs-muted" *ngIf="a.overdue">{{ a.days_late }} d late</div></td>
           <td><span class="hs-b" [ngClass]="cls(a.status)">{{ a.status_label }}</span></td>
+          <td><div class="hs-acts" style="flex-wrap:nowrap">   <!-- v1.73.0 (same screen rules): Edit opens the action; Delete only an open action nobody worked on -->
+            <button type="button" class="ex-btn sm" (click)="$event.stopPropagation(); openId = a.id" data-hs-row-edit>Edit</button>
+            <button type="button" class="ex-btn sm danger" *ngIf="lk.rights?.staff" (click)="remove(a, $event)" data-z-row-delete>Delete</button></div></td>
         </tr></table></div>
       <p class="hs-empty" *ngIf="!rows.length">No actions.</p>
     </div>
@@ -244,6 +251,11 @@ export class HseActionsComponent implements OnInit {
     await this.load();
   }
 
+  async remove(a: any, ev: Event): Promise<void> {   // v1.73.0 (same screen rules)
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the action {0}?', [a.number])))) { return; }
+    try { await this.api.delete(`actions/${a.id}/`); this.msg = ''; await this.load(); } catch (e) { this.msg = HseApiService.error(e); }
+  }
   async load(): Promise<void> {
     try {
       const r = await this.api.get('actions/', { view: this.view, limit: 1000 });

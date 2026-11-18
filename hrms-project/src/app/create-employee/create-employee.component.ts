@@ -1,3 +1,5 @@
+import { ZEmpSalaryFieldsComponent } from '../org-structure/z-emp-salary-fields.component';
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, OnInit, ViewChild, inject } from '@angular/core';
 import { ZEmpOrgFieldsComponent } from '../org-structure/z-emp-org-fields.component';   // v1.12.0
 import { ZEmpProfileFieldsComponent } from '../employee-profile/z-emp-profile-fields.component';   // v1.13.0
@@ -34,6 +36,8 @@ import { cpText } from '../shared-ui/country-pack.service';   // v1.14.0
 export class CreateEmployeeComponent implements OnInit {
   // v1.12.0: location / division / section / cost centre / grade / position / employment type (when switched on)
   @ViewChild('orgFields') orgFields?: ZEmpOrgFieldsComponent;
+  @ViewChild('salaryFields') salaryFields?: ZEmpSalaryFieldsComponent;   // v1.73.8
+  editingId(): string | null { return this.route?.snapshot?.paramMap?.get('id') || null; }
   @ViewChild('profileFields') profileFields?: ZEmpProfileFieldsComponent;   // v1.13.0 title / name in Arabic / preferred name
   private profileSvc = inject(EmployeeProfileService);
   emp_middle_name = '';      // v1.13.0
@@ -1012,7 +1016,7 @@ export class CreateEmployeeComponent implements OnInit {
     if (this.emp_date_of_confirmation && this.emp_date_of_confirmation !== '') {
       const selectedDate = new Date(this.emp_date_of_confirmation);
       if (!isNaN(selectedDate.getTime())) {
-        formattedDate = selectedDate.toISOString().split('T')[0];
+        formattedDate = zLocalIso(selectedDate);
       }
     }
 
@@ -1020,7 +1024,7 @@ export class CreateEmployeeComponent implements OnInit {
     if (this.emp_joined_date && this.emp_joined_date !== '') {
       const joinedDate = new Date(this.emp_joined_date);
       if (!isNaN(joinedDate.getTime())) {
-        formattedJoinedDate = joinedDate.toISOString().split('T')[0];
+        formattedJoinedDate = zLocalIso(joinedDate);
       }
     }
 
@@ -1199,6 +1203,10 @@ formData.append(
           const prof = this.profileFields?.save(createdEmployeeId).then(problem => {
             if (problem) { zToast('The employee was saved, but not the name in Arabic / title: ' + problem + cpText(' Correct it on the UAE documents section.'), 'err'); }
           });
+          const sal = this.salaryFields?.save(createdEmployeeId).then(problem => {   // v1.73.8
+            if (problem) { zToast('The employee was saved, but not the salary: ' + problem + ' Enter it on Employee salary.', 'err'); }
+          });
+          if (sal) { pending.push(sal); }
           if (org) { pending.push(org); }
           if (prof) { pending.push(prof); }
           if (response?.emp_code && !this.emp_code) { this.emp_code = response.emp_code; }

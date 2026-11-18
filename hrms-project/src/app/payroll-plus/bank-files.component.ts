@@ -1,4 +1,5 @@
 // v1.62.11 (item 227): new screen – Payroll › Bank file layouts
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +57,7 @@ export const BF_CSS = `
 @Component({
   selector: 'app-bank-files',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [BF_CSS],
   template: `

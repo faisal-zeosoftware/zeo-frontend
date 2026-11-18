@@ -1,3 +1,5 @@
+import { ZEmpSalaryFieldsComponent } from './org-structure/z-emp-salary-fields.component';
+import { ZOrgFiltersComponent } from './shared-ui/z-org-filters.component';
 import { ZImpBannerComponent } from './shared-ui/z-admin-pages.component';   // v1.52.0 viewing as another user
 import { ZCloudBannerComponent } from './zeo-cloud/z-cloud-banner.component';
 import { NO_ERRORS_SCHEMA, NgModule  } from '@angular/core';
@@ -129,6 +131,8 @@ import { ZEmpPickComponent } from './shared-ui/z-emp-pick.component';   // v1.40
 import { COUNTRY_PACK_UI } from './shared-ui/country-pack.service';   // v1.14.0 country packs
 import { ZJobProgressComponent } from './shared-ui/z-job-progress.component';   // v1.62.1
 import { I18N_UI, I18nInterceptor, I18nService, startI18n } from './shared-ui/i18n.service';   // v1.15.0 language packs
+import { ZQuickSourceInterceptor, zqcHookFetch } from './shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+zqcHookFetch();
 import { ZTranslateComponent } from './shared-ui/z-translate.component';   // v1.15.0 translated master data (Translate button)
 import { ZEmpOrgFieldsComponent } from './org-structure/z-emp-org-fields.component';   // v1.12.0 organisation fields
 import { ZIfOrgDirective } from './org-structure/z-if-org.directive';                     // v1.12.0
@@ -534,6 +538,8 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
 
   ],
   imports: [
+    ZOrgFiltersComponent,   // v1.73.7
+    ZEmpSalaryFieldsComponent,   // v1.73.8 salary in New employee the shared Branch / Category / Department / Location / Employee filters
     ZImpBannerComponent,   // v1.52.0
     ZJobProgressComponent,   // v1.62.1 company job progress
     EssDashboardComponent,
@@ -608,6 +614,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
       multi: true,
     },
     { provide: HTTP_INTERCEPTORS, useClass: ZListRecorderInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: ZQuickSourceInterceptor, multi: true },   // v1.73.5: which API each drop-down list came from
     { provide: HTTP_INTERCEPTORS, useClass: I18nInterceptor, multi: true },   // v1.15.0: X-Language on every API call
     { provide: HTTP_INTERCEPTORS, useClass: ZBusyInterceptor, multi: true },   // v1.28.1: loading bar for every save / delete
     { provide: HTTP_INTERCEPTORS, useClass: ZHttpErrorInterceptor, multi: true },   // v1.28.1: server reason added to generic failure messages

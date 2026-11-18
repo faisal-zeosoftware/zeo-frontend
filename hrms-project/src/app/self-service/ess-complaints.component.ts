@@ -1,5 +1,6 @@
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -19,7 +20,7 @@ const NEXT_LABEL: Record<string, string> = {
 @Component({
   selector: 'app-ess-complaints',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./ess.css'],
   template: `
 <div class="container">

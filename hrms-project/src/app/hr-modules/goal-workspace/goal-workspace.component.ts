@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk } from '../../shared-ui/z-confirm';   // v1.67.24
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +29,7 @@ import { ZImportButtonComponent } from '../../shared-ui/z-import-button.componen
 @Component({
   selector: 'app-hr-goal-workspace',
   standalone: true,
-  imports: [ZImportButtonComponent, CommonModule, FormsModule, MatIconModule],
+  imports: [ZQuickCreateDirective, ZImportButtonComponent, CommonModule, FormsModule, MatIconModule],
   templateUrl: './goal-workspace.component.html',
   styleUrls: ['../hr-shared.css', './goal-workspace.component.css'],
 })
@@ -195,8 +198,8 @@ export class GoalWorkspaceComponent implements OnInit {
     });
   }
 
-  sendBack(): void {
-    const reason = prompt('Reason for sending back:');
+  async sendBack(): Promise<void> {
+    const reason = (await zAsk('Reason for sending back:'));
     if (reason) this.act('return_form', { reason });
   }
 
@@ -211,15 +214,15 @@ export class GoalWorkspaceComponent implements OnInit {
     this.act('submit_review', this.reviewForm, 'Submit the manager review?');
   }
 
-  acknowledge(disagree: boolean): void {
-    const note = disagree ? prompt('Tell HR what you disagree with:') : '';
+  async acknowledge(disagree: boolean): Promise<void> {
+    const note = disagree ? (await zAsk('Tell HR what you disagree with:')) : '';
     if (disagree && !note) return;
     this.act('acknowledge', { disagree, note });
   }
 
   // ----- check-ins -----
   newCheckin(): void {
-    this.checkinForm = { checkin_date: new Date().toISOString().slice(0, 10), manager_comments: '', employee_comments: '', goal_changes: '' };
+    this.checkinForm = { checkin_date: zLocalIso(), manager_comments: '', employee_comments: '', goal_changes: '' };
   }
 
   saveCheckin(): void {

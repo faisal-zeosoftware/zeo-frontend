@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { presentText } from './z-present';   // v1.62.1 ui
 @Component({
   selector: 'z-audit',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule],
   encapsulation: ViewEncapsulation.None,
   template: `
   <div class="zt za-audit">

@@ -4,6 +4,7 @@
  * ('shift-roster', 'shift-requests').
  * API: reports/roster/?from&to&branch&department&status[&export=csv], reports/requests/?from&to&status[&export=csv]
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -15,7 +16,7 @@ import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.16.0 lis
 @Component({
   selector: 'app-sp-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">
@@ -30,7 +31,7 @@ import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.16.0 lis
       <div class="lp-msg err" *ngIf="msg" role="status">{{ msg }}</div>
       <div class="sp-bar">
         <label>From <z-date-field [(value)]="from"></z-date-field></label><label>To <z-date-field [(value)]="to"></z-date-field></label>
-        <select *ngIf="kind === 'roster'" [(ngModel)]="branch" aria-label="Branch"><option [ngValue]="null">All my branches</option><option *ngFor="let b of meta?.branches" [ngValue]="b.id">{{ b.branch_name }}</option></select>
+        <!-- v1.73.2 (one branch filter): the report follows the branches ticked in the top bar -->
         <select *ngIf="kind === 'roster'" [(ngModel)]="status" aria-label="Roster status"><option value="published">Published rosters</option><option value="">All rosters (drafts too)</option></select>
         <button type="button" class="lp-btn primary" (click)="load()">Show</button>
         <button type="button" class="lp-btn" (click)="csv()">Download CSV</button>

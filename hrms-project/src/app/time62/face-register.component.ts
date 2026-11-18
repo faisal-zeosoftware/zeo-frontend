@@ -7,6 +7,7 @@
  * v1.67.16: the face is saved where self service keeps it (/attendance-plus/api/ess-punch/face/ – three descriptors, consent);
  * the badge by /calendars/api/attendance/register_barcode/. List: /calendars/api/face-register/.
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectionStrategy, Component, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ZPortalDirective } from '../shared-ui/z-portal.directive';   // v1.67.8 (fixes) item 13
@@ -25,7 +26,7 @@ import { zConfirm } from '../shared-ui/z-confirm';
   selector: 'app-t62-face-register',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, ZPortalDirective, FormsModule, MatIconModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, MatIconModule, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   template: `
 <div class="container hr-page" data-t62="face">

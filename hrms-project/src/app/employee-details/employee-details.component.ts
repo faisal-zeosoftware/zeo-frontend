@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component,OnInit, ElementRef, Renderer2, ViewChild,  EventEmitter, Output, Input  } from '@angular/core';
 import { ZEmpOrgFieldsComponent } from '../org-structure/z-emp-org-fields.component';   // v1.12.0
 import { ZEmpFieldsComponent } from '../shared-ui/z-emp-fields.component';  // v1.12.0
@@ -1351,7 +1352,7 @@ const getPkValue = (val: any, list: any[] = []): string => {
   const formatDate = (date: any): string => {
     if (!date) return '';
     const d = new Date(date);
-    return isNaN(d.getTime()) ? '' : d.toISOString().split('T')[0];
+    return isNaN(d.getTime()) ? '' : zLocalIso(d);
   };
 
   // --- Profile Picture ---

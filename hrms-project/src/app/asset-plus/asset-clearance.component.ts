@@ -1,3 +1,4 @@
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -81,7 +82,7 @@ export class AssetClearanceComponent implements OnInit {
   async act(action: string): Promise<void> {
     const body: any = { action };
     if (action === 'waive') {
-      const reason = prompt('Why can the final settlement go ahead with these items open?');
+      const reason = (await zAsk('Why can the final settlement go ahead with these items open?'));
       if (!reason) return;
       body.reason = reason;
     } else if (action === 'settle' && !(await zConfirm(`Move ${this.m(this.sel.recovery_due)} of open asset deductions to the final settlement?`))) {

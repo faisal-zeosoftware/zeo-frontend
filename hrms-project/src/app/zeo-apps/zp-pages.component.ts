@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +19,7 @@ const APP = 'zeo-people';
 @Component({
   selector: 'zp-sign',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -120,7 +122,7 @@ export class ZpSignComponent implements OnInit {
 @Component({
   selector: 'zp-survey',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -134,6 +136,8 @@ export class ZpSignComponent implements OnInit {
     <div class="hs-card" *ngIf="!done && d.can_take" style="max-width:820px">
       <div class="zp-q" *ngFor="let q of d.questions; let i = index">
         <div class="t">{{ i + 1 }}. {{ q.text }} <span class="hs-muted" *ngIf="q.required === false">(optional)</span></div>
+        <div class="zp-rate zp-nps" *ngIf="q.type === 'nps'" data-nps><button type="button" *ngFor="let n of [0,1,2,3,4,5,6,7,8,9,10]" [class.on]="a[i] === n" (click)="a[i] = n" [attr.data-nps-score]="n">{{ n }}</button>
+          <div class="zp-nps-ends"><span>Not at all likely</span><span>Extremely likely</span></div></div>
         <div class="zp-rate" *ngIf="q.type === 'rating'"><button type="button" *ngFor="let n of [1,2,3,4,5]" [class.on]="a[i] === n" (click)="a[i] = n">{{ n }}</button>
           <span class="hs-muted">1 = strongly disagree · 5 = strongly agree</span></div>
         <div class="hs-seg" *ngIf="q.type === 'yesno'"><button type="button" class="y" [class.on]="a[i] === 'yes'" (click)="a[i] = 'yes'">Yes</button><button type="button" class="n" [class.on]="a[i] === 'no'" (click)="a[i] = 'no'">No</button></div>
@@ -146,7 +150,8 @@ export class ZpSignComponent implements OnInit {
 </div></div>`,
   styles: [`.zp-q { padding: 12px 0; border-bottom: 1px solid #eceef5; } .zp-q .t { font-weight: 600; margin-bottom: 8px; } .zp-q select, .zp-q textarea { width: 100%; max-width: 520px; border: 1px solid #dcdfea; border-radius: 8px; padding: 8px; font: inherit; }
     .zp-rate { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .zp-rate button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #dcdfea; background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-    .zp-rate button.on { background: #5b4fe0; color: #fff; border-color: #5b4fe0; }`],
+    .zp-rate button.on { background: #5b4fe0; color: #fff; border-color: #5b4fe0; }
+    .zp-nps button { width: 36px; height: 36px; } .zp-nps-ends { flex-basis: 100%; display: flex; justify-content: space-between; font-size: 12px; color: #6b7185; max-width: 460px; }`],
 })
 export class ZpSurveyComponent implements OnInit {
   api!: ZaClient; d: any = null; a: any[] = []; err = ''; done = ''; busy = false; id = 0;
@@ -168,7 +173,7 @@ export class ZpSurveyComponent implements OnInit {
 @Component({
   selector: 'zp-survey-results',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -180,10 +185,19 @@ export class ZpSurveyComponent implements OnInit {
     <p class="hs-note err" *ngIf="err">{{ err }}</p>
     <p class="hs-note info" *ngIf="d.hidden">Fewer than {{ d.min_group }} answers – results are hidden to keep them anonymous.</p>
     <ng-container *ngIf="!d.hidden">
+      <div class="hs-kv3" style="margin-bottom:14px" *ngIf="d.enps !== null && d.enps !== undefined" data-enps>
+        <div class="hs-card"><small>eNPS (promoters − detractors)</small><b style="font-size:26px" [style.color]="d.enps >= 10 ? '#1f7a4d' : d.enps < 0 ? '#b42318' : '#b8730f'">{{ d.enps > 0 ? '+' : '' }}{{ d.enps }}</b></div>
+        <div class="hs-card" *ngIf="d.enps_trend?.length > 1"><small>eNPS over time</small>
+          <div class="zp-trend"><span *ngFor="let t of d.enps_trend" [class.cur]="t.current" [title]="t.title">{{ t.enps > 0 ? '+' : '' }}{{ t.enps }}</span></div></div></div>
       <div class="hs-kv3" style="margin-bottom:14px"><div class="hs-card"><small>Favourable (ratings 4–5)</small><b style="font-size:26px">{{ d.engagement ?? '–' }}%</b></div>
         <div class="hs-card"><small>Responses</small><b style="font-size:26px">{{ d.responses }}</b></div><div class="hs-card"><small>Response rate</small><b style="font-size:26px">{{ d.rate }}%</b></div></div>
       <div class="hs-card" *ngFor="let q of d.questions; let i = index">
         <h3>{{ i + 1 }}. {{ q.text }} <span class="hs-muted">· {{ q.answered }} answers</span></h3>
+        <ng-container *ngIf="q.type === 'nps'">
+          <div class="zp-bar-row"><span style="min-width:140px">Promoters (9–10)</span><div class="za-bar" style="flex:1"><span [style.width.%]="q.answered ? 100 * q.promoters / q.answered : 0" style="background:#1f7a4d"></span></div><b>{{ q.promoters }}</b></div>
+          <div class="zp-bar-row"><span style="min-width:140px">Passives (7–8)</span><div class="za-bar" style="flex:1"><span [style.width.%]="q.answered ? 100 * q.passives / q.answered : 0" style="background:#b8730f"></span></div><b>{{ q.passives }}</b></div>
+          <div class="zp-bar-row"><span style="min-width:140px">Detractors (0–6)</span><div class="za-bar" style="flex:1"><span [style.width.%]="q.answered ? 100 * q.detractors / q.answered : 0" style="background:#b42318"></span></div><b>{{ q.detractors }}</b></div>
+          <p class="hs-muted">eNPS {{ q.enps }}</p></ng-container>
         <ng-container *ngIf="q.type === 'rating'">
           <div class="zp-bar-row" *ngFor="let n of [5,4,3,2,1]"><span>{{ n }}</span><div class="za-bar" style="flex:1"><span [style.width.%]="q.answered ? 100 * q.dist[n-1] / q.answered : 0" [style.background]="n >= 4 ? '#1f7a4d' : n === 3 ? '#b8730f' : '#b42318'"></span></div><b>{{ q.dist[n-1] }}</b></div>
           <p class="hs-muted">Average {{ q.avg }} · favourable {{ q.favourable }}%</p></ng-container>
@@ -194,7 +208,8 @@ export class ZpSurveyComponent implements OnInit {
     </ng-container>
   </div>
 </div></div>`,
-  styles: ['.zp-bar-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 13px; } .zp-texts { font-size: 13.5px; padding-left: 18px; } .zp-texts li { margin: 4px 0; }'],
+  styles: ['.zp-bar-row { display: flex; align-items: center; gap: 10px; margin: 4px 0; font-size: 13px; } .zp-texts { font-size: 13.5px; padding-left: 18px; } .zp-texts li { margin: 4px 0; }',
+    '.zp-trend { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .zp-trend span { padding: 3px 8px; border-radius: 8px; background: #f0f1f6; font-weight: 600; font-size: 13px; } .zp-trend span.cur { background: #5b4fe0; color: #fff; }'],
 })
 export class ZpSurveyResultsComponent implements OnInit {
   api!: ZaClient; d: any = null; err = ''; dept = ''; id = 0;
@@ -208,7 +223,7 @@ export class ZpSurveyResultsComponent implements OnInit {
 @Component({
   selector: 'zp-forms',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -274,7 +289,7 @@ export class ZpFormsComponent implements OnInit {
 @Component({
   selector: 'zp-wall',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -313,7 +328,7 @@ export class ZpWallComponent implements OnInit {
 @Component({
   selector: 'zp-chat',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -415,7 +430,7 @@ export class ZpChatComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'zp-review',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -468,7 +483,7 @@ export class ZpReviewComponent implements OnInit {
 @Component({
   selector: 'zp-insurer-file',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section" data-insurer-file>
@@ -523,7 +538,7 @@ export class ZpReviewComponent implements OnInit {
 </div></div>`,
 })
 export class ZpInsurerFileComponent implements OnInit {
-  api!: ZaClient; plans: any[] = []; plan: number | null = null; on = new Date().toISOString().slice(0, 10); since = ''; r: any = null; err = ''; busy = false;
+  api!: ZaClient; plans: any[] = []; plan: number | null = null; on = zLocalIso(); since = ''; r: any = null; err = ''; busy = false;
   cols: any[] = [];
   constructor(private za: ZaApiService) {}
   async ngOnInit(): Promise<void> {

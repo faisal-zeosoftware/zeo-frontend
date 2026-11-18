@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
  * v1.62.0 EOS – one leaver: who, the exit, the final settlement statement (earnings and deductions, each with its basis and calculation),
  * the company assets, HR's other additions / deductions, the steps per role (HR calculates and submits → Finance checks → approval →
@@ -21,7 +23,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-leaver-case',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe],
   styles: [LV_STYLES + `
 .lv .back{display:inline-flex;align-items:center;gap:4px;color:var(--acc);font-weight:600;text-decoration:none;margin-bottom:12px;font-size:13px;cursor:pointer;background:none;border:0;padding:0}
 .lv .back .material-icons{font-size:18px}
@@ -386,7 +388,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 export class LeaverCaseComponent implements OnInit {
   c: any = null; s: any = null; r: any = {}; loading = true; busy = false; mine = false; rtl = false;
   earnings: any[] = []; deductions: any[] = []; infos: any[] = []; blocks: any[] = []; history: any[] = []; stepRows: any[] = [];
-  openAssets = 0; decidedAssets = 0; hasNoticeShort = false; msg = ''; msgErr = false; reason = ''; payRef = ''; paidOn = new Date().toISOString().slice(0, 10);
+  openAssets = 0; decidedAssets = 0; hasNoticeShort = false; msg = ''; msgErr = false; reason = ''; payRef = ''; paidOn = zLocalIso();
   nl: any = { kind: 'deduction', label: '', amount: null, note: '', account: '' }; af: any = null; id = 0;
   // v1.62.11 (EOS settings)
   en: any = {}; comp: any = {}; rules: any = {}; wfReason = ''; accDate = '';

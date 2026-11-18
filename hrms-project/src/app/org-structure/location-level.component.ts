@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -59,7 +60,7 @@ function err(e: any): string {
 @Component({
   selector: 'app-location-control',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: ['./org-structure.css'],
   styles: [CSS],
   template: `
@@ -155,7 +156,7 @@ export class LocationControlComponent implements OnInit {
 @Component({
   selector: 'app-location-access',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="ll-wrap">
@@ -227,7 +228,7 @@ export class LocationAccessComponent implements OnInit {
 @Component({
   selector: 'app-location-numbering',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="ll-wrap">

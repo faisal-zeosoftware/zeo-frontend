@@ -1,16 +1,17 @@
 // v1.62.0 ui: dates dd/MM/yyyy
 /** v1.29.0 – Workflow automation pages: dashboard, rules, execution log, scheduled actions, templates, audit. */
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { FLOW_CSS, FlowMeta, FlowService } from './flow.service';
 import { zToast } from '../shared-ui/z-toast';
-import { TPipe } from '../shared-ui/i18n.service';
+import { TPipe, i18nT } from '../shared-ui/i18n.service';
 import { ZListDirective } from '../shared-ui/z-list.directive';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 
-const IMPORTS = [CommonModule, FormsModule, RouterModule, TPipe, ZListDirective];   // v1.38.0: the HRMS list bar (search, views, columns, export) on the lists
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5
+const IMPORTS = [CommonModule, FormsModule, RouterModule, TPipe, ZListDirective, ZQuickCreateDirective];   // v1.38.0: the HRMS list bar (search, views, columns, export) on the lists
 
 @Component({
   selector: 'z-flow-dashboard', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
@@ -53,14 +54,16 @@ export class FlowDashboardComponent implements OnInit {
 @Component({
   selector: 'z-flow-rules', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
   template: `
-<div class="fw">
-  <div class="fw-head"><div><h1>{{ 'Workflow rules' | t }}</h1><p>{{ 'Create, test, activate, duplicate or archive rules. An inactive rule keeps its history.' | t }}</p></div>
+<div class="fw" [class.fw-embedded]="embedded">
+  <div class="fw-head" *ngIf="!embedded"><div><h1>{{ 'Workflow rules' | t }}</h1><p>{{ 'Create, test, activate, duplicate or archive rules. An inactive rule keeps its history.' | t }}</p></div>
     <span class="sp"></span><ng-container *ngIf="meta?.can_configure"><button class="fw-btn" (click)="samples()">{{ 'Load sample rules' | t }}</button><a class="fw-btn primary" routerLink="/main-sidebar/automation/rules/new">+ {{ 'New rule' | t }}</a></ng-container></div>
+  <!-- v1.67.21 (item 1.62.8): inside an app's Notifications page – the rules of that app that notify -->
+  <div class="fw-filters" *ngIf="embedded && meta?.can_configure"><span class="sp"></span><a class="fw-btn primary" routerLink="/main-sidebar/automation/rules/new" [queryParams]="app ? { module: app } : {}">+ {{ 'New rule' | t }}</a></div>
   <p class="fw-msg err" *ngIf="msg">{{ msg }}</p>
   <div class="fw-filters">
     <!-- v1.67.14 (fixes): the page's own search box removed – the shared list below has the search -->
     <select [(ngModel)]="state" (ngModelChange)="load()"><option value="draft,active,inactive">{{ 'All but archived' | t }}</option><option value="active">{{ 'Active' | t }}</option><option value="draft">{{ 'Draft' | t }}</option><option value="inactive">{{ 'Inactive' | t }}</option><option value="archived">{{ 'Archived' | t }}</option></select>
-    <select [(ngModel)]="module" (ngModelChange)="load()"><option value="">{{ 'All modules' | t }}</option><option *ngFor="let m of meta?.modules" [value]="m.key">{{ m.label }}</option></select>
+    <select *ngIf="!app" [(ngModel)]="module" (ngModelChange)="load()"><option value="">{{ 'All modules' | t }}</option><option *ngFor="let m of meta?.modules" [value]="m.key">{{ m.label }}</option></select>
   </div>
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Rule' | t }}</th><th>{{ 'Module · record' | t }}</th><th>{{ 'Trigger' | t }}</th><th>{{ 'Actions' | t }}</th><th>{{ 'State' | t }}</th><th>{{ 'Runs' | t }}</th><th></th></tr></thead>
@@ -80,7 +83,7 @@ export class FlowDashboardComponent implements OnInit {
             <button class="fw-btn sm" *ngIf="w.state !== 'archived'" (click)="act(w, 'archive')">{{ 'Archive' | t }}</button>
             <button class="fw-btn sm danger" *ngIf="w.state === 'archived' || w.state === 'draft'" (click)="del(w)">{{ 'Delete' | t }}</button>
           </td></tr>
-        <tr *ngIf="!rows.length && loaded"><td colspan="7" class="fw-empty">{{ 'No rule yet.' | t }} <a routerLink="/main-sidebar/automation/rules/new">{{ 'Create the first one' | t }}</a></td></tr>
+        <tr *ngIf="!rows.length && loaded"><td colspan="7" class="fw-empty">{{ (notifyOnly ? 'No rule sends notifications yet.' : 'No rule yet.') | t }} <a routerLink="/main-sidebar/automation/rules/new" [queryParams]="app ? { module: app } : {}">{{ 'Create the first one' | t }}</a></td></tr>
       </tbody></table>
   </div>
   <div class="fw-back" *ngIf="runOn" (click)="runOn = null"></div>
@@ -93,12 +96,15 @@ export class FlowDashboardComponent implements OnInit {
     <footer><button class="fw-btn" (click)="runOn = null">{{ 'Close' | t }}</button><button class="fw-btn primary" (click)="runNow()" [disabled]="!runId || busy">{{ 'Run now' | t }}</button></footer></div>
 </div>`,
 })
-export class FlowRulesComponent implements OnInit {
+export class FlowRulesComponent implements OnInit, OnChanges {
+  /** v1.67.21 (item 1.62.8): the rules of one app; notifyOnly = only those sending e-mails / notifications; embedded = no page title */
+  @Input() app = ''; @Input() notifyOnly = false; @Input() embedded = false;
   rows: any[] = []; meta: FlowMeta | null = null; msg = ''; q = ''; state = 'draft,active,inactive'; module = ''; loaded = false; busy = false;
   runOn: any = null; runId: any = ''; runIgnore = false; runRes: any = null;
   constructor(private api: FlowService, private cd: ChangeDetectorRef) {}
   async ngOnInit() { this.meta = await this.api.meta(); await this.load(); }
-  async load() { try { this.rows = await this.api.get('workflows/', { q: this.q, state: this.state, module: this.module }); } catch (e) { this.msg = this.api.err(e, 'The rules could not be loaded.'); } this.loaded = true; this.cd.markForCheck(); }
+  ngOnChanges() { if (this.meta) { this.load(); } }
+  async load() { try { this.rows = await this.api.get('workflows/', { q: this.q, state: this.state, module: this.app ? '' : this.module, app: this.app, notify: this.notifyOnly ? 1 : '' }); } catch (e) { this.msg = this.api.err(e, 'The rules could not be loaded.'); } this.loaded = true; this.cd.markForCheck(); }
   async act(w: any, a: string) {
     try { const r = await this.api.post(`workflows/${w.id}/${a}/`); zToast(a === 'duplicate' ? `Copy "${r.name}" created as a draft.` : `"${w.name}" ${a === 'activate' ? 'is active' : a + 'd'}.`, 'ok'); await this.load(); }
     catch (e) { zToast(this.api.err(e), 'err'); }
@@ -189,8 +195,9 @@ export class FlowScheduledComponent implements OnInit {
 @Component({
   selector: 'z-flow-templates', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
   template: `
-<div class="fw">
-  <div class="fw-head"><div><h1>{{ 'Notification templates' | t }}</h1><p>{{ 'E-mail and in-app texts used by the rules. Variables:' | t }} <code *ngFor="let v of meta?.variables" style="margin-right:4px">{{ v }}</code></p></div>
+<div class="fw" [class.fw-embedded]="embedded">
+  <div class="fw-filters" *ngIf="embedded && meta?.can_configure"><span class="sp"></span><button class="fw-btn primary" (click)="edit({ name: '', kind: 'email', model: '', subject: '', body: '', active: true })">+ {{ 'New template' | t }}</button></div>
+  <div class="fw-head" *ngIf="!embedded"><div><h1>{{ 'Notification templates' | t }}</h1><p>{{ 'E-mail and in-app texts used by the rules. Variables:' | t }} <code *ngFor="let v of meta?.variables" style="margin-right:4px">{{ v }}</code></p></div>
     <span class="sp"></span><button class="fw-btn primary" *ngIf="meta?.can_configure" (click)="edit({ name: '', kind: 'email', model: '', subject: '', body: '', active: true })">+ {{ 'New template' | t }}</button></div>
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Kind' | t }}</th><th>{{ 'Record type' | t }}</th><th>{{ 'Subject' | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr></thead>
@@ -202,7 +209,7 @@ export class FlowScheduledComponent implements OnInit {
     <div class="body"><div class="fw-form">
       <div class="fw-f"><label>{{ 'Name' | t }} *</label><input [(ngModel)]="cur.name"></div>
       <div class="fw-f"><label>{{ 'Kind' | t }}</label><select [(ngModel)]="cur.kind"><option value="email">E-mail</option><option value="inapp">In-app notification</option><option value="both">Both</option></select></div>
-      <div class="fw-f"><label>{{ 'Record type (for the variables)' | t }}</label><select [(ngModel)]="cur.model"><option value="">–</option><optgroup *ngFor="let m of meta?.modules" [label]="m.label"><option *ngFor="let mm of modelsOf(m.key)" [value]="mm.key">{{ mm.label }}</option></optgroup></select></div>
+      <div class="fw-f"><label>{{ 'Record type (for the variables)' | t }}</label><select [(ngModel)]="cur.model"><option value="">–</option><optgroup *ngFor="let m of appModules" [label]="m.label"><option *ngFor="let mm of modelsOf(m.key)" [value]="mm.key">{{ mm.label }}</option></optgroup></select></div>
       <div class="fw-f"><label>&nbsp;</label><label class="fw-check"><input type="checkbox" [(ngModel)]="cur.active"> {{ 'Active' | t }}</label></div>
       <div class="fw-f full"><label>{{ 'Subject / title' | t }}</label><input [(ngModel)]="cur.subject"></div>
       <div class="fw-f full"><label>{{ 'Body' | t }}</label><textarea [(ngModel)]="cur.body" rows="8"></textarea><div class="fw-vars"><code *ngFor="let v of meta?.variables">{{ v }}</code></div></div>
@@ -212,13 +219,17 @@ export class FlowScheduledComponent implements OnInit {
     <footer><button class="fw-btn" (click)="cur = null">{{ 'Cancel' | t }}</button><button class="fw-btn primary" (click)="save()" [disabled]="!cur.name">{{ 'Save' | t }}</button></footer></div>
 </div>`,
 })
-export class FlowTemplatesComponent implements OnInit {
+export class FlowTemplatesComponent implements OnInit, OnChanges {
+  /** v1.67.21 (item 1.62.8): the templates of one app (and those for every app); embedded = no page title */
+  @Input() app = ''; @Input() embedded = false;
   rows: any[] = []; meta: FlowMeta | null = null; cur: any = null; loaded = false; pid: any = ''; pv: any = null;
   constructor(private api: FlowService, private cd: ChangeDetectorRef) {}
   async ngOnInit() { this.meta = await this.api.meta(); await this.load(); }
-  async load() { try { this.rows = await this.api.get('templates/'); } catch (e) { zToast(this.api.err(e), 'err'); } this.loaded = true; this.cd.markForCheck(); }
+  ngOnChanges() { if (this.meta) { this.load(); } }
+  async load() { try { this.rows = await this.api.get('templates/', { app: this.app }); } catch (e) { zToast(this.api.err(e), 'err'); } this.loaded = true; this.cd.markForCheck(); }
+  get appModules() { return (this.meta?.modules || []).filter(m => !this.app || m.key === this.app); }
   modelsOf(m: string) { return (this.meta?.models || []).filter(x => x.module === m); }
-  modelLabel(k: string) { return this.meta?.models.find(m => m.key === k)?.label || k || '–'; }
+  modelLabel(k: string) { return this.meta?.models.find(m => m.key === k)?.label || k || (this.app ? i18nT('Every app') : '–'); }
   edit(t: any) { this.cur = { ...t }; this.pv = null; }
   async save() { try { if (this.cur.id) { await this.api.patch(`templates/${this.cur.id}/`, this.cur); } else { await this.api.post('templates/', this.cur); } zToast('Template saved.', 'ok'); this.cur = null; await this.api.meta(true); await this.load(); } catch (e) { zToast(this.api.err(e), 'err'); } }
   async del(t: any) { if (!(await zConfirm(`Delete "${t.name}"?`))) { return; } try { await this.api.delete(`templates/${t.id}/`); await this.api.meta(true); await this.load(); } catch (e) { zToast(this.api.err(e), 'err'); } }

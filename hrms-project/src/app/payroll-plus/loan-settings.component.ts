@@ -5,6 +5,7 @@
  * advance journals. API: payroll-plus/api/lending/settings/ (GET; PUT – company administrator or "change payroll plus settings").
  * Loan type rules (service, probation, × basic, instalment ÷ wage, profit, guarantor) are on each loan type.
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ const ORDER_LABEL: Record<string, string> = { loan: 'Loans', advance: 'Salary ad
 @Component({
   selector: 'app-loan-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [LV_STYLES + `
 .lv .es-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:16px;margin-top:16px;align-items:start}
 .lv .es-card .ch{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
@@ -71,6 +72,14 @@ const ORDER_LABEL: Record<string, string> = { loan: 'Loans', advance: 'Salary ad
           <p style="margin-top:8px">{{ 'The wage of the month is the gross pay of the payslip. The law sets no separate share for loans – a share is the company’s own choice.' | t }}</p></div>
         <div class="es-q"><label class="ck"><input type="checkbox" [(ngModel)]="s.loans.deduct_after_payout" [disabled]="!d.can_edit">
           <span>{{ 'Deduct only loans that are paid out' | t }}<small>{{ 'A loan is deducted from the month after it is marked paid out (Loans › Pay out). Off: an approved loan is deducted from the next payroll; a payout date after the payroll period always waits.' | t }}</small></span></label></div>
+        <!-- v1.67.22 (pending C11): employees paid weekly / every two weeks / twice a month (Payroll › Pay calendars) -->
+        <div class="es-q"><div class="es-row">
+          <label class="fl">{{ 'Employees on a pay calendar (weekly, every two weeks, twice a month)' | t }}
+            <select class="f" [(ngModel)]="s.loans.calendar_instalments" [disabled]="!d.can_edit" style="min-width:320px" data-cal-inst>
+              <option value="month_end">{{ 'Whole instalment in the period that closes the month' | t }}</option>
+              <option value="every_period">{{ 'A share of the instalment in every period' | t }}</option>
+            </select></label></div>
+          <p style="margin-top:8px">{{ 'A share: the monthly instalment × 12 ÷ the periods of a year (weekly 12/52, every two weeks 12/26, twice a month 1/2) – loans and salary advances; the deduction limit applies to each payslip.' | t }}</p></div>
       </div>
     </div>
 

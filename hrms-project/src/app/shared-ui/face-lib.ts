@@ -31,3 +31,36 @@ export async function faceDescriptor(v: HTMLVideoElement | undefined | null): Pr
   const r = await f.detectSingleFace(v, new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptor();
   return r ? Array.from(r.descriptor as Float32Array).map(x => +x.toFixed(6)) : null;
 }
+
+/** v1.67.24 – liveness: the eye openness (eye aspect ratio of the 68 landmarks, about 0.3 open, under 0.2 closed) of the face. */
+function ear(p: any[]): number {
+  const d = (a: any, b: any) => Math.hypot(a.x - b.x, a.y - b.y);
+  const one = (e: any[]) => (d(e[1], e[5]) + d(e[2], e[4])) / (2 * d(e[0], e[3]) || 1);
+  return (one(p.slice(36, 42)) + one(p.slice(42, 48))) / 2;
+}
+
+/** v1.67.24 – a blink in front of the camera (a printed photo or a still picture on a phone does not blink): watches the face for up
+ *  to `ms` and resolves {ok, descriptor, ears} – ok once the eyes were open, closed and open again. The descriptor is taken with the
+ *  eyes open. */
+export async function blinkCheck(v: HTMLVideoElement | undefined | null, ms = 6000, onTick?: (state: string) => void):
+    Promise<{ ok: boolean; descriptor: number[] | null; ears: number[] }> {
+  const f = (window as any).faceapi;
+  const ears: number[] = [];
+  let descriptor: number[] | null = null; let opened = false; let closed = false;
+  if (!v) { return { ok: false, descriptor: null, ears }; }
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const r = await f.detectSingleFace(v, new f.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.45 })).withFaceLandmarks().withFaceDescriptor();
+    if (r) {
+      const e = +ear(r.landmarks.positions).toFixed(3);
+      ears.push(e);
+      if (e >= 0.25) {
+        if (!descriptor) { descriptor = Array.from(r.descriptor as Float32Array).map(x => +x.toFixed(6)); }
+        if (closed) { onTick?.('done'); return { ok: true, descriptor, ears }; }
+        opened = true; onTick?.('open');
+      } else if (e <= 0.2 && opened) { closed = true; onTick?.('closed'); }
+    } else { onTick?.('none'); }
+    await new Promise(res => setTimeout(res, 60));
+  }
+  return { ok: false, descriptor, ears };
+}

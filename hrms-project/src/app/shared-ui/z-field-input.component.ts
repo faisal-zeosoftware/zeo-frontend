@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, EventEmitter, Input, OnInit, Output, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,7 +13,7 @@ let seq = 0;
 @Component({
   selector: 'z-field-input',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule],
   encapsulation: ViewEncapsulation.None,
   template: `
   <div class="zf" [class.zf-wide]="wide" [attr.data-help]="field.help_text || null" [attr.data-example]="field.rules?.example || null"

@@ -8,6 +8,7 @@
       <!-- STEP 1: user name and password -->
       <form *ngIf="step === 1" (ngSubmit)="validateCredentials()" novalidate aria-labelledby="zl-title">
         <h1 id="zl-title">{{ 'Sign in' | t }}</h1>
+        <p class="zl-domain" *ngIf="domainCompany" data-domain-company>{{ domainCompany }}</p>
         <p class="zl-sub">{{ 'Staff sign in with their e-mail, employees with their employee code.' | t }}</p>
 
         <div class="zl-msg" *ngIf="error" role="alert">{{ error }}</div>

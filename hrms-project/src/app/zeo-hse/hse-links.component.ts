@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +12,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-hse-links',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">

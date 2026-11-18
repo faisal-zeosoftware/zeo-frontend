@@ -132,6 +132,9 @@ export interface PageConfig {
   endpoint: string; // e.g. '/performance/api/kpis/'
   /** v1.67.17: the list API the Import menu of this page imports into (when it is not `endpoint`, or the list is often empty) */
   importEndpoint?: string;
+  /** v1.73.4: lists of the records' children imported from this page too (e.g. the category limits of the expense policies,
+   *  the increment bands of the appraisal cycles) – the child tables of the detail panel have + Add only */
+  importMore?: { endpoint: string; title: string }[];
   /** model name for permission checks, e.g. 'kpi' -> add_kpi / change_kpi */
   model?: string;
   intro?: string;

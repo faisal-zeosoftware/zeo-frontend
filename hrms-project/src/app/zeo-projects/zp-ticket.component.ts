@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
 import { inject, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,7 @@ const STAGE_ACTION: Record<string, string> = {
 @Component({
   selector: 'app-zp-ticket',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpTicketFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpTicketFieldComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">

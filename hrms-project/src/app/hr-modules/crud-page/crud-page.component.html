@@ -24,6 +24,8 @@
               <mat-icon *ngIf="a.icon">{{ a.icon }}</mat-icon> {{ a.label }}
             </button>
           </ng-container>
+          <z-import-button *ngIf="config.importMore?.length && canAdd" [endpoint]="config.importEndpoint || config.endpoint" [title]="config.title"
+                           [more]="config.importMore || []"></z-import-button><!-- v1.73.4 the child lists from a file -->
           <button type="button" class="hr-tbtn primary" *ngIf="config.canCreate !== false && config.fields?.length && canAdd" (click)="openCreate()" data-hr-create>
             + {{ newLabel() }}
           </button>
@@ -83,6 +85,7 @@
                   </ng-container>
                   <button *ngIf="rowEditable(r)" type="button" class="hr-icon-btn" title="Edit" (click)="openEdit(r, $event)"><mat-icon>edit</mat-icon></button>
                   <button *ngIf="rowDeletable(r)" type="button" class="hr-icon-btn danger" title="Delete" (click)="remove(r, $event)"><mat-icon>delete</mat-icon></button>
+                  <button *ngIf="!rowEditable(r) && !rowDeletable(r) && config.detailFields?.length" type="button" class="hr-icon-btn" title="View" (click)="$event.stopPropagation(); openDetail(r)"><mat-icon>visibility</mat-icon></button><!-- v1.73.2: a decided (locked) record is opened to view -->
                 </td>
               </tr>
             </tbody>
@@ -277,7 +280,7 @@
   </div>
 
   <!-- printable document -->
-  <div class="hr-modal" *ngIf="docHtml" [class.hr-side]="docPanel" (click)="docPanel && $event.target === $event.currentTarget && (docHtml = null)">
+  <div class="hr-modal" *ngIf="docHtml" [class.hr-side]="docPanel" (click)="docPanel && $event.target === $event.currentTarget ? (docHtml = null) : null">
     <div class="hr-modal-box" data-zr-off [attr.data-panel]="docPanel ? '' : null">
       <div class="hr-modal-head"><h2>{{ docTitle || 'Preview' }}</h2><span class="close-btn" (click)="docHtml = null">×</span></div><!-- v1.62.1 panel -->
       <div class="hr-doc-body" [innerHTML]="docHtml"></div>

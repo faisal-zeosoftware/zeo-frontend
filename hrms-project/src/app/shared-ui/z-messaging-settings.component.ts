@@ -1,4 +1,5 @@
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design conf
 @Component({
   selector: 'z-messaging-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [`.zms { padding: 16px 20px; max-width: 1100px; } .zms-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
     .zms-card h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 10px; }

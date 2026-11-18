@@ -197,6 +197,56 @@
             <p class="sc-apps-hint sc-copy-hint col-12">Document numbers of the new branch start with its code. Everything that is not copied gets the standard defaults; every setup step is still checked in Get started.</p>
         </div>
     </fieldset>
+    <!-- v1.73.15 demo data: "Do you want demo data?" -->
+    <fieldset class="sc-apps sc-demo" *ngIf="demo" data-demo>
+        <legend>Do you want demo data?</legend>
+        <div class="sc-apps-grid sc-start-grid" role="radiogroup">
+            <label class="sc-app" [class.on]="demoLevel === 'none'" data-demo-level="none">
+                <input type="radio" name="sc-demo-level" value="none" [(ngModel)]="demoLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>No demo data</b><small>Start empty – ready in seconds.</small></span>
+            </label>
+            <label class="sc-app" [class.on]="demoLevel === 'simple'" data-demo-level="simple">
+                <input type="radio" name="sc-demo-level" value="simple" [(ngModel)]="demoLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>Simple demo</b><small>{{ demoText('simple') }}</small><small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes('simple')] }}</small></span>
+            </label>
+            <label class="sc-app" [class.on]="demoLevel === 'heavy'" data-demo-level="heavy">
+                <input type="radio" name="sc-demo-level" value="heavy" [(ngModel)]="demoLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>Heavy demo</b><small>{{ demoText('heavy') }}</small><small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes('heavy')] }}</small></span>
+            </label>
+        </div>
+        <ng-container *ngIf="demoLevel !== 'none'">
+            <div class="sc-apps-grid sc-start-grid" role="radiogroup">
+                <label class="sc-app" [class.on]="demoScope === 'all'" data-demo-scope="all">
+                    <input type="radio" name="sc-demo-scope" value="all" [(ngModel)]="demoScope" [ngModelOptions]="{standalone: true}">
+                    <span><b>All industries</b><small>10 demo companies in the 7 countries (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait, India).</small>
+                        <small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes(demoLevel, 'all')] }}</small></span>
+                </label>
+                <label class="sc-app" [class.on]="demoScope === 'one'" data-demo-scope="one">
+                    <input type="radio" name="sc-demo-scope" value="one" [(ngModel)]="demoScope" [ngModelOptions]="{standalone: true}">
+                    <span><b>One industry</b><small>One demo company with the departments, jobs and app data of the industry you choose.</small>
+                        <small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes(demoLevel, 'one')] }}</small></span>
+                </label>
+            </div>
+            <div class="row" *ngIf="demoScope === 'one'" data-demo-one>
+                <div class="col-md-6">
+                    <label>Industry <span class="required-star">*</span></label>
+                    <select class="form-control" [(ngModel)]="demoIndustry" [ngModelOptions]="{standalone: true}"
+                            [ngClass]="{'error-field': registerButtonClicked && !demoIndustry}" data-demo-industry>
+                        <option *ngFor="let i of demo.industries" [value]="i.key">{{ i.title }}</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label>Country <span class="required-star">*</span></label>
+                    <select class="form-control" [(ngModel)]="demoCountry" [ngModelOptions]="{standalone: true}"
+                            [ngClass]="{'error-field': registerButtonClicked && !demoCountry}" data-demo-country>
+                        <option *ngFor="let c of demo.countries" [value]="c.key">{{ c.title }}</option>
+                    </select>
+                </div>
+            </div>
+            <p class="sc-apps-hint col-12">The demo companies are separate companies marked "Demo" – this company stays empty. Every name and number in them is invented,
+                no e-mail is sent from them, and Choose a company › Demo data refreshes them with new dates or removes them.</p>
+        </ng-container>
+    </fieldset>
 </div>
 
 <div class="col-md-6">

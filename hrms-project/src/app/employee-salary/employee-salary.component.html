@@ -481,6 +481,7 @@ placeholder="Enter amount"
                         No columns selected
                       </th>
           
+                      <th class="text-center" style="min-width: 110px;" data-es-gross-h>{{ 'Gross' | t }}</th>   <!-- v1.73.7 -->
                       <th class="sticky-col-right bg-dark text-center" style="width: 70px;">Actions</th>
                     </tr>
                   </thead>
@@ -505,6 +506,7 @@ placeholder="Enter amount"
   </td>
   
   <td class="text-center py-2 text-muted opacity-50 small" *ngIf="selectedPayrollCategories.length === 0">-</td>
+  <td class="text-end fw-bold cell-p-sm" data-es-gross>{{ grossOf(emp) | number:'1.2-2' }}</td>
 
   <td class="sticky-col-right text-center bg-cell-override">
     <button type="button" class="z-row-btn danger" *ngIf="hasDeletePermission" (click)="zDeleteRow(emp); $event.stopPropagation()" title="Delete" aria-label="Delete" data-z-row-delete><mat-icon>delete</mat-icon></button>

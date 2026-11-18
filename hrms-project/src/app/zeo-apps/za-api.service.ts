@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Injectable } from '@angular/core';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { HttpClient } from '@angular/common/http';
@@ -97,7 +98,7 @@ export function day(v: any): string {
   const d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v);
   return isNaN(d.getTime()) ? String(v) : dmy(d);   // v1.62.0 ui: dd/mm/yyyy (was "27 Sept 2026")
 }
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => zLocalIso();
 export const money = (v: any): string => (v === null || v === undefined || v === '') ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // v1.62.0 ui: amounts with 2 decimals
 
 /** Status → badge colour class (za.css / hs-b). */

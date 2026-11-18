@@ -1,3 +1,4 @@
+import { zLocalMonth } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
  * v1.62.0 people – the People & Time registers in the new list style (CrudPageComponent): resignations, leave requests,
  * overtime and late in / early out. Each shows the stage ("Level 1 of 2 – waiting for …"), a "Waiting for me" view,
@@ -44,7 +45,7 @@ export const RESIGNATION_PAGE: PageConfig = {
     { key: 'last_working_date', label: 'Last working day', type: 'date', width: 4, help: 'Empty = handed in on + notice period.' },
     { key: 'reason_for_leaving', label: 'Reason', type: 'textarea', width: 12 },
   ],
-  canEdit: false, canDelete: false,
+  canEdit: false, canDelete: (r: any) => String(r.status || '').toLowerCase() === 'pending',   // v1.73.2: Delete while no approver decided (server checks)
   detailFields: [
     { key: 'number', label: 'Number' }, { key: 'employee_display', label: 'Employee' }, { key: 'designation', label: 'Designation' },
     { key: 'department', label: 'Department' }, { key: 'branch', label: 'Branch' },
@@ -111,6 +112,11 @@ export const LEAVE_REQUEST_PAGE: PageConfig = {
     { key: 'leave_duration', label: 'Hours', type: 'number', width: 3, showIf: m => isHourly(m) },
     // v1.65.0 (item 82): the date of birth of the child – maternity / parental leave (asked when the leave type's rule says so)
     { key: 'birth_date', label: 'Date of birth of the child', type: 'date', width: 4, showIf: m => isBirthType(m) },
+    // v1.67.22 (pending C13): "Approvals go to" – for an employee who approves requests (out of office is set when the leave is
+    // approved); a colleague without the right to approve is refused, the field is ignored for an employee who approves nothing
+    { key: 'ooo_delegate_id', label: 'Approvals go to (an approver on leave)', type: 'select', width: 6, hrOnly: true, search: true,
+      lookup: { endpoint: '/zeo-admin/api/out-of-office/leave-choice/', label: 'name' },
+      help: 'Only for an employee who approves requests: the colleague who approves for them while on this leave. Empty – the company\'s rule decides.' },
     { key: 'reason', label: 'Reason', type: 'textarea', required: true, width: 12 },
     { key: 'lv_document', label: 'Supporting document (sick / maternity leave)', type: 'file', width: 12 },
   ],
@@ -127,7 +133,11 @@ export const LEAVE_REQUEST_PAGE: PageConfig = {
   ],
   children: [{ title: 'Approval history', endpoint: LV_API, rowsFrom: 'history', parentKey: 'id', columns: HISTORY }],
   rowActions: [
-    { label: 'Approve', icon: 'check', action: 'approve', color: 'green', showIf: r => r.can_act, prompt: [{ key: 'note', label: 'Note (optional)', type: 'textarea' }] },
+    // v1.67.24 (L-BUG-15): the approver can approve fewer days than asked
+    { label: 'Approve', icon: 'check', action: 'approve', color: 'green', showIf: r => r.can_act, prompt: [
+      { key: 'approved_days', label: 'Days approved (empty = all the days asked for)', type: 'number', placeholder: 'e.g. 3 or 2.5',
+        help: 'Approve fewer days than asked: only these days are taken from the balance.' },
+      { key: 'note', label: 'Note (optional)', type: 'textarea' }] },
     { label: 'Reject', icon: 'close', action: 'reject', color: 'red', showIf: r => r.can_act, prompt: [{ key: 'reason', label: 'Why is it rejected?', type: 'textarea', required: true }] },
     { label: 'Cancel leave', icon: 'event_busy', action: 'cancel', color: 'grey', showIf: r => r.can_cancel,
       prompt: [{ key: 'reason', label: 'Why is the approved leave cancelled? The days go back to the balance.', type: 'textarea', required: true }] },
@@ -157,7 +167,7 @@ const OT_API = '/attendance-plus/api/overtime/';
 const months = () => {
   const out: [string, string][] = []; const d = new Date(); d.setDate(1);
   for (let i = 0; i < 12; i++) {
-    out.push([d.toISOString().slice(0, 7), d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })]);
+    out.push([zLocalMonth(d), d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })]);
     d.setMonth(d.getMonth() - 1);
   }
   return out;
@@ -209,6 +219,7 @@ export const OVERTIME_PAGE: PageConfig = {
 const LE_API = '/attendance-plus/api/late-early/';
 export const LATE_EARLY_PAGE: PageConfig = {
   title: 'Late in / early out requests', itemName: 'Request', endpoint: LE_API, model: 'lateinearlyoutrequest',
+  importEndpoint: '/calendars/api/lateinearly-request/',   // v1.73.4 the Import menu said "This list cannot be imported" (the list API is a register view)
   intro: 'Employees explain a late arrival or an early departure; the approvers decide level by level. An approved request waives the late / early mark of the day.',
   stats: { endpoint: LE_API + 'stats/', tiles: [
     { key: 'waiting', label: 'Waiting for me', color: '#c2410c' }, { key: 'pending', label: 'Waiting for approval' },
@@ -290,7 +301,7 @@ const requestPage = (kind: 'general' | 'document'): PageConfig => {
       { key: 'remarks', label: 'Remarks', type: 'text', width: 12 },
       ...(general ? [{ key: 'request_document', label: 'Supporting document', type: 'file' as const, width: 12 }] : []),
     ],
-    canEdit: false, canDelete: false,
+    canEdit: false, canDelete: (r: any) => String(r.status || '').toLowerCase() === 'pending',   // v1.73.2: Delete while no approver decided (server checks)
     detailFields: [{ key: 'number', label: 'Number' }, { key: 'employee_display', label: 'Employee' }, { key: 'branch', label: 'Branch' },
       { key: 'type', label: 'Type' }, ...(general ? [{ key: 'amount', label: 'Amount (AED)', type: 'money' as const }] : []),
       { key: 'submitted', label: 'Submitted', type: 'date' }, { key: 'stage_label', label: 'Stage' }, { key: 'reason', label: 'Reason' },
@@ -423,4 +434,31 @@ export const GEOFENCE_PAGE: PageConfig = {
     { key: 'is_active', label: 'Active', type: 'checkbox', default: true, width: 4 },
   ],
   emptyText: 'No geofence yet. Add the office or site where employees punch from the mobile app.',
+};
+
+/** v1.73.4: the compensatory work requests (work on a rest day or holiday) – approved here, each approved request credits the
+ *  compensatory day. Before, the requests had no screen: those imported from a file stayed pending. */
+export const COMP_REQUESTS_PAGE: PageConfig = {
+  title: 'Compensatory work requests',
+  itemName: 'Work request',
+  endpoint: '/calendars/api/compensatory-leave-request/',
+  model: 'compensatoryleaverequest',
+  intro: 'Work on a weekend day or a public holiday. Approve the request – the day is credited to the compensatory leave balance (Leave › Compensatory leave).',
+  columns: [
+    { key: 'employee_name', label: 'Employee' },
+    { key: 'work_date', label: 'Day worked', type: 'date' },
+    { key: 'reason', label: 'Reason' },
+    { key: 'status', label: 'Status', type: 'tag', tagColors: { pending: 'orange', approved: 'green', rejected: 'red' } },
+  ],
+  searchKeys: ['employee_name', 'reason'],
+  fields: [
+    { key: 'employee', label: 'Employee', type: 'select', required: true, lookup: LOOKUPS.employees, width: 6 },
+    { key: 'work_date', label: 'Day worked', type: 'date', required: true, width: 6 },
+    { key: 'reason', label: 'Reason', type: 'textarea', required: true, width: 12 },
+  ],
+  rowActions: [
+    { label: 'Approve', icon: 'check', action: 'approve', color: 'green', showIf: r => r.status === 'pending', needs: 'change' },
+    { label: 'Reject', icon: 'close', action: 'reject', color: 'red', showIf: r => r.status === 'pending', needs: 'change' },
+  ],
+  emptyText: 'No compensatory work requests. Employees ask in self service; HR can record one with Create or import a file.',
 };

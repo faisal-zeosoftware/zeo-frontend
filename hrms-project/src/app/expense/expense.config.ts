@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { LOOKUPS } from '../hr-modules/module-api.service';
 import { PageConfig } from '../hr-modules/page-config';
 
@@ -45,6 +46,7 @@ export const EXPENSE_POLICY_PAGE: PageConfig = {
   title: 'Expense policies',
   itemName: 'Policy',
   endpoint: API + 'policies/',
+  importMore: [{ endpoint: API + 'policy-limits/', title: 'Category limits of the policies' }],   // v1.73.4
   model: 'expensepolicy',
   intro: 'Rates (mileage per km, per diem per day), limits per category (per expense, per day, per report – warn or block) and the approval levels. The most specific policy (branch / employee category / grade) applies; else the default one.',
   columns: [
@@ -207,7 +209,7 @@ export const ADVANCE_PAGE: PageConfig = {
   ],
   fields: [
     { key: 'amount', label: 'Amount (AED)', type: 'number', required: true, width: 6 },
-    { key: 'date', label: 'Date', type: 'date', required: true, width: 6, default: () => new Date().toISOString().slice(0, 10) },
+    { key: 'date', label: 'Date', type: 'date', required: true, width: 6, default: () => zLocalIso() },
     { key: 'purpose', label: 'Purpose', type: 'text', width: 12 },
     { key: 'trip', label: 'Trip', type: 'select', lookup: { endpoint: API + 'trips/', label: (r: any) => `${r.number} – ${r.purpose}`, params: { mine: '1' } }, width: 12 },
     { key: 'employee_id', label: 'Employee (HR – empty = me)', type: 'select', lookup: LOOKUPS.employees, width: 12, createOnly: true },
@@ -224,7 +226,7 @@ export const ADVANCE_PAGE: PageConfig = {
 
 /** v1.62.0 ui – where a trip stands: in approval (and with whom), to book, booked, travelled (settle the expenses), settled. */
 export function tripStage(r: any): string {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = zLocalIso();
   const past = !!r.end_date && String(r.end_date).slice(0, 10) < today;
   switch (r.status) {
     case 'draft': return 'Draft';

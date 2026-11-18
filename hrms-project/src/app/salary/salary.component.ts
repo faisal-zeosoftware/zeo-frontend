@@ -136,6 +136,7 @@ export class SalaryComponent {
   }
 
   ngOnInit(): void {
+    this.loadPayrollCats();
     this.loadSwitchOff();
     this.loadFormulaHelp();
 
@@ -515,6 +516,15 @@ allPayrollCategories = [
   { value: 'tax', label: 'Tax' }
 ];
   // v1.26.0: Provident Fund / ESI / Tax (India) are not offered in GCC companies (shown only when a component already uses them)
+  // v1.73.7: the categories of Payroll › Payroll categories (system + the company's own); the built-in list until they load
+  catsLoaded = false;
+  loadPayrollCats(): void {
+    const s = localStorage.getItem('selectedSchema') || '';
+    this.http.get<any>(`${environment.apiBaseUrl}/payroll-plus/extras/api/categories/?schema=${encodeURIComponent(s)}`).subscribe({
+      next: d => { const rows = (d?.categories || []).filter((c: any) => c.active || c.key === this.editAsset?.payroll_category);
+        if (rows.length) { this.allPayrollCategories = rows.map((c: any) => ({ value: c.key, label: c.name })); this.catsLoaded = true; } },
+      error: () => { /* the built-in list stays */ } });
+  }
   get payrollCategories() {
     const gcc = ['AE', 'SA', 'QA', 'OM', 'BH', 'KW'].includes(String(cpPack()?.pack || 'AE').toUpperCase());
     return this.allPayrollCategories.filter(c => !gcc || !['pf', 'esi', 'tax'].includes(c.value) || c.value === this.editAsset?.payroll_category);

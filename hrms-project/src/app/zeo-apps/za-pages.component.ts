@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,14 +9,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { ZAppTitleComponent, ZModuleMenuComponent } from '../shared-ui/z-module-menu.component';
 import { ZA_APPS, ZaApiService, ZaClient, appOf, base, day, when } from './za-api.service';
-import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { zConfirm } from '../shared-ui/z-confirm';
+import { ZListService } from '../shared-ui/z-list.service';
+import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6   // v1.62.10 (item 180) new-design confirm window
 
 /** Frame of a kit app (CRM / Property / Maintenance): module menu (shared-ui/menu-config.ts) and the page.
  *  Until the app is activated every page goes to its activation step. v1.18.0 */
 @Component({
   selector: 'app-za-shell',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, MatSidenavModule, ZModuleMenuComponent, ZAppTitleComponent],
+  imports: [ZQuickCreateDirective, CommonModule, RouterModule, MatIconModule, MatSidenavModule, ZModuleMenuComponent, ZAppTitleComponent],
   styleUrls: ['../project-options/project-options.component.css'],
   template: `
 <div class="sub-sidebar clickOutside">
@@ -73,7 +76,7 @@ export class ZaShellComponent implements OnDestroy {
 @Component({
   selector: 'app-za-activate',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -146,41 +149,119 @@ export class ZaActivateComponent implements OnInit {
   }
 }
 
-/** Home of a kit app: figures, charts and lists from the app's dashboard, and "my work". */
+/** Home of a kit app: figures, charts and lists from the app's dashboard, and "my work".
+ *  v1.73.6: the same look as Reports › Dashboards – a themed banner with "View dashboard", coloured KPI tiles (the first four),
+ *  icon tiles, gradient bars with their share, list rows with a coloured initial; every figure still opens its records. */
+const ZH_STYLES = `
+  .zh2 { padding: 18px 22px 28px; max-width: 1360px; }
+  .zh2-hero { border-radius: 20px; padding: 22px 26px; color: #fff; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(43,26,110,.22); }
+  .zh2-hero:before { content: ''; position: absolute; right: -80px; top: -120px; width: 320px; height: 320px; border-radius: 50%; background: rgba(255,255,255,.10); }
+  .zh2-hero:after { content: ''; position: absolute; right: 200px; bottom: -150px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255,255,255,.07); }
+  .zh2-hero > * { position: relative; z-index: 1; }
+  .zh2-hl { display: flex; align-items: center; gap: 16px; }
+  .zh2-logo { width: 54px; height: 54px; border-radius: 16px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; }
+  .zh2-logo mat-icon { font-size: 30px; width: 30px; height: 30px; color: #fff; }
+  .zh2-hero h1 { margin: 0; font-size: 26px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+  .zh2-hero p { margin: 4px 0 0; font-size: 13px; opacity: .88; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .zh2-chip { background: rgba(255,255,255,.16); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+  .zh2-chip.off { opacity: .55; }
+  .zh2-act { display: flex; gap: 8px; flex-wrap: wrap; }
+  .zh2-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 9px 14px; font-weight: 600; font-size: 13px; cursor: pointer; background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+  .zh2-btn.solid { background: #fff; color: #1B1640; border-color: #fff; }
+  .zh2-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  .zh2-bar { background: #fff; border-radius: 14px; padding: 8px 14px; margin: 14px 0 16px; box-shadow: 0 1px 2px rgba(27,22,64,.06), 0 6px 18px rgba(27,22,64,.05); }
+  .zh2-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+  .zh2-k { position: relative; overflow: hidden; background: #fff; border-radius: 16px; padding: 14px 16px; min-height: 104px; box-shadow: 0 1px 2px rgba(27,22,64,.06), 0 8px 22px rgba(27,22,64,.06); transition: transform .15s ease, box-shadow .15s ease; display: flex; flex-direction: column; }
+  .zh2-k.link { cursor: pointer; } .zh2-k.link:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(27,22,64,.08), 0 14px 30px rgba(27,22,64,.10); }
+  .zh2-k .top { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #4A4F66; font-weight: 600; }
+  .zh2-k .ic { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .zh2-k .ic mat-icon { font-size: 17px; width: 17px; height: 17px; opacity: 1 !important; color: inherit !important; }
+  .zh2-k .v { font-size: 28px; font-weight: 700; color: #1B1640; margin: 8px 0 2px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .zh2-k .h { font-size: 11.5px; color: #8A90A2; }
+  .zh2-k .go { position: absolute; right: 10px; bottom: 8px; font-size: 18px; width: 18px; height: 18px; color: #C9CCE0; }
+  .zh2-k.bad .v { color: #C2334F; } .zh2-k.ok .v { color: #1E8E50; }
+  .zh2-k.bad { box-shadow: inset 3px 0 0 #E3567A, 0 1px 2px rgba(27,22,64,.06), 0 8px 22px rgba(27,22,64,.06); }
+  .zh2-k.fill { color: #fff; } .zh2-k.fill .top, .zh2-k.fill .h { color: rgba(255,255,255,.88); } .zh2-k.fill .v { color: #fff !important; font-size: 32px; }
+  .zh2-k.fill .ic { background: rgba(255,255,255,.2) !important; color: #fff !important; } .zh2-k.fill .go { color: rgba(255,255,255,.7); }
+  .zh2-k.fill:before { content: ''; position: absolute; right: -30px; top: -34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.13); }
+  .zh2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 18px; }
+  .zh2-c { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(27,22,64,.06), 0 8px 24px rgba(27,22,64,.06); }
+  .zh2-c h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #1B1640; display: flex; align-items: center; gap: 8px; }
+  .zh2-c h3 .ic { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; }
+  .zh2-c h3 .ic mat-icon { font-size: 17px; width: 17px; height: 17px; opacity: 1 !important; color: inherit !important; }
+  .zh2-b { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 12.5px; margin-bottom: 10px; }
+  .zh2-b span { color: #3A3F55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .zh2-b b { color: #1B1640; font-variant-numeric: tabular-nums; }
+  .zh2-b small { color: #8A90A2; font-weight: 500; margin-left: 4px; }
+  .zh2-b .t { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: #F0F1F6; overflow: hidden; } .zh2-b .t i { display: block; height: 100%; border-radius: 99px; }
+  .zh2-r { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; cursor: pointer; }
+  .zh2-r:hover { background: #F6F3FF; }
+  .zh2-r .av { width: 32px; height: 32px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 13px; }
+  .zh2-r .tx { flex: 1; min-width: 0; } .zh2-r .tx div { font-size: 13px; color: #1B1640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zh2-r .tx small { font-size: 11.5px; color: #8A90A2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .zh2-r .bd { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #F1EDFF; color: #5B3BF0; white-space: nowrap; }
+  .zh2-empty { font-size: 12.5px; color: #8A90A2; padding: 6px; display: flex; align-items: center; gap: 6px; } .zh2-empty mat-icon { font-size: 18px; width: 18px; height: 18px; color: #2EAD6B; }
+  .zh2-sec { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #8A90A2; margin: 22px 0 -4px; }
+`;
+const ZH_THEMES: Record<string, { hero: string; kpi: string[]; pal: string[] }> = {
+  ocean: { hero: 'linear-gradient(120deg,#062A4D 0%,#0B5FA5 55%,#2FB5E8 100%)', kpi: ['#1C5FC4,#4FA0F5', '#0B7F80,#28C2B5', '#4B2FD6,#8B6CFF', '#D9821A,#F6B955'], pal: ['#2F80ED', '#12A4A0', '#6D4AFF', '#F2A33A', '#E3567A', '#2EAD6B', '#56CCF2', '#5B6478'] },
+  sunset: { hero: 'linear-gradient(120deg,#5A1430 0%,#C2334F 50%,#F6B955 100%)', kpi: ['#C2334F,#F07A96', '#D9821A,#F6B955', '#4B2FD6,#8B6CFF', '#0B7F80,#28C2B5'], pal: ['#E3567A', '#F2A33A', '#8E6CEF', '#12A4A0', '#2F80ED', '#2EAD6B', '#5B6478', '#6D4AFF'] },
+  emerald: { hero: 'linear-gradient(120deg,#063D33 0%,#0E7A62 55%,#3CCB8F 100%)', kpi: ['#1E8E50,#46C98A', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#2EAD6B', '#12A4A0', '#2F80ED', '#F2A33A', '#8E6CEF', '#E3567A', '#5B6478', '#6D4AFF'] },
+  aurora: { hero: 'linear-gradient(120deg,#22155E 0%,#5B3BF0 55%,#B76CF0 100%)', kpi: ['#4B2FD6,#8B6CFF', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#6D4AFF', '#12A4A0', '#2F80ED', '#F2A33A', '#E3567A', '#2EAD6B', '#8E6CEF', '#5B6478'] },
+};
+const ZH_APP_THEME: Record<string, string> = { 'zeo-crm': 'ocean', 'zeo-property': 'sunset', 'zeo-maintenance': 'ocean', 'zeo-assets': 'emerald', 'zeo-people': 'aurora', 'zeo-hr': 'aurora' };
+const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opportunit|won|sales|deal/i, 'trending_up'], [/quotation|offer/i, 'request_quote'], [/lost/i, 'trending_down'],
+  [/contact|first contact|follow/i, 'call'], [/activit/i, 'event_note'], [/viewing/i, 'visibility'], [/complaint/i, 'report_problem'], [/enquir/i, 'help_center'],
+  [/contract/i, 'description'], [/onboarding/i, 'rocket_launch'], [/churn|risk/i, 'warning'], [/conversation|message/i, 'forum'], [/campaign/i, 'campaign'], [/suggestion|ai/i, 'auto_awesome'],
+  [/target/i, 'flag'], [/unit/i, 'apartment'], [/occupan/i, 'pie_chart'], [/lease/i, 'key'], [/reservation/i, 'event_available'], [/overdue|past|late/i, 'schedule'],
+  [/cheque/i, 'payments'], [/billed|collect|refund|cost|value|book/i, 'payments'], [/listing/i, 'sell'], [/document/i, 'description'], [/waiting/i, 'hourglass_top'],
+  [/meter/i, 'speed'], [/work order|job/i, 'build'], [/inspection/i, 'fact_check'], [/asset/i, 'inventory_2'], [/check(ed)? out|return/i, 'assignment_return'],
+  [/maintenance/i, 'handyman'], [/stolen|lost/i, 'report'], [/count/i, 'checklist'], [/part/i, 'settings'], [/ticket/i, 'support_agent'], [/request/i, 'inbox'],
+  [/construction/i, 'construction'], [/closed|done|resolved/i, 'task_alt'], [/approv/i, 'approval']];
+
 @Component({
   selector: 'app-za-home',
   standalone: true,
-  imports: [CommonModule, ZPeriodBarComponent],
+  imports: [ZQuickCreateDirective, CommonModule, ZPeriodBarComponent, MatIconModule],
   styleUrls: ['../expense/expense.css', './za.css'],
+  styles: [ZH_STYLES],
   template: `
-<div class="container"><div class="comapny_section">
-  <div class="header_section"><div class="ex-head"><div><h1 class="page-title">{{ info?.title }}</h1>
-    <p class="ex-desc">{{ info?.industry_label }} · <span *ngFor="let l of info?.links" class="za-link" [style.opacity]="l.working ? 1 : .55"
-      [title]="l.what">{{ l.title }}: {{ l.working ? 'linked' : !l.installed ? 'not installed' : !l.activated ? 'not activated' : 'switched off' }}</span></p></div>
-    <div class="ex-actions"><button type="button" class="ex-btn" *ngIf="info?.to_review && info?.can_setup" (click)="go(['setup', 'pack'])">{{ info.to_review }} pack item(s) to review</button></div>
+<div class="zh2" data-app-home>
+  <div class="zh2-hero" [style.background]="th.hero">
+    <div class="zh2-hl"><div class="zh2-logo"><mat-icon>{{ appIcon }}</mat-icon></div>
+      <div><h1>{{ info?.title }}</h1>
+        <p><span>{{ info?.industry_label }}</span><span *ngFor="let l of info?.links" class="zh2-chip" [class.off]="!l.working" [title]="l.what">{{ l.title }} · {{ l.working ? 'linked' : !l.installed ? 'not installed' : !l.activated ? 'not activated' : 'off' }}</span></p></div></div>
+    <div class="zh2-act">
+      <button type="button" class="zh2-btn" *ngIf="info?.to_review && info?.can_setup" (click)="go(['setup', 'pack'])"><mat-icon>fact_check</mat-icon>{{ info.to_review }} pack item(s) to review</button>
+      <button type="button" class="zh2-btn solid" *ngIf="dashId" (click)="openDash()" data-view-dashboard><mat-icon>insights</mat-icon>View dashboard</button></div>
   </div>
   <!-- v1.22.0: period presets and branch, like the HRMS dashboards; figures open their records for the same period -->
-  <div style="margin-top:10px" *ngIf="app"><z-period-bar [name]="app" (changed)="period($event)"></z-period-bar></div></div>
-  <div class="com_list mt-4">
-    <p class="hs-note err" *ngIf="msg">{{ msg }}</p>
-    <div class="za-cards" *ngIf="dash">
-      <div class="za-card" *ngFor="let c of dash.cards" [ngClass]="c.tone || ''" [class.link]="c.link" (click)="c.link && link(c.link)">
-        <small>{{ c.label }}</small><b>{{ c.value }}</b><span *ngIf="c.hint">{{ c.hint }}</span></div>
-    </div>
-    <div class="za-grid2" *ngIf="dash">
-      <div class="hs-card" *ngFor="let b of dash.bars"><h3>{{ b.title }}</h3>
-        <div class="hs-hbar" *ngFor="let i of b.items"><span class="l" [title]="i.label">{{ i.label }}</span>
-          <div style="background:#eef0f7;border-radius:4px;height:10px"><div [style.width.%]="pct(i.value, b.items)" style="background:#5b4fe0;height:10px;border-radius:4px"></div></div>
-          <span class="n">{{ i.value }}</span></div></div>
-      <div class="hs-card" *ngFor="let l of dash.lists"><h3>{{ l.title }}</h3>
-        <div class="za-row" *ngFor="let r of l.rows" (click)="rec(l.kind, r.id)"><span>{{ r.title }}<div class="s">{{ r.sub }}</div></span><span class="bd">{{ badge(r.badge) }}</span></div>
-        <p class="hs-empty" *ngIf="!l.rows.length">Nothing.</p></div>
-      <div class="hs-card" *ngFor="let l of mine"><h3>{{ l.title }}</h3>
-        <div class="za-row" *ngFor="let r of l.rows" (click)="rec(l.kind, r.id)"><span>{{ r.title }}<div class="s">{{ r.sub }}</div></span><span class="bd">{{ badge(r.badge) }}</span></div>
-        <p class="hs-empty" *ngIf="!l.rows.length">Nothing.</p></div>
-    </div>
+  <div class="zh2-bar" *ngIf="app"><z-period-bar [name]="app" (changed)="period($event)"></z-period-bar></div>
+  <p class="hs-note err" *ngIf="msg">{{ msg }}</p>
+  <div class="zh2-kpis" *ngIf="dash" data-kpis>
+    <div class="zh2-k" *ngFor="let c of dash.cards; let i = index" [ngClass]="[c.tone || '', i < 4 ? 'fill' : '']" [class.link]="c.link" [style.background]="i < 4 ? kbg(i) : null"
+         (click)="c.link && link(c.link)" [attr.title]="c.link ? 'Open the records' : null" [attr.data-kpi]="c.label">
+      <div class="top"><span class="ic" [style.background]="pal(i) + '1A'" [style.color]="pal(i)"><mat-icon>{{ icon(c.label) }}</mat-icon></span>{{ c.label }}</div>
+      <div class="v">{{ c.value }}</div><div class="h" *ngIf="c.hint">{{ c.hint }}</div>
+      <mat-icon class="go" *ngIf="c.link">chevron_right</mat-icon></div>
   </div>
-</div></div>`,
+  <div class="zh2-grid" *ngIf="dash">
+    <div class="zh2-c" *ngFor="let b of dash.bars; let bi = index" data-home-bars><h3><span class="ic" [style.background]="pal(bi) + '1A'" [style.color]="pal(bi)"><mat-icon>bar_chart</mat-icon></span>{{ b.title }}</h3>
+      <div class="zh2-b" *ngFor="let it of b.items; let k = index"><span [title]="it.label">{{ it.label }}</span><b>{{ it.value }}<small>{{ share(it.value, b.items) }}</small></b>
+        <div class="t"><i [style.width.%]="pct(it.value, b.items)" [style.background]="'linear-gradient(90deg,' + pal(k) + 'AA,' + pal(k) + ')'"></i></div></div>
+      <p class="zh2-empty" *ngIf="!b.items?.length">Nothing yet.</p></div>
+    <div class="zh2-c" *ngFor="let l of dash.lists; let li = index" data-home-list><h3><span class="ic" [style.background]="pal(li + 2) + '1A'" [style.color]="pal(li + 2)"><mat-icon>{{ icon(l.title) }}</mat-icon></span>{{ l.title }}</h3>
+      <div class="zh2-r" *ngFor="let r of l.rows; let k = index" (click)="rec(l.kind, r.id)"><span class="av" [style.background]="pal(k)">{{ initial(r.title) }}</span>
+        <div class="tx"><div>{{ r.title }}</div><small>{{ r.sub }}</small></div><span class="bd" *ngIf="badge(r.badge)">{{ badge(r.badge) }}</span></div>
+      <p class="zh2-empty" *ngIf="!l.rows.length"><mat-icon>check_circle</mat-icon>Nothing waiting.</p></div>
+  </div>
+  <div class="zh2-sec" *ngIf="mine?.length">My work</div>
+  <div class="zh2-grid" *ngIf="mine?.length">
+    <div class="zh2-c" *ngFor="let l of mine; let li = index" data-home-mine><h3><span class="ic" [style.background]="pal(li + 4) + '1A'" [style.color]="pal(li + 4)"><mat-icon>{{ icon(l.title) }}</mat-icon></span>{{ l.title }}</h3>
+      <div class="zh2-r" *ngFor="let r of l.rows; let k = index" (click)="rec(l.kind, r.id)"><span class="av" [style.background]="pal(k + 3)">{{ initial(r.title) }}</span>
+        <div class="tx"><div>{{ r.title }}</div><small>{{ r.sub }}</small></div><span class="bd" *ngIf="badge(r.badge)">{{ badge(r.badge) }}</span></div>
+      <p class="zh2-empty" *ngIf="!l.rows.length"><mat-icon>check_circle</mat-icon>Nothing waiting.</p></div>
+  </div>
+</div>`,
 })
 export class ZaHomeComponent implements OnInit {
   app = '';
@@ -189,14 +270,24 @@ export class ZaHomeComponent implements OnInit {
   dash: any = null;
   mine: any[] = [];
   msg = '';
-  constructor(private za: ZaApiService, private router: Router) {}
+  dashId: number | null = null;   // v1.73.6 the app's default dashboard
+  th = ZH_THEMES['aurora'];
+  appIcon = 'apps';
+  constructor(private za: ZaApiService, private router: Router, private zlist: ZListService) {}
   async ngOnInit(): Promise<void> {
     this.app = appOf(this.router.url);
     this.api = this.za.for(this.app);
+    this.th = ZH_THEMES[ZH_APP_THEME[this.app] || 'aurora'];
+    this.appIcon = (ZA_APPS as any)[this.app]?.icon || 'apps';
     try {
       this.info = await this.api.info(true);
       this.mine = await this.api.get('my/');
     } catch (e) { this.msg = ZaApiService.error(e); }
+    try {   // only when the person may open Reports › Dashboards and may run cards of it
+      const ok = await dashboardsAllowed(this.zlist);
+      const d: any = ok ? await this.za.for('insights').get(`dashboards/for-app/${this.app.replace(/^zeo-/, '')}/`) : null;
+      this.dashId = d?.id || null;
+    } catch { this.dashId = null; }
   }
   pick: ZPeriodPick | null = null;
   async period(p: ZPeriodPick): Promise<void> {
@@ -204,7 +295,13 @@ export class ZaHomeComponent implements OnInit {
     try { this.dash = await this.api.get('dashboard/', { from: p.from, to: p.to, branch: p.branch || '' }); } catch (e) { this.msg = ZaApiService.error(e); }
   }
   badge(b: any): string { return typeof b === 'string' && /^\d{4}-\d{2}-\d{2}/.test(b) ? (b.length > 10 ? when(b) : day(b)) : (b ?? ''); }
-  pct(v: number, items: any[]): number { const m = Math.max(1, ...items.map(i => i.value)); return Math.round(100 * v / m); }
+  pct(v: number, items: any[]): number { const m = Math.max(1, ...items.map(i => +i.value || 0)); return Math.max(2, Math.round(100 * (+v || 0) / m)); }
+  share(v: number, items: any[]): string { const t = items.reduce((a, i) => a + (+i.value || 0), 0); return t ? Math.round(100 * (+v || 0) / t) + '%' : ''; }
+  pal(i: number): string { return this.th.pal[((i % this.th.pal.length) + this.th.pal.length) % this.th.pal.length]; }
+  kbg(i: number): string { return `linear-gradient(135deg, ${this.th.kpi[i % this.th.kpi.length]})`; }
+  icon(label: string): string { return (ZH_ICONS.find(([r]) => r.test(label || '')) || [null, 'insights'])[1] as string; }
+  initial(t: string): string { const w = String(t || '').replace(/^[A-Z]{2,4}-\d+\s*/, '').trim(); return (w[0] || '•').toUpperCase(); }
+  openDash(): void { this.router.navigate(['/main-sidebar/report-options/dashboards'], { queryParams: { d: this.dashId } }); }
   go(p: any[]): void { this.router.navigate([base(this.app), ...p]); }
   rec(kind: string, id: number): void { if (id) this.router.navigate([base(this.app), 'r', kind, id]); else this.router.navigate([base(this.app), 'r', kind]); }
   link(l: string): void {
@@ -218,7 +315,7 @@ export class ZaHomeComponent implements OnInit {
 @Component({
   selector: 'app-za-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">

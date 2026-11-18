@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
+import { ChangeDetectorRef, Component, OnInit , ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -9,7 +11,7 @@ import { LpApi } from './lp-api';
 @Component({
   selector: 'app-skill-matrix',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZOrgFiltersComponent],
   styleUrls: ['./learning-plus.css'],
   template: `
 <div class="lp-wrap">
@@ -18,6 +20,7 @@ import { LpApi } from './lp-api';
     <div class="lp-tools">
       <select [(ngModel)]="department" (ngModelChange)="load()" aria-label="Department"><option [ngValue]="''">All departments</option><option *ngFor="let d of departments" [ngValue]="d.id">{{ d.dept_name }}</option></select>
       <select [(ngModel)]="designation" (ngModelChange)="load()" aria-label="Designation"><option [ngValue]="''">All designations</option><option *ngFor="let d of designations" [ngValue]="d.id">{{ d.desgntn_job_title }}</option></select>
+      <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="0"></z-org-filters>   <!-- v1.73.8 -->
       <label class="lp-muted" style="display:flex;gap:4px;align-items:center"><input type="checkbox" [(ngModel)]="onlyGaps" (ngModelChange)="load()"> Only gaps</label>
     </div>
   </div>
@@ -35,7 +38,7 @@ import { LpApi } from './lp-api';
       <table class="lp-table lp-matrix">
         <thead><tr><th class="emp">Employee</th><th class="sk" *ngFor="let s of m.skills" [title]="s.category || ''">{{ s.name }}</th></tr></thead>
         <tbody>
-          <tr *ngFor="let r of m.rows">
+          <tr *ngFor="let r of orgRows(m.rows)">
             <td class="emp"><div style="font-weight:600;overflow-wrap:anywhere">{{ r.name }}</div><div class="lp-muted">{{ r.designation || '–' }}</div></td>
             <td class="cell" *ngFor="let s of m.skills" [class.gap]="cell(r, s).gap" [title]="tip(r, s)">
               <span class="lp-dots"><i *ngFor="let i of five" [class.on]="i <= cell(r, s).level" [class.req]="cell(r, s).required && i <= cell(r, s).required && i > cell(r, s).level"></i></span>
@@ -49,6 +52,8 @@ import { LpApi } from './lp-api';
 </div>`,
 })
 export class SkillMatrixComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.8
+  orgRows(rows: any[]): any[] { return (rows || []).filter(r => !this.orgf || this.orgf.ok(r.employee_id ?? r.id ?? r.code)); }
   m: any = null; departments: any[] = []; designations: any[] = []; department: any = ''; designation: any = ''; onlyGaps = false;
   loading = false; msg = ''; five = [1, 2, 3, 4, 5];
   private api: LpApi;

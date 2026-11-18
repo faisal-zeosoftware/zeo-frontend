@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { i18nT } from '../shared-ui/i18n-core';
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -161,8 +162,8 @@ export class ZpDashboardComponent implements OnInit {
   a: any = null;
   p: any = {};
   msg = '';
-  from = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
-  to = new Date().toISOString().slice(0, 10);
+  from = zLocalIso(new Date(Date.now() - 29 * 86400000));
+  to = zLocalIso();
   tab = 'all';
   tabs = [{ k: 'all', l: 'Overview' }, { k: 'support', l: 'Support' }, { k: 'amc', l: 'AMC' }, { k: 'projects', l: 'Projects' }, { k: 'people', l: 'People' }];
   pc = PRIORITY_CLASS;

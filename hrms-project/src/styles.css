@@ -861,3 +861,5 @@ html body .sidebar::-webkit-scrollbar-thumb, html body .sub-sidenav::-webkit-scr
 /* short chip / tab strips keep no bar */
 html body .zh-tabs, html body .er-filters, html body .er-toolbar .er-seg { scrollbar-width: none !important; }
 html body .zh-tabs::-webkit-scrollbar, html body .er-filters::-webkit-scrollbar, html body .er-toolbar .er-seg::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* v1.67.24 (L-BUG-19): a dialog or menu opened from a table row (actions cells keep their buttons on one line) wraps its own text */
+td [role="dialog"], td [role="menu"], td .zt-back, td .hr-modal, td .ex-modal { white-space: normal; }

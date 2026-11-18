@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ type Dlg = '' | 'ack' | 'damage' | 'loss' | 'return' | 'transfer' | 'history';
 @Component({
   selector: 'app-my-assets',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="container">

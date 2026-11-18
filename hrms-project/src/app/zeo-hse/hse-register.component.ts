@@ -1,3 +1,5 @@
+import { zQuickForm, zQuickMeta } from '../shared-ui/z-quick-create';   // v1.73.5
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) row actions
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -11,7 +13,7 @@ import { HSE_BASE, HseApiService, csv, day, stClass, today, when } from './hse-a
 @Component({
   selector: 'hse-field',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   // v1.56.1 release checklist: HSE forms had labels beside small boxes – the same field layout and picker as the app-kit forms
   styles: [`.wide { grid-column: 1 / -1; }
@@ -34,6 +36,7 @@ import { HSE_BASE, HseApiService, csv, day, stClass, today, when } from './hse-a
       border: 1px solid #dcdfea; border-radius: 8px; box-shadow: 0 8px 24px rgba(27,22,64,.14); padding: 4px 0; display: block; }
     .zaf-list.up { top: auto; bottom: 40px; }
     .zaf-opt, .zaf-empty { display: block; padding: 7px 12px; font-size: 13px; font-weight: 400; color: #1d2033; cursor: pointer; }
+    .zaf-opt.zaf-new { font-weight: 600; color: #5b4fe0; border-top: 1px solid #eceef5; position: sticky; bottom: 0; background: #fff; }   /* v1.73.5 */
     .zaf-opt.hi, .zaf-opt:hover { background: #f4f5fa; } .zaf-opt.on { font-weight: 600; color: #5b4fe0; }
     .zaf-none { color: #6b7185; } .zaf-empty { color: #6b7185; cursor: default; }
     :host-context([dir=rtl]) .zaf-pick > input { padding: 0 10px 0 28px; } :host-context([dir=rtl]) .zaf-caret { right: auto; left: 10px; }`],
@@ -57,6 +60,8 @@ import { HSE_BASE, HseApiService, csv, day, stClass, today, when } from './hse-a
         <span class="zaf-opt" role="option" *ngFor="let o of filtered().slice(0, 300); let i = index" [class.on]="o.id === value" [class.hi]="i === hi"
               (mousedown)="choose(o.id, $event)">{{ o.label }}</span>
         <span class="zaf-empty" *ngIf="!filtered().length">No match</span>
+        <!-- v1.73.5 a new record of the list, from the picker itself -->
+        <span class="zaf-opt zaf-new" role="option" *ngIf="qc" (mousedown)="qcCreate($event)" data-zqc-entry>+ Create new {{ qc.title }}…</span>
       </span>
     </span></label>
   <div *ngSwitchCase="'m2m'" class="wide" style="display:flex;flex-direction:column;gap:4px">
@@ -85,7 +90,8 @@ export class HseFieldComponent implements OnChanges {
 
   async ngOnChanges(): Promise<void> {
     const t: string = this.f?.type || 'text';
-    if (t.startsWith('fk:')) { this.kind = 'fk'; this.opts = await this.api.options(t.slice(3)).catch(() => []); return; }
+    this.qcOpt = ''; this.qc = null; this.qcTried = false;
+    if (t.startsWith('fk:')) { this.kind = 'fk'; this.qcOpt = t.slice(3); this.opts = await this.api.options(t.slice(3)).catch(() => []); return; }
     if (t.startsWith('choice:')) {
       this.kind = 'choice';
       this.choices = t.slice(7).split(',').map(x => { const [v, l] = x.split('='); return { value: v, label: l || v }; });
@@ -94,6 +100,7 @@ export class HseFieldComponent implements OnChanges {
     this.kind = t;
     this.choices = this.f?.choices || [];
     this.wide = t === 'text' && /title|description|summary|name/.test(this.f?.name || '') && false;
+    if (t === 'fk' && this.f.options && !this.f.link) { this.qcOpt = this.f.options; }
     if ((t === 'fk' || t === 'm2m') && this.f.options) this.opts = await this.api.options(this.f.options).catch(() => []);
   }
 
@@ -112,7 +119,32 @@ export class HseFieldComponent implements OnChanges {
   hi = 0;
   up = false;
   selLabel(): string { const o = this.opts.find(x => x.id === this.value); return o ? o.label : ''; }
+  // v1.73.5 "+ Create new …" in the picker (as the app-kit forms)
+  qc: any = null;
+  private qcOpt = '';
+  private qcTried = false;
+  private async qcLoad(): Promise<void> {
+    if (this.qcTried || !this.qcOpt) { return; }
+    this.qcTried = true;
+    const m = await zQuickMeta(`/zeo-hse/api/options/${this.qcOpt}/`).catch(() => null);
+    this.qc = m?.ok ? m : null;
+  }
+  async qcCreate(ev: Event): Promise<void> {
+    ev.preventDefault();
+    const typed = this.filter;
+    this.open = false; this.filter = '';
+    (document.activeElement as HTMLElement | null)?.blur?.();   // the picker does not open again when the small form closes
+    const rec = await zQuickForm(this.qc, typed);
+    if (!rec) { return; }
+    const got: any[] = await this.api.get(`options/${this.qcOpt}/`, { ids: rec.id }).catch(() => []);
+    const o = (Array.isArray(got) && got[0]) || { id: rec.id, label: rec.title || rec.name || rec.number || String(rec.id) };
+    this.opts = [...this.opts, o];
+    try { (this.api as any).cache['opt:' + this.qcOpt] = null; } catch { /* the list is read again with the new record */ }
+    this.set(o.id);
+  }
+
   openPick(ev?: Event): void {
+    this.qcLoad();
     if (this.open) { return; }
     const el = ev?.target as HTMLElement | undefined;
     if (el) { const r = el.getBoundingClientRect(); const box = (el.closest('.body, .ex-modal') as HTMLElement | null)?.getBoundingClientRect();
@@ -134,7 +166,7 @@ export class HseFieldComponent implements OnChanges {
 @Component({
   selector: 'hse-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseFieldComponent],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -213,7 +245,7 @@ export class HseFormComponent implements OnInit {
 @Component({
   selector: 'hse-action-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseFieldComponent],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -276,7 +308,7 @@ export class HseActionDialogComponent implements OnInit {
 @Component({
   selector: 'app-hse-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseFormComponent, HseActionDialogComponent, ZListDirective, MatIconModule],   // v1.67.9 (screens)
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseFormComponent, HseActionDialogComponent, ZListDirective, MatIconModule],   // v1.67.9 (screens)
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">

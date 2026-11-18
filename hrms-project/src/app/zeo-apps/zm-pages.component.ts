@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ function iso(d: Date): string { return `${d.getFullYear()}-${String(d.getMonth()
 @Component({
   selector: 'app-zm-statement',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section zm-print">
@@ -101,7 +102,7 @@ export class ZmStatementComponent implements OnInit {
 @Component({
   selector: 'app-zm-valuation',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section zm-print">

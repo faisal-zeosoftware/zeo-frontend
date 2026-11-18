@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +23,7 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 @Component({
   selector: 'app-country-policies',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', '../hr-actions/hr-actions.css', './org-structure.css'],
   template: `
 <div class="container os-wrap">
@@ -264,7 +266,7 @@ export class CountryPoliciesComponent implements OnInit {
   pick(p: any): void { this.sel = p; this.form = null; this.vf = null; }
 
   // ---------------------------------------------------------------- v1.59.0 law changes by date
-  vf: any = null; todayIso = new Date().toISOString().slice(0, 10);
+  vf: any = null; todayIso = zLocalIso();
   partText(p: string[]): string { return (p || []).map(x => x === 'annual_leave' ? 'annual leave' : x).join(', ') || '–'; }
   newVersion(): void {
     const c = JSON.parse(JSON.stringify(this.sel));

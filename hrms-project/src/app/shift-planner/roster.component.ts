@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
 /**
  * v1.12.0 Shift planner – Rosters. HR plans a branch / department for a period (up to 62 days): generate from shift
  * schedules, edit cells, copy the previous week, upload a file, check conflicts (two shifts a day, rest hours, weekly
@@ -7,7 +9,7 @@
  *      template/roster/, shift-master/?active=1, meta/
  */
 import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit , ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -19,7 +21,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-sp-roster',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZDateFieldComponent, ZOrgFiltersComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">
@@ -69,12 +71,15 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         <p class="lp-muted" *ngIf="!list.length">No rosters yet.</p>
         <div class="lp-scroll" *ngIf="list.length">
           <table class="lp-mini">
-            <thead><tr><th>Roster</th><th>Branch / department</th><th>Dates</th><th>Status</th><th>Planned days</th><th>Approver</th></tr></thead>
+            <thead><tr><th>Roster</th><th>Branch / department</th><th>Dates</th><th>Status</th><th>Planned days</th><th>Approver</th><th>Action</th></tr></thead>
             <tbody>
               <tr *ngFor="let x of list" class="sp-click" (click)="open(x)">
                 <td><b>{{ x.name }}</b></td><td>{{ x.branch }}<div class="lp-muted">{{ x.department }}</div></td>
                 <td>{{ nice(x.date_from) }} – {{ nice(x.date_to) }}</td><td><span class="sp-tag" [ngClass]="x.status">{{ x.status_label }}</span></td>
                 <td>{{ x.entries }}<span class="lp-muted" *ngIf="x.changed_after_publish"> · {{ x.changed_after_publish }} changed</span></td><td>{{ x.approver || '–' }}</td>
+                <td><div style="display:flex;gap:6px;flex-wrap:nowrap">   <!-- v1.73.2 (same screen rules): Edit opens the roster; Delete a draft (server checks) -->
+                  <button type="button" class="lp-btn" (click)="$event.stopPropagation(); open(x)" data-sp-row-edit>Edit</button>
+                  <button type="button" class="lp-btn danger" *ngIf="meta?.rights?.manage && (x.status === 'draft' || x.status === 'rejected')" (click)="removeRow(x, $event)" data-z-row-delete>Delete</button></div></td>
               </tr>
             </tbody>
           </table>
@@ -117,11 +122,12 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           Add the shifts (name, start and end time) in <a href="javascript:void(0)" (click)="router.navigate(['/main-sidebar/shift-planner/shifts'])">Shift master</a>,
           then come back and click a day – or give the employees a shift schedule and use Fill from schedules.</div>
         <p class="lp-muted" *ngIf="grid.shifts?.length && p.can?.edit" style="margin:4px 0 6px">Click a day to plan its shift, a day off or leave it open.</p>
+        <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="0" style="margin:0 0 8px"></z-org-filters>   <!-- v1.73.7 -->
         <div class="sp-grid-wrap">
           <table class="sp-grid" zPlain>
             <thead><tr><th class="who">Employee</th><th *ngFor="let d of grid.days" [class.we]="d.weekday === 'Sat' || d.weekday === 'Sun'">{{ d.weekday }}<br>{{ d.day }}</th><th>Hours</th></tr></thead>
             <tbody>
-              <tr *ngFor="let r of grid.rows">
+              <tr *ngFor="let r of orgRows(grid.rows)">
                 <td class="who" [title]="r.name">{{ r.name }}<small>{{ r.department }}{{ r.designation ? ' · ' + r.designation : '' }}</small></td>
                 <td *ngFor="let d of grid.days">
                   <button type="button" class="sp-cell" *ngIf="cell(r, d.date) as c" [class.hol]="c.holiday" [class.leave]="c.leave"
@@ -192,6 +198,8 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 </div>`,
 })
 export class SpRosterComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
+  orgRows(rows: any[]): any[] { return (rows || []).filter(r => !this.orgf || this.orgf.ok(r.employee_id ?? r.employee ?? r.id)); }
   meta: SpMeta | null = null;
   list: any[] = [];
   statusFilter = '';
@@ -307,6 +315,11 @@ export class SpRosterComponent implements OnInit {
   async remove(): Promise<void> {
     if (!(await zConfirm('Delete this draft roster?'))) return;
     try { await this.api.delete(`periods/${this.p.id}/`); this.say('Roster deleted.'); this.close(); } catch (e) { this.say(SpApiService.error(e), true); }
+  }
+  async removeRow(x: any, ev: Event): Promise<void> {   // v1.73.2 (same screen rules): Delete on the list row
+    ev.stopPropagation();
+    if (!(await zConfirm('Delete this draft roster?'))) return;
+    try { await this.api.delete(`periods/${x.id}/`); this.say('Roster deleted.'); this.list = this.list.filter(r => r.id !== x.id); this.cd.markForCheck(); } catch (e) { this.say(SpApiService.error(e), true); }
   }
   template(): void { this.api.download('template/roster/', {}, 'roster_upload_template.csv'); }
   async upload(ev: Event): Promise<void> {

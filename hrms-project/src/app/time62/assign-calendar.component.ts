@@ -41,7 +41,7 @@ import { AssignKind, LEVEL_LABEL, assignForm } from './t62-forms';
     <p class="t62-msg" *ngIf="failed">{{ failed }}</p>
     <div class="t62-body" *ngIf="ready">
       <div class="table-responsive">
-        <table class="table hr-table" data-t62-list>
+        <table class="table hr-table" data-t62-list [attr.data-zl-endpoint]="endpoint"><!-- v1.73.4 Import into this list (the rows were not recognised: "filled by the system") -->
           <thead><tr><th>{{ weekend ? 'Weekend calendar' : 'Holiday calendar' }}</th><th>Applies to</th><th>Who</th><th class="hr-col-actions" *ngIf="can.change || can.delete">Actions</th></tr></thead>
           <tbody>
             <tr *ngIf="loading"><td colspan="4" class="hr-empty">Loading…</td></tr>

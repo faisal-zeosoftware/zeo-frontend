@@ -1,6 +1,6 @@
 import { zFormThenReload } from '../shared-ui/z-forms';   // v1.62.10 (item 175)
 import { OVERTIME_POLICY_FORM } from '../shared-ui/z-forms-setup';   // v1.62.10 (item 175)
-import { Component, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ViewChild } from '@angular/core';
 import { CountryService } from '../country.service';
 import { AuthenticationService } from '../login/authentication.service';
 import { HttpClient } from '@angular/common/http';
@@ -23,6 +23,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
   styleUrl: './overtime-policy.component.css'
 })
 export class OvertimePolicyComponent {
+  joinList(v: any): string { return Array.isArray(v) ? v.map((x: any) => (x && typeof x === 'object') ? (x.name || x.label || x.id) : x).join(', ') : (v == null ? '' : String(v).split(',').map(x => x.trim()).filter(Boolean).join(', ')); }   // v1.73.2
 
   private dataSubscription?: Subscription;
 
@@ -246,6 +247,7 @@ private sessionService: SessionService,
 private employeeService: EmployeeService,
 private DepartmentServiceService:DepartmentServiceService,
    private categoryService: CatogaryService,
+   private cdr: ChangeDetectorRef,   // v1.73.2: the screen is drawn again once the rights are known (a non-administrator saw an empty page)
 
   ) {}
 
@@ -322,7 +324,7 @@ private DepartmentServiceService:DepartmentServiceService,
               
               
               try {
-                const permissionsData: any = await this.DesignationService.getDesignationsPermission(selectedSchema).toPromise();
+                const permissionsData: any = await this.DesignationService.getMyPermissions(selectedSchema).toPromise();   // v1.73.2 speed: ?me=1 – own row only (an administrator's full list took seconds, the page stayed empty)
                 console.log('Permissions data:', permissionsData);
     
                 if (Array.isArray(permissionsData) && permissionsData.length > 0) {
@@ -335,8 +337,9 @@ private DepartmentServiceService:DepartmentServiceService,
                     this.hasAddPermission = true;
                     this.hasDeletePermission = true;
                     this.hasEditPermission = true;
-                  } else if (firstItem.groups && Array.isArray(firstItem.groups) && firstItem.groups.length > 0) {
-                    const groupPermissions = firstItem.groups.flatMap((group: any) => group.permissions);
+                  } else if ((Array.isArray(firstItem.groups) && firstItem.groups.length > 0) || (Array.isArray(firstItem.codes) && firstItem.codes.length > 0)) {
+                    const groupPermissions = [...(firstItem.groups || []).flatMap((group: any) => group.permissions || []),
+                                              ...(firstItem.codes || []).map((c: string) => ({ codename: c }))];
                     console.log('Group Permissions:', groupPermissions);
     
                    
@@ -360,6 +363,7 @@ private DepartmentServiceService:DepartmentServiceService,
                 } else {
                   console.error('Permissions data is not an array or is empty.', permissionsData);
                 }
+                this.cdr.markForCheck(); this.cdr.detectChanges();
     
                 // Fetching designations after checking permissions
                 // this.fetchDesignations(selectedSchema);

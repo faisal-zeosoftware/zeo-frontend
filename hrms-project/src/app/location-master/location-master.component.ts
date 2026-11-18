@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.73.4
 import { appOn } from '../shared-ui/zeo-flags';   // v1.67.6 (setup) item 1
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, ViewChild } from '@angular/core';
@@ -657,9 +658,7 @@ closeEditModal(): void {
 
     if (this.editAsset.financial_year) {
 
-  const formattedDate = new Date(this.editAsset.financial_year)
-    .toISOString()
-    .split('T')[0];
+  const formattedDate = zLocalIso(new Date(this.editAsset.financial_year));   // v1.73.4 local day (was the UTC day: one day early)
 
     formData.append('financial_year', formattedDate);
 

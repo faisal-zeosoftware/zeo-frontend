@@ -73,3 +73,4 @@
 .t62-card { border: 1px solid #eceef5; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
 .t62-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
 @media (max-width: 640px) { .t62-fgrid, .t62-fgrid.three { grid-template-columns: 1fr; } }
+.t62-help { display: block; color: #6b6f85; font-size: 12px; margin-top: 4px; line-height: 1.4; }   /* v1.67.24 */

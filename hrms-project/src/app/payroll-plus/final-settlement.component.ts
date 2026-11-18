@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 /**
  * v1.18.0 – Final settlement (spec sections 5 and 7). One statement per end of service: salary due, notice, unused leave,
@@ -20,7 +22,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-final-settlement',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css'],
   styles: [`
 .fs-grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
@@ -145,7 +147,7 @@ table.fs-lines{width:100%;border-collapse:collapse;font-size:13px}
 export class FinalSettlementComponent implements OnInit {
   rows: any[] = []; eligible: any[] = []; cur: any = null;
   status = 'draft,submitted,validated,approved'; canStart = false; loading = false; busy = false;
-  msg = ''; msgErr = false; note = ''; payRef = ''; paidOn = new Date().toISOString().slice(0, 10);
+  msg = ''; msgErr = false; note = ''; payRef = ''; paidOn = zLocalIso();
   constructor(private http: HttpClient, private rec: ZRecordService, private cd: ChangeDetectorRef) {}
   private url(p: string, q = ''): string { return `${this.rec.api}/payroll-plus/api/${p}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`; }
   private say(m: string, err = false): void { this.msg = m; this.msgErr = err; this.cd.detectChanges(); }

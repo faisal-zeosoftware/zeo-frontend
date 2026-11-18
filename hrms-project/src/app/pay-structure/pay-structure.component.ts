@@ -1,3 +1,4 @@
+import { environment } from '../../environments/environment';
 import { Component, ViewChild } from '@angular/core';
 import { CountryService } from '../country.service';
 import { AuthenticationService } from '../login/authentication.service';
@@ -199,7 +200,16 @@ private DepartmentServiceService:DepartmentServiceService,
 
   ) {}
 
+  // v1.73.8: how many employees each payroll rule applies to (the most specific match), from the payroll health check
+  cover: Record<number, { employees: number; names: string[] }> = {};
+  loadCover(): void {
+    const sch = encodeURIComponent(localStorage.getItem('selectedSchema') || '');
+    this.http.get<any>(`${environment.apiBaseUrl}/payroll-plus/extras/api/rules/?schema=${sch}`).subscribe({
+      next: d => { this.cover = {}; for (const r of d?.rules || []) { this.cover[r.id] = { employees: r.employees, names: r.names || [] }; } },
+      error: () => { /* the column shows – */ } });
+  }
   ngOnInit(): void {
+    this.loadCover();
 
       this.loadDeparmentBranch();
     

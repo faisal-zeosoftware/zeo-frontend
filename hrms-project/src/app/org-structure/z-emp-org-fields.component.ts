@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -23,7 +24,7 @@ import { OrgField, OrgSettings, OrgSettingsService } from './org-settings.servic
 @Component({
   selector: 'z-emp-org-fields',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styles: [`
     :host { display: contents; }
     .zo-err { color: #b42318; font-size: 12px; margin-top: 2px; }

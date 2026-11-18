@@ -12,6 +12,7 @@
  *   journal              POST accounting/api/journals/build/ {source: payroll, id}
  * API (read): payroll-plus/api/workspace/runs/<id>/
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { TPipe } from '../shared-ui/i18n.service';   // v1.62.0 ui
 import { CommonModule } from '@angular/common';
@@ -28,7 +29,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-payroll-run',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PayStepsComponent, TPipe],   // v1.62.0 ui t
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent, TPipe],   // v1.62.0 ui t
   styleUrls: ['../leave-policy/leave-policy.css', './pay162.css'],
   template: `
 <div class="container">
@@ -319,18 +320,14 @@ export class PayrollRunComponent implements OnInit {
     });
   }
 
-  /** recalculate = delete the calculated run and run it again for the same month, branches and filters (before approval only) */
+  /** v1.67.24 (P-BUG-08 / 12): recalculate in place – the same run (id, numbers, history); the payslips are calculated again */
   async recalc(): Promise<void> {
     if (!(await zConfirm('Recalculate this payroll? The payslips are calculated again from the current salaries, attendance, leave, loans and overtime.'))) { return; }
-    const r = this.r; const f = r.filters || {};
-    const body = { name: r.name, year: r.year, month: r.month, payment_date: r.payment_date || null, branch_ids: f.branch_ids || [],
-      department: f.department || [], category: f.category || [], designation: f.designation || [], employees: [] };
     this.busy = true; this.msg = '';
     try {
-      await firstValueFrom(this.http.delete(apiUrl(`payroll/api/PayrollRun/${this.id}/`)));
-      const n: any = await firstValueFrom(this.http.post(apiUrl('payroll/api/PayrollRun/'), body));
-      this.router.navigate(['/main-sidebar/salary-options/payroll-run', n.id]);
-      this.say('The payroll is calculated again.');
+      const n: any = await firstValueFrom(this.http.post(wsUrl(`runs/${this.id}/recalculate/`), {}));
+      await this.load();
+      this.say(`The payroll is calculated again – ${n.payslips} payslip(s).`);
     } catch (e) { this.say(errText(e, 'The payroll could not be recalculated.'), true); }
     this.busy = false; this.cd.markForCheck();
   }

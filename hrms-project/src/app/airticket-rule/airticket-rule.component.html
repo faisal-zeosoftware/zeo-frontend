@@ -9,6 +9,7 @@
         </div>
         <div class="at-actions">
           <button type="button" class="at-btn" (click)="atGo('air-ticket-policy')">Policies</button>
+          <z-import-button *ngIf="hasAddPermission" endpoint="/payroll/api/airticket-rule/" title="Air ticket rules"></z-import-button><!-- v1.73.4 the rules from a file (the screen has cards, no list Import) -->
           <button type="button" class="at-btn primary" *ngIf="hasAddPermission" (click)="atAdd()">+ New rule</button>
         </div>
       </div>

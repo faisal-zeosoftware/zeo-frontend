@@ -22,6 +22,7 @@
  *       scheduled and carried out by the daily job, or now with "Carry out now".
  * Permissions: change_emp_master / run_employee_transfer (backend checks them too).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { OrgSettingsService } from '../org-structure/org-settings.service';   // v1.12.0
@@ -49,7 +50,7 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
 @Component({
   selector: 'app-employee-transfer',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZIfOrgDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZIfOrgDirective, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './hr-actions.css'],
   template: `
 <div class="container ha-wrap">
@@ -121,6 +122,17 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
             <label class="wide">Reason<input [(ngModel)]="form.reason" (ngModelChange)="dirty()" maxlength="255" placeholder="e.g. New project in Abu Dhabi"></label>
           </div>
 
+          <!-- v1.73.7 a new salary template (e.g. Labour → Office staff) -->
+          <div class="ha-sub">New salary template <span class="lp-muted" style="font-weight:400">(optional)</span></div>
+          <div class="ha-grid" data-tr-template>
+            <label>Salary template
+              <select [(ngModel)]="form.template" (ngModelChange)="dirty()" data-tr-tpl><option [ngValue]="null">No change</option>
+                <option *ngFor="let t of templates" [ngValue]="t.id">{{ t.name }}</option></select></label>
+            <label *ngIf="form.template" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" [(ngModel)]="form.keep_amounts" (ngModelChange)="dirty()" data-tr-keep>
+              Keep the amounts of matching items (same payroll category)</label>
+          </div>
+          <p class="lp-muted" *ngIf="form.template" style="font-size:12px;margin:4px 0 10px">Items of the old template that the new one does not have end the day before the date; new items start on the date with the amount you enter below, the kept amount or the template's default. The days before the date are paid at the old salary.</p>
+
           <div class="ha-sub">New salary amounts <span class="lp-muted" style="font-weight:400">(optional, monthly)</span></div>
           <div class="ha-sal" *ngFor="let s of sal; let i = index">
             <select [(ngModel)]="s.code" (ngModelChange)="dirty()" [attr.aria-label]="'Salary component ' + (i + 1)">
@@ -137,6 +149,15 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
               <div class="ha-card block" *ngIf="plan.blockers.length">
                 <h3>Blockers</h3>
                 <ul><li *ngFor="let b of plan.blockers">{{ b }}</li></ul>
+              </div>
+              <div class="ha-card" *ngIf="pay" data-tr-payroll>
+                <h3>Payroll in the change period</h3>
+                <p style="margin:4px 0"><b>Before:</b> {{ pay.old_rule }}</p>
+                <p style="margin:4px 0" *ngIf="pay.changes_rule"><b>After:</b> {{ pay.new_rule }}</p>
+                <p style="margin:4px 0" *ngIf="pay.paid_to">Paid up to {{ dmy(pay.paid_to) }}.</p>
+                <p style="margin:6px 0 0" *ngIf="pay.next_period && pay.next_period !== form.effective_date">
+                  <button type="button" class="lp-btn" (click)="form.effective_date = pay.next_period; preview()" data-tr-next>From the next payroll period ({{ dmy(pay.next_period) }})</button>
+                  <span class="lp-muted" style="font-size:12px"> – or keep {{ dmy(form.effective_date) }} to split the period: the old salary and rule up to the day before, the new from the date.</span></p>
               </div>
               <div class="ha-card changes" *ngIf="plan.changes.length">
                 <h3>Changes</h3>
@@ -236,6 +257,8 @@ export class EmployeeTransferComponent implements OnInit {
   dir: any[] = []; branches: any[] = []; depts: any[] = []; desigs: any[] = []; cats: any[] = []; users: any[] = []; comps: any[] = [];
   form: any = null; q = ''; cur: any = null; curManager = ''; sal: SalRow[] = [];
   plan: Plan | null = null; groups: { area: string; items: Plan['changes'] }[] = [];
+  pay: any = null; templates: any[] = [];   // v1.73.7
+  dmy(d: string): string { return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : ''; }
   detail: any = null;
   private lookupsLoaded = false;
   // v1.12.0: location / division / section / cost centre / grade / position / employment type
@@ -267,6 +290,7 @@ export class EmployeeTransferComponent implements OnInit {
     const get = async (p: string) => { try { return list(await firstValueFrom(this.http.get<any>(this.url(p)))); } catch { return []; } };
     const [dir, b, d, g, c, u, s] = await Promise.all([get('tools/api/directory/'), get('organisation/api/Branch/'), get('organisation/api/Department/'),
       get('organisation/api/Designation/'), get('organisation/api/Catogory/'), get('users/api/user/'), get('payroll/api/salarycomponent/')]);
+    get('payroll/api/salary-structure/').then(t => { this.templates = t.filter((x: any) => x.is_active !== false).sort((x: any, y: any) => String(x.name).localeCompare(String(y.name))); this.cd.detectChanges(); });   // v1.73.7
     const by = (k: string) => (x: any, y: any) => String(x[k] || '').localeCompare(String(y[k] || ''));
     this.dir = dir; this.branches = b.sort(by('branch_name')); this.depts = d.sort(by('dept_name')); this.desigs = g.sort(by('desgntn_job_title'));
     this.cats = c.sort(by('ctgry_title')); this.users = u.filter((x: any) => x.username).sort(by('username'));
@@ -294,7 +318,8 @@ export class EmployeeTransferComponent implements OnInit {
 
   // ------------------------------------------------------------ new transfer
   async openNew(): Promise<void> {
-    this.form = { employee: null, effective_date: firstOfNextMonth(), to_branch: null, to_department: null, to_designation: null, to_category: null, to_manager: null, reason: '' };
+    this.form = { employee: null, effective_date: firstOfNextMonth(), to_branch: null, to_department: null, to_designation: null, to_category: null, to_manager: null, reason: '',
+      template: null, keep_amounts: true };
     this.sal = []; this.plan = null; this.cur = null; this.curManager = ''; this.q = ''; this.say('');
     this.cd.detectChanges();
     await this.lookups(); this.cd.detectChanges();
@@ -320,7 +345,7 @@ export class EmployeeTransferComponent implements OnInit {
   }
 
   taken(code: string, row: SalRow): boolean { return this.sal.some(s => s !== row && s.code === code); }
-  dirty(): void { this.plan = null; this.groups = []; }
+  dirty(): void { this.plan = null; this.groups = []; this.pay = null; }
   isFuture(): boolean { return !!this.form?.effective_date && this.form.effective_date > iso(new Date()); }
 
   private body(): any {
@@ -328,11 +353,13 @@ export class EmployeeTransferComponent implements OnInit {
     for (const s of this.sal) { if (s.code && s.amount !== null && s.amount !== undefined && String(s.amount) !== '') { salary_changes[s.code] = Number(s.amount); } }
     return { employee: f.employee, effective_date: f.effective_date, to_branch: f.to_branch, to_department: f.to_department, to_designation: f.to_designation,
       to_category: f.to_category, to_manager: f.to_manager, salary_changes, reason: (f.reason || '').trim(),
+      template: f.template || null, keep_amounts: f.keep_amounts !== false,   // v1.73.7
       ...Object.fromEntries(this.orgFields.map(o => ['to_' + o.field, f['to_' + o.field] ?? null])) };   // v1.12.0
   }
 
   private setPlan(p: any): void {
     this.plan = { changes: p?.changes || [], warnings: p?.warnings || [], blockers: p?.blockers || [], stays: p?.stays || [] };
+    this.pay = p?.payroll || null;   // v1.73.7
     const m = new Map<string, Plan['changes']>();
     for (const c of this.plan.changes) { if (!m.has(c.area)) { m.set(c.area, []); } m.get(c.area)!.push(c); }
     this.groups = [...m.entries()].map(([area, items]) => ({ area, items }));

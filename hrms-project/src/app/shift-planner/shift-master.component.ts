@@ -4,6 +4,7 @@
  * night allowances, branches – ShiftPlanner.ShiftRule). Bulk upload with preview and a CSV template.
  * API: shift-master/, shift-master/<id>/, upload/shifts/, template/shifts/, meta/
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +21,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-sp-shift-master',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">
@@ -56,7 +57,8 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           <label>Code<input [(ngModel)]="form.code" maxlength="20" placeholder="e.g. MOR"><span class="sp-err" *ngIf="err['code']">{{ err['code'] }}</span></label>
           <label>Start time<input type="time" [(ngModel)]="form.start_time"><span class="sp-err" *ngIf="err['start_time']">{{ err['start_time'] }}</span></label>
           <label>End time<input type="time" [(ngModel)]="form.end_time"><span class="sp-err" *ngIf="err['end_time']">{{ err['end_time'] }}</span>
-            <small class="lp-muted" style="font-weight:400" *ngIf="crosses()">Ends the next day (night shift).</small></label>
+            <small class="lp-muted" style="font-weight:400" *ngIf="crosses() && form.start_time !== form.end_time">Ends the next day (night shift).</small>
+            <small class="lp-muted" style="font-weight:400" *ngIf="form.start_time && form.start_time === form.end_time" data-sm-24h>24-hour duty – ends at the same time the next day.</small></label>
           <label>Break (minutes)<input type="number" min="0" [(ngModel)]="form.break_minutes"><span class="sp-err" *ngIf="err['break_minutes']">{{ err['break_minutes'] }}</span></label>
           <label>Colour<input type="color" [(ngModel)]="form.colour" style="padding:2px"><span class="sp-err" *ngIf="err['colour']">{{ err['colour'] }}</span></label>
           <label>Late check-in allowed (min)<input type="number" min="0" [(ngModel)]="form.grace_in_minutes"><span class="sp-err" *ngIf="err['grace_in_minutes']">{{ err['grace_in_minutes'] }}</span></label>
@@ -100,12 +102,12 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
       </div>
 
       <div class="lp-scroll">
-        <table class="lp-mini">
+        <table class="lp-mini" data-zl-endpoint="/calendars/api/shifts/"><!-- v1.73.4 Import into the shift list ("cannot be imported" before) -->
           <thead><tr><th>Shift</th><th>Time</th><th>Break</th><th>Hours</th><th>Grace in / out</th><th>Full / half day</th><th>OT after</th><th>Allowances</th><th>Branches</th><th>Active</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let s of rows">
               <td><span class="sp-swatch" [style.background]="s.colour"></span><b>{{ s.name }}</b><span class="lp-muted" style="margin-left:6px">{{ s.code }}</span></td>
-              <td>{{ s.start_time ? s.start_time + '–' + s.end_time : 'Day off' }}<span class="lp-muted" *ngIf="s.night_shift"> · night</span>
+              <td>{{ s.start_time ? s.start_time + '–' + s.end_time : 'Day off' }}<span class="lp-muted" *ngIf="s.duty_24h"> · 24 h</span><span class="lp-muted" *ngIf="s.night_shift && !s.duty_24h"> · night</span>
                 <div class="lp-muted" *ngIf="s.segments?.length" data-split-row>split: {{ partsText(s) }}</div>
                 <div class="lp-muted" *ngIf="s.skills?.length">skills: {{ skillsText(s) }}</div></td>
               <td>{{ s.break_minutes }} min</td><td>{{ s.hours }}</td>

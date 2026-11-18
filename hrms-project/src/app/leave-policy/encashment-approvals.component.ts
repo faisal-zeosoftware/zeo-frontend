@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -14,7 +16,7 @@ import { COUNTRY_PACK_UI, cpPack } from '../shared-ui/country-pack.service';   /
 @Component({
   selector: 'app-encashment-approvals',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['./leave-policy.css'],
   styles: [`
 .enc-steps{min-width:200px}.enc-step{display:flex;gap:6px;align-items:flex-start;font-size:12px;line-height:1.4;color:#5d6670}
@@ -132,7 +134,7 @@ export class EncashmentApprovalsComponent implements OnInit {
 
   async act(r: any, action: 'approve' | 'reject'): Promise<void> {
     let remarks = '';
-    if (action === 'reject') { remarks = prompt('Reason for rejecting') || ''; if (!remarks) { return; } }
+    if (action === 'reject') { remarks = (await zAsk('Reason for rejecting')) || ''; if (!remarks) { return; } }
     this.busy = true;
     try {
       const d = await firstValueFrom(this.http.post<any>(this.url('leave-policy/api/encashments/'), { id: r.id, action, remarks }));
@@ -144,7 +146,7 @@ export class EncashmentApprovalsComponent implements OnInit {
 
   /** v1.18.0: HR confirms the balance / Finance verifies the amount (approval chain switched on in the payroll controls). */
   async step(r: any): Promise<void> {
-    const note = prompt(r.steps.next === 'hr' ? 'Note (balance and eligibility checked)' : 'Note (amount verified)') ?? null;
+    const note = (await zAsk(r.steps.next === 'hr' ? 'Note (balance and eligibility checked)' : 'Note (amount verified)')) ?? null;
     if (note === null) { return; }
     this.busy = true;
     try {

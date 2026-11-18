@@ -124,6 +124,16 @@
 
     </mat-select>
   </mat-form-field>
+  <!-- v1.73.7 default amount or % of Basic per item: fills an employee's empty amounts when they get this template -->
+  <div class="tpl-defs" *ngIf="components?.length" data-tpl-defaults>
+    <div style="font-weight:600;font-size:13px;margin:10px 0 4px">{{ 'Default amounts' | t }} <span style="font-weight:400;color:#6b7185;font-size:12px">{{ '(optional – fill only empty amounts, never change an amount already entered)' | t }}</span></div>
+    <div *ngFor="let c of components" style="display:flex;gap:8px;align-items:center;margin:4px 0" [attr.data-tpl-def]="compName(c)">
+      <span style="min-width:180px;font-size:13px">{{ compName(c) }}</span>
+      <select [(ngModel)]="defOf(c).mode" [ngModelOptions]="{standalone: true}" style="height:32px;border:1px solid #dfe1ea;border-radius:8px;padding:0 6px">
+        <option value="amount">{{ 'Amount' | t }}</option><option value="percent">{{ '% of Basic' | t }}</option></select>
+      <input type="number" min="0" step="0.01" [(ngModel)]="defOf(c).value" [ngModelOptions]="{standalone: true}" style="width:120px;height:32px;border:1px solid #dfe1ea;border-radius:8px;padding:0 8px">
+    </div>
+  </div>
 </div>
 
                   <div class="col-md-12">

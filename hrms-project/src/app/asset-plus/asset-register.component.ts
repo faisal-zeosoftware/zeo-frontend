@@ -1,4 +1,6 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.73.4
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +14,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-asset-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, AssetFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, AssetFormComponent, ZListDirective, ZImportButtonComponent],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="container">
@@ -25,6 +27,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         </div>
         <div class="ex-actions">
           <button type="button" class="ex-btn" (click)="exportCsv()" [disabled]="!rows.length">Export CSV</button>
+          <z-import-button *ngIf="rights.master_add" endpoint="/organisation/api/assets/" title="Assets"></z-import-button><!-- v1.73.4 assets from a file -->
           <button type="button" class="ex-btn primary" *ngIf="rights.master_add" (click)="creating = true">+ New asset</button>
         </div>
       </div>

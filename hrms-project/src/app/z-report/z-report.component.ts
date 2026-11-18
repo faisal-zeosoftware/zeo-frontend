@@ -49,6 +49,9 @@ export class ZReportComponent implements OnInit, OnDestroy {
   notes: string[] = [];   // v1.12: how the figures are worked out (from the report)
   hasPeriod = false;
   asOf: string | null = null;   // v1.20.2: snapshot reports (gratuity) as of a date
+  colMode: string | null = null;   // v1.73.7 payroll reports: 'category' (default) | 'item'
+  colPick = '';
+  colLabels: string[] = ['Payroll category', 'Salary item'];
   from = '';
   to = '';
   preset = '';
@@ -105,6 +108,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.from = q.get('from') || ''; this.to = q.get('to') || ''; this.preset = '';
       if (this.key !== this.presetsFor) { this.presetsFor = this.key; this.maxMonths = 0; this.presets = [...ZReportComponent.ALL_PRESETS]; }   // v1.67.17
       this.asOf = q.get('as_of') || null;
+      this.colPick = q.get('cols') || (() => { try { return localStorage.getItem('zrep-cols') || ''; } catch { return ''; } })();
       this.drillF = q.keys.filter(k => k.startsWith('f_')).map(k => ({ key: k.slice(2), label: k.slice(2), value: q.get(k) || '' }));
       this.nz = q.get('nz') || '';
       this.run();
@@ -148,6 +152,13 @@ export class ZReportComponent implements OnInit, OnDestroy {
 
   private seq = 0;
 
+  /** v1.73.7: columns by payroll category or by salary item – remembered for the next payroll report */
+  setColMode(m: string): void {
+    this.colPick = m === 'item' ? 'item' : 'category';
+    try { localStorage.setItem('zrep-cols', this.colPick); } catch { /* ignore */ }
+    this.run();
+  }
+
   async run(): Promise<void> {
     if (!this.key) { return; }
     const seq = ++this.seq;   // only the latest run may fill the screen (fast drill-downs, back button)
@@ -159,6 +170,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
     if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
     if (branches.length) { q += `&branch=${branches.join(',')}`; }
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
+    if (this.colPick) { q += `&cols=${this.colPick}`; }
     q += this.locQ();
     try {
       const d = await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/reports/${this.key}/${q}`));
@@ -170,7 +182,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.ui = d.ui || {}; this.section = d.section || '';
       this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period;
       // v1.67.17: a report whose description says "up to N months" never accepts a year – hide This year / Last year from the start
-      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
+      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary item']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
       if (d.period) { this.from = d.period.from; this.to = d.period.to; }
       this.preset = this.presets.find(p => { const [a, b] = this.range(p.k); return a === this.from && b === this.to; })?.k || '';
       this.columns = i18nLocalize(cpServerFields(d.columns || [], this.cp)); this.all = d.rows; this.serverTotals = d.totals || {};
@@ -231,6 +243,37 @@ export class ZReportComponent implements OnInit, OnDestroy {
     this.dashBusy = false; this.cd.detectChanges();
   }
 
+  /** v1.69.0: the report as the screen shows it (period, branch, filters, sort, columns, groups) as a PDF on the company letterhead. */
+  printing = false;
+  async printPdf(): Promise<void> {
+    this.printing = true; this.note = ''; this.cd.detectChanges();
+    const s = localStorage.getItem('selectedSchema') || '';
+    let branches: number[] = [];
+    try { branches = JSON.parse(localStorage.getItem('selectedBranchIds') || '[]'); } catch { branches = []; }
+    let q = `?schema=${encodeURIComponent(s)}`;
+    if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
+    if (branches.length) { q += `&branch=${branches.join(',')}`; }
+    if (this.asOf) { q += `&as_of=${this.asOf}`; }
+    if (this.colPick) { q += `&cols=${this.colPick}`; }   // v1.73.7
+    q += this.locQ();
+    const win = window.open('', '_blank');   // opened in the click, so the browser does not block it
+    try {
+      const shown = this.lists?.first?.csvNow() || null;
+      const blob = await firstValueFrom(this.http.post(`${this.rec.api}/dashboard/api/reports/${this.key}/pdf/${q}`, shown ? { csv: shown.text } : {}, { responseType: 'blob' }));
+      const url = URL.createObjectURL(blob);
+      if (win) { win.location.href = url; } else {
+        const a = document.createElement('a'); a.href = url; a.download = `${this.key}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e: any) {
+      win?.close();
+      let msg = 'The PDF could not be made.';
+      try { const t = e?.error instanceof Blob ? JSON.parse(await e.error.text()) : e?.error; msg = t?.detail || msg; } catch { /* keep the default */ }
+      this.note = msg; this.noteErr = true;
+    }
+    this.printing = false; this.cd.detectChanges();
+  }
+
   /** Sends the report, as now filtered by period and branch, to the user's e-mail (CSV). */
   async email(): Promise<void> {
     this.sending = true; this.note = ''; this.cd.detectChanges();
@@ -241,6 +284,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
     if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
     if (branches.length) { q += `&branch=${branches.join(',')}`; }
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
+    if (this.colPick) { q += `&cols=${this.colPick}`; }   // v1.73.7
     q += this.locQ();
     try {
       // v1.16.0: the file follows the screen – filters, sort, visible columns and group by (a column per group level)

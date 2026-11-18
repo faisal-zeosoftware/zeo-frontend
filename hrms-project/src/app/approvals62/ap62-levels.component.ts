@@ -9,6 +9,7 @@
  * levels) and the levels (role, approver, and – where the kind has it – escalate to and after how long). Errors next to the
  * field, Save / Save and add another, a toast instead of the pop-up. Same APIs and bodies as the old pop-ups (PUT on edit).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ZPortalDirective } from '../shared-ui/z-portal.directive';   // v1.67.8 (fixes) item 13
@@ -30,7 +31,7 @@ interface Lv { role: string; approver: number | null; escalate_to: number | null
   selector: 'app-ap62-levels',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css', './ap62.css'],
   template: `
 <div class="container hr-page" [attr.data-t62]="'ap-' + k.key" data-ap62="levels">

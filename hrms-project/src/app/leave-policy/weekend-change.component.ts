@@ -4,6 +4,7 @@
  * (old → new days, balance difference) with Recalculate / Keep as approved per approved leave; leaves in a paid payroll period
  * never change. API: /leave-policy/api/weekend-change/ (GET history + options, POST action preview | apply).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ import { httpErrorText } from '../shared-ui/z-http-error.interceptor';
 @Component({
   selector: 'app-weekend-change',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./leave-policy.css'],
   styles: [`.wc-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
     .wc-card h2 { font-size: 15px; margin: 0 0 10px; } .wc-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }

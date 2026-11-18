@@ -1,4 +1,5 @@
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ const API = '/tools/api/workbooks/';
 @Component({
   selector: 'z-data-workbook',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [ZAD_STYLES + `
@@ -69,6 +70,7 @@ const API = '/tools/api/workbooks/';
     </div>
     <div class="zad-act" style="margin-top:0">
       <button type="button" class="zad-btn zwb-big" (click)="template()" [disabled]="busy" data-wb-template><mat-icon>download</mat-icon>Download the template</button>
+      <button type="button" class="zad-btn zwb-big" (click)="demo()" [disabled]="busy" data-wb-demo title="A fictional company (Desert Palm Trading LLC) with 14 employees and three months of leave and payroll – load it into a new, empty company to try ZEO"><mat-icon>science</mat-icon>Download the demo workbook</button>
       <button type="button" class="zad-btn primary zwb-big" (click)="pick.click()" [disabled]="busy || running" data-wb-upload-btn><mat-icon>upload</mat-icon>Upload a workbook</button>
       <input #pick type="file" accept=".xlsx,.xlsm" hidden (change)="upload($any($event.target).files?.[0]); pick.value = ''" data-wb-file>
     </div>
@@ -85,6 +87,7 @@ const API = '/tools/api/workbooks/';
     <div class="zwb-drop" (click)="pick.click()" (dragover)="$event.preventDefault(); over = true" (dragleave)="over = false" (drop)="drop($event)" [class.over]="over" data-wb-drop>
       <mat-icon>cloud_upload</mat-icon><b>Drop the workbook here, or click to choose it</b>
       <span class="zad-muted">.xlsx up to 30 MB · start from the template: it explains every column and the order of the sheets</span>
+      <span class="zad-muted" data-wb-demo-hint>To try ZEO first: Download the demo workbook – a fictional trading company with 14 employees and three months of leave, payroll and WPS – and load it into a new, empty company.</span>
     </div>
   </section>
 
@@ -253,6 +256,7 @@ export class ZDataWorkbookComponent extends ZAdminBase implements OnInit, OnDest
       this.cd.markForCheck(); this.poll();
     }, 2000);
   }
+  async demo(): Promise<void> { await this.act(() => downloadBlob(this.http, this.u(`${API}demo/`), 'ZEO_Demo_Data_Desert_Palm_Trading.xlsx')); }   // v1.67.25 (item 1.62.9)
   async template(): Promise<void> { await this.act(() => downloadBlob(this.http, this.u(`${API}template/`), 'ZEO_Client_Data_Template_1.62.0.xlsx')); }
   async report(h?: any): Promise<void> {
     const up = h ? h.upload : this.cur.id; const rid = h ? h.id : this.run?.id;

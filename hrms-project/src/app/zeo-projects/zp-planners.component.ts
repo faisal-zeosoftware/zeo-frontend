@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.67.24
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,14 +8,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ZP_BASE, ZpApiService, csv, day, money, today } from './zp-api.service';
 import { ZpServiceReportComponent } from './zp-field.component';   // v1.67.14
 
-const plus = (d: string, n: number): string => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
-const monday = (d = today()): string => { const x = new Date(d + 'T00:00:00'); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return x.toISOString().slice(0, 10); };
+const plus = (d: string, n: number): string => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return zLocalIso(x); };
+const monday = (d = today()): string => { const x = new Date(d + 'T00:00:00'); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return zLocalIso(x); };
 
 /** v1.67.13 (collections) – Collection planner: opening balances, CRM, projects and AMC; follow-ups in the To-do list; report. */
 @Component({
   selector: 'app-zp-collection-planner',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -226,7 +229,7 @@ export class ZpCollectionPlannerComponent implements OnInit {
     } catch (e) { this.ferr = ZpApiService.error(e); }
   }
   async cancelLine(): Promise<void> {
-    if (!confirm('Cancel this planned collection?')) return;
+    if (!(await zConfirm('Cancel this planned collection?', { danger: true }))) return;   // v1.67.24
     try { await this.api.patch(`collections/${this.f.id}/`, { status: 'cancelled', comment: this.f.comment || 'Cancelled' }); this.f = null; await this.load(); }
     catch (e) { this.ferr = ZpApiService.error(e); }
   }
@@ -253,7 +256,7 @@ export class ZpCollectionPlannerComponent implements OnInit {
 @Component({
   selector: 'app-zp-support-planner',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpServiceReportComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpServiceReportComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -431,7 +434,7 @@ export class ZpSupportPlannerComponent implements OnInit {
     } catch (e) { this.ferr = ZpApiService.error(e); }
   }
   async cancelJob(): Promise<void> {
-    if (!confirm('Cancel this job? The ticket stays open.')) return;
+    if (!(await zConfirm('Cancel this job? The ticket stays open.', { danger: true }))) return;   // v1.67.24
     try { await this.api.patch(`support-planner/${this.f.id}/`, { status: 'cancelled' }); this.f = null; await this.load(); } catch (e) { this.ferr = ZpApiService.error(e); }
   }
   go(path: any[]): void { this.router.navigate([ZP_BASE, ...path]); }

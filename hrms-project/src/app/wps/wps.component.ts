@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -503,7 +504,7 @@ downloadSIFFile(): void {
   const sifContent = lines.join('\r\n');
   const blob = new Blob([sifContent], { type: 'text/plain;charset=utf-8' });
   const est = (data.establishments || []).length > 1 ? `_${data.summary?.employer_id}` : '';
-  const fileName = `SIF_${this.selectedPayrollId}${est}_${new Date().toISOString().slice(0, 10)}.sif`;
+  const fileName = `SIF_${this.selectedPayrollId}${est}_${zLocalIso()}.sif`;
   FileSaver.saveAs(blob, fileName);
   this.logMade('sif');   // v1.62.0 payroll
 }

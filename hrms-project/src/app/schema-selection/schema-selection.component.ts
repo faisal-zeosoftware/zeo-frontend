@@ -11,10 +11,11 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.67.1 (companies)
 interface MyCompany {
   id: number; name: string; schema_name: string; country: string; city: string; industry: string;
   state_label: string; logo: string; apps: string[]; neutralized?: boolean; copy_of?: string;
+  demo?: { level: string; from: string; to: string; made: string } | null;   // v1.73.15 demo data
   account?: number | null; extra?: boolean; where?: string; read_only?: boolean; moving?: boolean;   // v1.23.0 ZEO Cloud (moving: v1.24.0)
   // v1.67.1 (companies): inactive companies are listed only for their owner / administrators; can_manage = may make
   // inactive / active and delete
-  state?: 'active' | 'inactive'; can_manage?: boolean; inactive_by?: string; inactive_at?: string; inactive_db?: boolean;
+  state?: 'active' | 'inactive' | 'creating'; creating?: { job: string; percent?: number; step?: string; detail?: string } | null; can_manage?: boolean; inactive_by?: string; inactive_at?: string; inactive_db?: boolean;
 }
 
 /** v1.23.0 ZEO Cloud account of the companies in the list */
@@ -61,6 +62,7 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
   fresh = '';
   dupSteps = ['Copying the data', 'Registering the company', 'Giving access to the users', 'Finishing'];
   private poll: any = null;
+  private creatingTimer: any = null;   // v1.73.4
   // v1.23.0 ZEO Cloud
   accounts: CloudAcc[] = [];
   notices: { id: number; text: string }[] = [];
@@ -81,6 +83,69 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     try { this.last = localStorage.getItem('zeo:lastCompany') || ''; } catch { this.last = ''; }
     this.load();
+    this.demoLoad();   // v1.73.15
+  }
+
+  // ------------------------------------------------------------------ v1.73.15 demo data
+  demoInfo: any = null;   // GET /users/api/demo-data/ – null when this user may not make demo data
+  demoJob: any = null;
+  demoBusy = false;
+  demoMsg = '';
+  private demoTimer: any = null;
+  demoLoad(): void {
+    this.http.get<any>(`${environment.apiBaseUrl}/users/api/demo-data/`).subscribe({
+      next: r => { this.demoInfo = r; this.demoJob = r?.job || null; this.demoWatch(); },
+      error: () => { this.demoInfo = null; },
+    });
+  }
+  private demoWatch(): void {
+    clearTimeout(this.demoTimer);
+    if (this.demoJob?.state !== 'running') { return; }
+    this.demoTimer = setTimeout(() => {
+      this.http.get<any>(`${environment.apiBaseUrl}/users/api/demo-data/job/${this.demoJob.job}/`).subscribe({
+        next: st => {
+          const before = this.demoJob?.done || 0;
+          this.demoJob = st;
+          if ((st?.done || 0) !== before || st?.state !== 'running') { this.load(true); }   // a demo company is ready: list it
+          if (st?.state !== 'running') { this.demoLoad(); } else { this.demoWatch(); }
+        },
+        error: () => this.demoWatch(),
+      });
+    }, 5000);
+  }
+  demoCompanies(): MyCompany[] { return this.companies.filter(c => !!c.demo); }
+  demoRange(c: MyCompany): string {
+    const f = (x: string) => x ? x.slice(5, 7) + '/' + x.slice(0, 4) : '';
+    return c.demo ? (c.demo.from === c.demo.to ? f(c.demo.to) : `${f(c.demo.from)} – ${f(c.demo.to)}`) : '';
+  }
+  demoStale(): boolean {
+    const made = this.demoCompanies().map(c => c.demo?.made || '').sort()[0];
+    return !!made && (Date.now() - new Date(made).getTime()) > 31 * 86400000;
+  }
+  demoFailedNames(): string {
+    return (this.demoJob?.companies || []).filter((c: any) => c.state === 'failed').map((c: any) => `${i18nT(c.country)} – ${i18nT(c.industry)}`).join(', ');
+  }
+  demoMinLeft(): number { return Math.max(1, Math.round((this.demoJob?.seconds_left || 60) / 60)); }
+  demoStateLabel(d: any): string {
+    const m: Record<string, string> = { waiting: 'Waiting', creating: 'Creating the company', loading: 'Loading the data', done: 'Ready', failed: 'Could not be made' };
+    return i18nT(m[d.state] || d.state) + (d.state === 'done' && d.failed ? ' – ' + i18nT('{0} rows skipped', [d.failed]) : '');
+  }
+  async demoRefresh(): Promise<void> {
+    if (!await zConfirm(i18nT('Make the demo companies again with the latest months? Everything typed into them is replaced.'),
+                        { title: i18nT('Refresh demo data?'), ok: 'Refresh' })) { return; }
+    this.demoBusy = true; this.demoMsg = '';
+    this.http.post<any>(`${environment.apiBaseUrl}/users/api/demo-data/refresh/`, {}).subscribe({
+      next: r => { this.demoBusy = false; this.demoJob = r.status; this.demoWatch(); },
+      error: e => { this.demoBusy = false; this.demoMsg = e?.error?.detail || i18nT('The demo data could not be refreshed.'); },
+    });
+  }
+  async demoRemove(): Promise<void> {
+    if (!await zConfirm(i18nT('Delete every demo company? Real companies are not touched.'), { title: i18nT('Remove demo companies?'), ok: 'Remove' })) { return; }
+    this.demoBusy = true; this.demoMsg = '';
+    this.http.delete<any>(`${environment.apiBaseUrl}/users/api/demo-data/`).subscribe({
+      next: r => { this.demoBusy = false; this.demoMsg = i18nT('{0} demo companies removed.', [(r.removed || []).length]); this.load(true); },
+      error: e => { this.demoBusy = false; this.demoMsg = e?.error?.detail || i18nT('The demo companies could not be removed.'); },
+    });
   }
 
   load(quiet = false): void {
@@ -100,6 +165,15 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
         // the company opened last comes first; the others by name
         this.companies = [...list.filter(c => c.schema_name === this.last), ...list.filter(c => c.schema_name !== this.last)];
         this.loading = false;
+        // v1.73.4: a company being created refreshes the list until it can be opened
+        clearTimeout(this.creatingTimer);
+        if (list.some((c: any) => c.state === 'creating')) { this.creatingTimer = setTimeout(() => this.load(true), 15000); }
+        // v1.67.26 (item 237): on a company's own address (custom domain) that company opens straight away
+        if (!new URLSearchParams(location.search).has('choose') && !/^(localhost|127\.|\d+\.\d+\.\d+\.\d+$)/.test(location.hostname)) {
+          this.http.get<any>(`${environment.apiBaseUrl}/cloud/api/domain-company/`, { params: { host: location.hostname } }).subscribe({
+            next: dc => { const c = dc?.schema ? this.companies.find(x => x.schema_name === dc.schema && !x.moving && x.state !== 'inactive') : null; if (c) { this.open(c); } },
+            error: () => { /* no custom domain */ } });
+        }
         // v1.62.1: "open this company next time" – straight into the last company (the top-bar menu still switches)
         if (this.autoOpen && this.last && !new URLSearchParams(location.search).has('choose')) {
           const c = this.companies.find(x => x.schema_name === this.last && !x.moving && x.state !== 'inactive');   // v1.67.1 (companies)
@@ -158,7 +232,7 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
   }
 
   open(c: MyCompany, to = ''): void {   // v1.62.1 to: the page to open (the new company's setup guide)
-    if (this.opening) { return; }
+    if (this.opening || (c as any).state === 'creating') { return; }   // v1.73.4
     this.opening = c.schema_name;
     try {
       localStorage.setItem('selectedSchema', c.schema_name);
@@ -237,7 +311,7 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     this.open(c);
   }
 
-  ngOnDestroy(): void { this.stopPoll(); }
+  ngOnDestroy(): void { this.stopPoll(); clearTimeout(this.creatingTimer); }
 
   // ---- v1.23.0 ZEO Cloud: grouped by account, create a company in an account ----
   groups(): { acc: CloudAcc | null; list: MyCompany[] }[] {

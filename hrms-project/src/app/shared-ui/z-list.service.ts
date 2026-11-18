@@ -1,6 +1,6 @@
 import { Injectable, InjectionToken, Injector } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest, HttpResponse } from '@angular/common/http';
-import { Observable, from, of, throwError } from 'rxjs';
+import { Observable, firstValueFrom, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, shareReplay, tap } from 'rxjs/operators';
 import { checkValue } from './field-types';
 import { environment } from '../../environments/environment';
@@ -134,7 +134,9 @@ export class ZListService {
           const admin = !!p.is_superuser || (all.length > 1 && !all.some(x => me !== null && Number(x.profile) === me));
           return { admin, codes };
         }),
-        catchError(() => of({ admin: false, codes: new Set<string>() })), shareReplay(1));
+        // v1.73.2 (test run): a slow or failed rights request (cold server) was remembered as "no rights" for the whole session,
+        // so pages such as Resignation approvals showed "No access" to their approver. The failure is marked and not kept.
+        catchError(() => { this.perms$ = undefined; return of({ admin: false, codes: new Set<string>(), failed: true } as any); }), shareReplay(1));
     }
     return this.perms$;
   }
@@ -163,7 +165,30 @@ export class ZListService {
   }
 
   importRows(endpoint: string, rows: any[], dryRun: boolean, extra: any = {}): Observable<any> {
-    return this.http.post(`${this.api}/tools/api/import/?schema=${this.schema}`, { endpoint, rows, dry_run: dryRun, ...extra });
+    const url = `${this.api}/tools/api/import/?schema=${this.schema}`;
+    const PART = 200;   // v1.73.4: a large file goes in parts – one request may take at most 300 s (2,795 documents took longer)
+    if (rows.length <= PART) {
+      return this.http.post(url, { endpoint, rows, dry_run: dryRun, ...extra });
+    }
+    // the rows of the earlier parts go with the check (without file contents) so links and duplicates across parts are found;
+    // the parts of an import are kept as one import (one Undo)
+    const lean = (r: any) => { const o: any = {}; Object.keys(r || {}).forEach(k => { const v = r[k]; o[k] = (typeof v === 'string' && v.startsWith('data:')) ? '' : v; }); return o; };
+    return new Observable<any>(sub => {
+      (async () => {
+        const all: any = { dry_run: dryRun, total: rows.length, ok: 0, failed: 0, results: [], batch: null };
+        try {
+          for (let s = 0; s < rows.length; s += PART) {
+            const body: any = { endpoint, rows: rows.slice(s, s + PART), dry_run: dryRun, row_offset: s, ...extra };
+            if (dryRun && s) { body.prior_rows = rows.slice(0, s).map(lean); }
+            if (!dryRun && all.batch) { body.batch = all.batch; }
+            const r: any = await firstValueFrom(this.http.post(url, body));
+            all.ok += r.ok || 0; all.failed += r.failed || 0; all.results.push(...(r.results || []));
+            if (r.batch) { all.batch = r.batch; }
+          }
+          sub.next(all); sub.complete();
+        } catch (e) { sub.error(e); }
+      })();
+    });
   }
   /** v1.52.0 – the column mapping remembered for this file layout, and undo of an import. */
   importMapping(endpoint: string, headers: string[]): Observable<any> {

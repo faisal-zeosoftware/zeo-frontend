@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -31,7 +32,7 @@ const BLANK_LINE = {
 @Component({
   selector: 'app-leave-policies',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['./leave-policy.css'],
   template: `
 <div class="container">
@@ -122,9 +123,9 @@ const BLANK_LINE = {
           <div class="lp-scroll">
             <table zPlain class="lp-lines">
               <thead><tr>
-                <th>Leave type</th><th>Days / year</th><th title="More days as service grows, e.g. from service year 3: 26 days">By length of service</th><th>How earned</th><th title="Part month / part year on joining and leaving, or by the days actually worked">Prorate</th><th>Fixed days a month</th><th title="Unpaid leave days in a month reduce what is earned">Unpaid leave reduces</th><th title="Days worked prorate: where the days worked come from, and whether paid leave counts as worked">Days worked from</th><th>First-year rule</th><th>Count</th><th>Gender</th><th>Min. service (months)</th><th>After probation</th>
-                <th>Notice (days)</th><th>Max / request</th><th>Max / year</th><th>Times in service</th><th>Document</th><th>Allow negative</th><th title="Pay during the leave, counted from the start of the leave year: days at pay %. UAE sick leave: 15@100, 30@50, 45@0">Pay during leave (days &#64; pay %)</th>
-                <th title="Days kept at the leave-year end. Empty: all (monthly leave) / none (yearly leave)">Carry forward max</th><th>Carried days expire after (months)</th><th>Above the limit</th><th>Encashable</th><th>Encash max / year</th><th title="Compensatory off: hours worked on a weekend / holiday for a full day">Comp off: hours for 1 day</th><th>Hours for ½ day</th><th>Comp off expires after (days)</th><th>Law</th><th></th></tr></thead>
+                <th class="lp-stick">Leave type</th><th>Days / year</th><th title="More days as service grows, e.g. from service year 3: 26 days">By length of service</th><th>How earned</th><th title="Part month / part year on joining and leaving, or by the days actually worked">Prorate</th><th>Fixed days a month</th><th title="Unpaid leave days in a month reduce what is earned">Unpaid leave reduces</th><th title="Days worked prorate: where the days worked come from, and whether paid leave counts as worked">Days worked from</th><th title="How the first leave year is given">First-year rule</th><th title="Calendar days or working days (weekends and holidays not counted)">Count days</th><th title="Who can take it">Gender</th><th>Min. service (months)</th><th title="Only after the probation">After probation only</th>
+                <th title="Days before the start the request must be made">Notice (days)</th><th title="Most days in one request">Max days / request</th><th title="Most days in a leave year">Max days / year</th><th title="How many times in the whole service, e.g. Hajj once">Times in service</th><th title="An attachment is needed, e.g. medical certificate">Document needed</th><th title="Can go below 0 (days taken in advance)">Allow negative balance</th><th title="Pay during the leave, counted from the start of the leave year: days at pay %. UAE sick leave: 15@100, 30@50, 45@0">Pay during leave (days &#64; pay %)</th>
+                <th title="Days kept at the leave-year end. Empty: all (monthly leave) / none (yearly leave)">Carry forward max</th><th>Carried days expire after (months)</th><th>Above the limit</th><th title="Unused days can be paid out">Encashable</th><th title="Most days paid out in a year">Encash max days / year</th><th title="Compensatory off: hours worked on a weekend / holiday for a full day">Comp off: hours for 1 day</th><th>Hours for ½ day</th><th>Comp off expires after (days)</th><th title="Labour law article">Law article</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let l of edit.lines; let i = index">
                   <td class="name">{{ typeName(l.leave_type_id) }}<small>{{ typePaid(l.leave_type_id) }}</small></td>
@@ -234,7 +235,7 @@ const BLANK_LINE = {
         <p class="lp-muted" *ngIf="!ap">Loading…</p>
         <ng-container *ngIf="ap">
           <h3 class="lp-h">Who holds each role</h3>
-          <p class="lp-muted">Approval levels can name a role instead of a person. When someone leaves, change it here once. If nobody holds a role, the request goes to the branch HR manager, then the company HR manager, then a company admin – it is never approved automatically and never goes to the employee themselves.</p>
+          <p class="lp-muted">Approval levels can name a role instead of a person, so when someone leaves you change it here once. A level whose role nobody holds goes to the branch HR manager, then the company HR manager, then a company administrator. A request is never sent to the employee who asked, and it is approved without an approver only when its leave type is set to "No approval".</p>
           <table zPlain class="lp-mini lp-roles">
             <thead><tr><th>Role</th><th>For</th><th>User</th></tr></thead>
             <tbody>
@@ -251,7 +252,7 @@ const BLANK_LINE = {
             <thead><tr><th>Leave type</th><th>Branches</th><th>Approval</th><th>Level</th><th>Approver</th><th>User</th><th>Escalate after (days / hours)</th><th>Escalate to (role)</th><th>Escalate to (user)</th></tr></thead>
             <tbody>
               <ng-container *ngFor="let w of ap.workflows">
-                <tr *ngIf="!w.levels.length || w.approval_type !== 'multi_approval'"><td><b>{{ w.leave_type }}</b></td><td>{{ w.branches.join(', ') }}</td><td>{{ w.approval_type_label }}</td><td colspan="6" class="lp-muted">{{ w.approval_type === 'reporting_manager' ? 'Reporting manager → branch HR → company HR if missing' : w.approval_type === 'no_approval' ? 'Approved without approval' : 'No levels set' }}</td></tr>
+                <tr *ngIf="!w.levels.length || w.approval_type !== 'multi_approval'"><td><b>{{ w.leave_type }}</b></td><td>{{ w.branches.join(', ') }}</td><td>{{ w.approval_type_label }}</td><td colspan="6" class="lp-muted">{{ w.approval_type === 'reporting_manager' ? 'The employee\'s reporting manager (branch HR manager, then company HR manager when there is none)' : w.approval_type === 'no_approval' ? 'No approval – approved as soon as it is saved' : 'No levels set yet – add them under HR › Approval rules' }}</td></tr>
                 <ng-container *ngIf="w.approval_type === 'multi_approval'"><tr *ngFor="let l of w.levels; let i = index">
                   <td><b *ngIf="i === 0">{{ w.leave_type }}</b></td><td>{{ i === 0 ? w.branches.join(', ') : '' }}</td><td>{{ i === 0 ? w.approval_type_label : '' }}</td><td>{{ l.level }}</td>
                   <td><select [(ngModel)]="l.role" [attr.aria-label]="w.leave_type + ' level ' + l.level + ' approver'"><option *ngFor="let r of ap.roles" [value]="r[0]">{{ r[1] }}</option></select></td>

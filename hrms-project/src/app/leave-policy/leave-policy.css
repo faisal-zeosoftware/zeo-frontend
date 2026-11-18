@@ -41,8 +41,11 @@
 .lp-catpick input { height: auto; accent-color: #5b4ff5; }
 
 .lp-lines { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.lp-scroll { overflow-x: auto; border: 1px solid #e3e5ef; border-radius: 10px; margin-top: 10px; }
-.lp-lines th { background: #5b4ff5; color: #fff; font-weight: 600; text-align: left; padding: 8px; white-space: nowrap; position: sticky; top: 0; }
+.lp-scroll { overflow: auto; max-height: 72vh; border: 1px solid #e3e5ef; border-radius: 10px; margin-top: 10px; }   /* v1.67.24 (L-BUG-25): the header stays on top while scrolling */
+.lp-lines th { background: #5b4ff5; color: #fff; font-weight: 600; text-align: left; padding: 8px; white-space: nowrap; position: sticky; top: 0; z-index: 2; }
+/* v1.67.24 (L-BUG-24): the leave type stays at the left while the other columns scroll */
+.lp-lines th.lp-stick { left: 0; z-index: 3; }
+.lp-lines td.name { position: sticky; left: 0; background: #fff; z-index: 1; box-shadow: 1px 0 0 #eceef5; }
 .lp-lines td { padding: 6px 8px; border-top: 1px solid #f0f1f6; vertical-align: middle; white-space: nowrap; }
 .lp-lines td.name { font-weight: 600; color: #1d2033; min-width: 170px; white-space: normal; }
 .lp-lines td.name small { display: block; font-weight: 400; color: #8a8fa3; font-size: 11px; }

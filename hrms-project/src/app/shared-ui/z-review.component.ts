@@ -7,6 +7,7 @@
  *
  *   const r = await openZReview({ title, base: '/payroll/api/loan-approval/', approvalId, facts })   // 'approved' | 'rejected' | 'delegated' | null
  */
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, ComponentRef, OnInit, createComponent } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -48,7 +49,7 @@ const STATUS: Record<string, string> = { Pending: 'Waiting for a decision', Appr
 @Component({
   selector: 'z-review',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   template: `
 <div class="zr-veil" (click)="close()"></div>
 <div class="zr-box" role="dialog" aria-modal="true" [attr.aria-label]="cfg.title" (keydown.escape)="close()" data-zreview>

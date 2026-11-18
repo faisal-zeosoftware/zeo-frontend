@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zConfirm } from './z-confirm';   // v1.67.17
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -26,7 +27,7 @@ import { Subscription } from 'rxjs';
 @Component({
   selector: 'z-setup-guide',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZGetStartedComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZGetStartedComponent],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES, `
   .zsg-note { display: block; color: #6b7280; font-size: 11.5px; } .zsg-unset { color: #b45309; }

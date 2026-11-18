@@ -89,6 +89,7 @@ export function renderAnswer(md: string): string {
         <h2>Ask ZEO</h2>
         <p>{{ mode === 'ai' ? 'Answers from the reports you may see (external AI service switched on by your administrator)' : "Answers from your company's own data in ZEO – no outside AI service" }}</p>
       </div>
+      <button type="button" class="za-new" *ngIf="askzeo" (click)="go(conv ? '/main-sidebar/ask-zeo?c=' + conv : '/main-sidebar/ask-zeo', $event)" title="Open the Ask ZEO page">Full page</button>
       <button type="button" class="za-new" (click)="reset()" *ngIf="msgs.length" title="Start a new conversation">New</button>
       <button type="button" class="za-x" (click)="open = false" aria-label="Close">×</button>
     </header>
@@ -134,6 +135,8 @@ export class ZAskComponent implements OnInit, OnDestroy {
   q = '';
   msgs: Msg[] = [];
   suggestions: string[] = [];
+  askzeo = false;          // v1.71.0 the Ask ZEO app answers
+  conv: number | null = null;
 
   private sub?: Subscription;
   suite = '';
@@ -155,6 +158,11 @@ export class ZAskComponent implements OnInit, OnDestroy {
     try {
       const d = await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/assistant/?schema=${encodeURIComponent(this.schema)}&suite=${this.suite}`));
       this.enabled = !!d.enabled; this.mode = d.mode; this.suggestions = d.suggestions || [];
+      // v1.71.0: the top-bar panel is Ask ZEO (/ask-zeo/api/) – its mode and switch win when the app is installed
+      try {
+        const h = await firstValueFrom(this.http.get<any>(`${this.rec.api}/ask-zeo/api/home/?schema=${encodeURIComponent(this.schema)}`));
+        this.askzeo = true; this.enabled = !!h.enabled; this.mode = h.mode === 'ai' ? 'ai' : 'basic';
+      } catch { this.askzeo = false; }
     } catch { this.enabled = false; }
     this.cd.markForCheck();
   }
@@ -166,7 +174,7 @@ export class ZAskComponent implements OnInit, OnDestroy {
     if (this.open) { setTimeout(() => { this.box?.nativeElement.focus(); this.scroll(); }, 50); }
   }
 
-  reset(): void { this.msgs = []; this.q = ''; setTimeout(() => this.box?.nativeElement.focus(), 30); }
+  reset(): void { this.msgs = []; this.q = ''; this.conv = null; setTimeout(() => this.box?.nativeElement.focus(), 30); }
 
   key(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); }
@@ -182,6 +190,16 @@ export class ZAskComponent implements OnInit, OnDestroy {
     try { branch = (JSON.parse(localStorage.getItem('selectedBranchIds') || '[]') as number[]).join(','); } catch { branch = ''; }
     const history = this.msgs.filter(m => !m.error).map(m => ({ role: m.role, content: m.content })).slice(-12);
     try {
+      if (this.askzeo) {   // v1.71.0 Ask ZEO: one conversation per panel; cards (tables, previews …) open on the Ask ZEO page
+        const r = await firstValueFrom(this.http.post<any>(`${this.rec.api}/ask-zeo/api/ask/?schema=${encodeURIComponent(this.schema)}`, { question: q, conversation: this.conv, branch, suite: this.suite }));
+        this.conv = r.conversation?.id || null;
+        const m = r.message || {};
+        const links = [...(m.links || [])];
+        if ((m.cards || []).length && this.conv) { links.unshift({ label: 'Show the details in Ask ZEO', url: `/main-sidebar/ask-zeo?c=${this.conv}` }); }
+        this.msgs.push({ role: 'assistant', content: m.text || '', html: this.san.bypassSecurityTrustHtml(renderAnswer(m.text || '')), links });
+        this.busy = false; this.cd.markForCheck(); this.scroll(); setTimeout(() => this.box?.nativeElement.focus(), 30);
+        return;
+      }
       const d = await firstValueFrom(this.http.post<any>(`${this.rec.api}/dashboard/api/assistant/?schema=${encodeURIComponent(this.schema)}`, { messages: history, branch, suite: this.suite }));
       this.mode = d.mode || this.mode;
       this.msgs.push({ role: 'assistant', content: d.answer, html: this.san.bypassSecurityTrustHtml(renderAnswer(d.answer)), links: d.links || [] });
@@ -202,7 +220,7 @@ export class ZAskComponent implements OnInit, OnDestroy {
   go(url: string, e?: Event): void {
     e?.preventDefault();
     if (!SAFE_LINK.test(url)) { return; }
-    if (window.innerWidth < 992) { this.open = false; }
+    if (window.innerWidth < 992 || url.startsWith('/main-sidebar/ask-zeo')) { this.open = false; }
     this.router.navigateByUrl(url);
   }
 

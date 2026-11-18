@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from './z-confirm';   // v1.67.24
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +19,7 @@ import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design conf
 @Component({
   selector: 'z-sso-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES, `
   .zso-list { display: grid; gap: 10px; }
@@ -218,7 +220,7 @@ export class ZSsoSettingsComponent implements OnInit {
   private act(id: number, body: any): Promise<any> { return firstValueFrom(this.http.post(this.url(`${id}/`), body)); }
 
   async test(p: any): Promise<void> {
-    const email = p.kind === 'ldap' ? (prompt(i18nT('Also look up a user? Type an e-mail (or leave empty).')) || '') : '';
+    const email = p.kind === 'ldap' ? ((await zAsk(i18nT('Also look up a user? Type an e-mail (or leave empty).'))) || '') : '';
     this.busy = true;
     try {
       const r = await this.act(p.id, { action: 'test', email });

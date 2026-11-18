@@ -1,3 +1,9 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZListService } from '../shared-ui/z-list.service';
+import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6
+import { RouterModule } from '@angular/router';   // v1.73.6
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,15 +24,16 @@ const DEV_STEPS = [
 @Component({
   selector: 'app-zp-my-work',
   standalone: true,
-  imports: [CommonModule, ZpNotifyComponent],
+  imports: [ZQuickCreateDirective, CommonModule, RouterModule, ZpNotifyComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
   <div class="comapny_section">
-    <div class="header_section">
+    <div class="header_section zx-banner zx-midnight">
       <div class="ex-head">
         <div><h1 class="page-title">My work</h1><p class="ex-desc">Your tickets in SLA order, what your teams have not picked up yet, your time this week and what waits for your approval.</p></div>
-        <div class="ex-actions"><button type="button" class="ex-btn" (click)="notif = true">My notifications</button>
+        <div class="ex-actions"><a class="zx-dash" *ngIf="dashOk" routerLink="/main-sidebar/report-options/dashboards" [queryParams]="{ app: 'projects' }" data-view-dashboard>View dashboard</a>
+          <button type="button" class="ex-btn" (click)="notif = true">My notifications</button>
           <button type="button" class="ex-btn" (click)="go(['helpdesk'])">IT helpdesk</button>
           <button type="button" class="ex-btn primary" *ngIf="d?.rights?.ticket_add" (click)="go(['tickets'], { new: 1 })">+ New ticket</button></div>
       </div>
@@ -105,11 +112,12 @@ const DEV_STEPS = [
 </div>`,
 })
 export class ZpMyWorkComponent implements OnInit {
+  dashOk = false;   // v1.73.6 may open Reports › Dashboards
   d: any = null;
   notif = false;
   msg = '';
   pc = PRIORITY_CLASS;
-  constructor(private api: ZpApiService, private router: Router) {}
+  constructor(private api: ZpApiService, private router: Router, private zlist6: ZListService) { dashboardsAllowed(this.zlist6).then(ok => { this.dashOk = ok; }); }
   async ngOnInit(): Promise<void> {
     try { this.d = await this.api.get('my/'); } catch (e) { this.msg = ZpApiService.error(e); }
   }
@@ -126,7 +134,7 @@ export class ZpMyWorkComponent implements OnInit {
 @Component({
   selector: 'app-zp-helpdesk',
   standalone: true,
-  imports: [CommonModule, ZpTicketFormComponent],
+  imports: [ZQuickCreateDirective, CommonModule, ZpTicketFormComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -168,7 +176,7 @@ export class ZpHelpdeskComponent implements OnInit {
 @Component({
   selector: 'app-zp-dev-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -303,7 +311,7 @@ export class ZpDevRequestsComponent implements OnInit {
 @Component({
   selector: 'app-zp-worklogs',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -357,7 +365,7 @@ export class ZpWorklogsComponent implements OnInit {
   toggle(id: number): void { this.sel.has(id) ? this.sel.delete(id) : this.sel.add(id); }
   all(on: boolean): void { this.sel = new Set(on ? this.rows.filter(r => r.status === 'submitted').map(r => r.id) : []); }
   async decide(approve: boolean): Promise<void> {
-    const reason = approve ? '' : prompt('Why are these rejected?');
+    const reason = approve ? '' : (await zAsk('Why are these rejected?'));
     if (!approve && !reason) return;
     try { await this.api.post('worklogs/decide/', { ids: Array.from(this.sel), approve, reason }); await this.load(); } catch (e) { this.msg = ZpApiService.error(e); }
   }
@@ -371,7 +379,7 @@ export class ZpWorklogsComponent implements OnInit {
 @Component({
   selector: 'app-zp-billing',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -442,14 +450,14 @@ export class ZpBillingComponent implements OnInit {
   async load(): Promise<void> {
     try {
       const q: any = { status: this.status };
-      if (this.status === 'to_invoice,planned') q.due_by = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      if (this.status === 'to_invoice,planned') q.due_by = zLocalIso(new Date(Date.now() + 30 * 86400000));
       this.d = await this.api.get('billing/', q); this.msg = '';
       if (this.status === 'to_invoice,planned') this.d.milestones = this.d.milestones.filter((m: any) => m.invoice_status === 'to_invoice' || m.status === 'accepted');
     } catch (e) { this.msg = ZpApiService.error(e); }
   }
   sum(rows: any[]): number { return rows.reduce((s, r) => s + Number(r.amount || 0), 0); }
   async inv(kind: string, r: any): Promise<void> {
-    const no = prompt('Invoice number'); if (!no) return;
+    const no = (await zAsk('Invoice number')); if (!no) return;
     try { await this.api.patch(`${kind}/${r.id}/`, kind === 'billing' ? { status: 'invoiced', invoice_no: no, invoice_date: today() } : { invoice_status: 'invoiced', invoice_no: no, invoice_date: today() }); await this.load(); }
     catch (e) { this.msg = ZpApiService.error(e); }
   }

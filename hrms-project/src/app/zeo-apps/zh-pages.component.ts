@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { i18nT } from '../shared-ui/i18n-core';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,7 @@ const BUCKETS = [{ key: 'expired', label: 'Expired' }, { key: 'd30', label: 'In 
 @Component({
   selector: 'zh-hub',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -102,7 +103,7 @@ export class ZhHubComponent implements OnInit {
 @Component({
   selector: 'zh-exit',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -164,7 +165,7 @@ export class ZhExitComponent implements OnInit {
 @Component({
   selector: 'zh-my-cases',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -214,7 +215,7 @@ export class ZhMyCasesComponent implements OnInit {
 @Component({
   selector: 'zh-assignments',
   standalone: true,
-  imports: [CommonModule, FormsModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, TPipe],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section" data-assignments-report>

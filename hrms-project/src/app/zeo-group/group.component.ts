@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -26,7 +27,7 @@ function errText(e: any, fb: string): string {
 @Component({
   selector: 'z-group',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZGroupCostComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZGroupCostComponent],
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./group.component.css'],
   templateUrl: './group.component.html',

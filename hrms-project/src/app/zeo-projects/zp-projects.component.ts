@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,12 +9,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { exportExcel, exportPdf } from '../shared-ui/z-export';
 import { HEALTH_LABEL, PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, day, money, num, slaText, today, when } from './zp-api.service';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 
 /** New project (v1.14.0): a ZEO project with customer, type, billing, budget and team. */
 @Component({
   selector: 'app-zp-project-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -101,7 +104,7 @@ export class ZpProjectFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-projects',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpProjectFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpProjectFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -121,7 +124,7 @@ export class ZpProjectFormComponent implements OnInit {
     <div class="com_list mt-4">
       <p class="zp-note err" *ngIf="msg">{{ msg }}</p>
       <div class="zp-scroll"><table class="zp-table zl-zp">
-        <tr><th>Project</th><th>Customer</th><th>Branch</th><th>Type</th><th>Dates</th><th>Milestones</th><th>Health</th><th class="r">Value</th></tr>
+        <tr><th>Project</th><th>Customer</th><th>Branch</th><th>Type</th><th>Dates</th><th>Milestones</th><th>Health</th><th class="r">Value</th><th>Action</th></tr>
         <tr class="click" *ngFor="let p of rows" (click)="open(p.id)">
           <td><span class="zp-code" *ngIf="p.number">{{ p.number }}</span> <b>{{ p.title }}</b><div class="zp-muted">{{ mgr(p) }}</div></td>
           <td>{{ p.customer_name || 'Internal' }}</td><td>{{ p.branch_name }}</td><td>{{ p.project_type_label }}</td>
@@ -130,6 +133,9 @@ export class ZpProjectFormComponent implements OnInit {
             <div class="zp-muted">{{ p.milestones_accepted }} / {{ p.milestones_total }} accepted{{ p.milestones_overdue ? ' · ' + p.milestones_overdue + ' late' : '' }}</div></td>
           <td><span class="zp-b" [ngClass]="'h-' + p.health">{{ hl[p.health] }}</span></td>
           <td class="r">{{ p.contract_value ? m(p.contract_value, p.currency) : '–' }}</td>
+          <td><div class="zp-acts" style="flex-wrap:nowrap">   <!-- v1.73.0 (same screen rules): Edit opens the project; Delete only while nothing refers to it -->
+            <button type="button" class="ex-btn sm" (click)="$event.stopPropagation(); open(p.id)" data-zp-row-edit>Edit</button>
+            <button type="button" class="ex-btn sm danger" *ngIf="rights.project_delete" (click)="remove(p, $event)" data-z-row-delete>Delete</button></div></td>
         </tr>
       </table></div>
       <p class="zp-empty" *ngIf="!rows.length">No projects.</p>
@@ -158,6 +164,11 @@ export class ZpProjectsComponent implements OnInit {
     try { this.rows = await this.api.get('projects/', this.f); this.msg = ''; } catch (e) { this.msg = ZpApiService.error(e); }
   }
   open(id: number): void { this.router.navigate([ZP_BASE, 'projects', id]); }
+  async remove(p: any, ev: Event): Promise<void> {   // v1.73.0 (same screen rules)
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the project {0}?', [p.title])))) { return; }
+    try { await this.api.delete(`projects/${p.id}/`); this.msg = ''; await this.load(); } catch (e) { this.msg = ZpApiService.error(e); }
+  }
   mgr(p: any): string { return (p.managers || []).map((x: any) => x.name).join(', '); }
   d(v: any): string { return day(v); }
   m(v: any, c?: string): string { return money(v, c); }
@@ -168,7 +179,7 @@ export class ZpProjectsComponent implements OnInit {
 @Component({
   selector: 'app-zp-project',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZPartnerSuggestDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZPartnerSuggestDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -674,9 +685,9 @@ export class ZpProjectComponent implements OnInit {
     if (ok) this.tk = null;
   }
   taskSet(t: any, data: any): Promise<boolean> { return this.run(() => this.api.patch(`tasks/${t.id}/`, data)); }
-  progress(t: any): void {
-    const v = prompt('Progress in % (0–100)', String(t.progress)); if (v === null) return;
-    const blockers = prompt('Blockers (empty = none)', t.blockers || '');
+  async progress(t: any): Promise<void> {
+    const v = (await zAsk('Progress in % (0–100)', String(t.progress))); if (v === null) return;
+    const blockers = (await zAsk('Blockers (empty = none)', t.blockers || ''));
     this.taskSet(t, { progress: Number(v), blockers: blockers ?? t.blockers });
   }
   otherTasks(): any[] { return this.p.tasks.filter((x: any) => !this.tk || x.id !== this.tk.id); }
@@ -693,13 +704,13 @@ export class ZpProjectComponent implements OnInit {
     if (ok) this.ms = null;
   }
   msStatus(x: any, status: string, extra: any = {}): Promise<boolean> { return this.run(() => this.api.post(`milestones/${x.id}/status/`, { status, ...extra })); }
-  msAcceptManual(x: any): void { const who = prompt('Accepted by (customer person)'); if (who) this.msStatus(x, 'accepted', { customer_name: who, note: 'Recorded by the project manager' }); }
+  async msAcceptManual(x: any): Promise<void> { const who = (await zAsk('Accepted by (customer person)')); if (who) this.msStatus(x, 'accepted', { customer_name: who, note: 'Recorded by the project manager' }); }
 
   async saveCr(): Promise<void> { if (await this.run(() => this.api.post(`projects/${this.p.id}/change-requests/`, this.cr))) this.cr = null; }
-  crDecide(c: any, step: string, approve: boolean): void {
+  async crDecide(c: any, step: string, approve: boolean): Promise<void> {
     const extra: any = {};
-    if (step === 'customer') { const who = prompt('Approved by (customer person)'); if (!who) return; extra.customer_name = who; }
-    if (!approve) { const n = prompt('Why rejected?'); if (!n) return; extra.note = n; }
+    if (step === 'customer') { const who = (await zAsk('Approved by (customer person)')); if (!who) return; extra.customer_name = who; }
+    if (!approve) { const n = (await zAsk('Why rejected?')); if (!n) return; extra.note = n; }
     this.run(() => this.api.post(`change-requests/${c.id}/decide/`, { step, approve, ...extra }));
   }
   async saveRisk(): Promise<void> { if (await this.run(() => this.rk.id ? this.api.patch(`risks/${this.rk.id}/`, this.rk) : this.api.post(`projects/${this.p.id}/risks/`, this.rk))) this.rk = null; }

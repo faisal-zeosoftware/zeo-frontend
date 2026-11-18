@@ -1,6 +1,7 @@
 // v1.67.19 (inbox): icons visible, badge after Open, Restore a done line, tab numbers = unread (see collab_views)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -16,7 +17,7 @@ const ICON: Record<string, string> = { message: 'mail_outline', mention: 'altern
 @Component({
   selector: 'z-inbox',
   standalone: true,
-  imports: [CommonModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule],
   encapsulation: ViewEncapsulation.None,
   template: `
   <div class="zt zi">

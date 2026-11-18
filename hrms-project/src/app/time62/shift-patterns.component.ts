@@ -6,6 +6,7 @@
  * Monthly (day ranges per month of the cycle) or Rotating (N working days with their shifts, then M days off). Errors are
  * shown next to the cell / field. Saved as before: /calendars/api/shiftpattern/ {name, pattern_type, changes_every, pattern_config}.
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zConfirm } from '../shared-ui/z-confirm';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -26,7 +27,7 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
   selector: 'app-t62-shift-patterns',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, FormsModule, MatIconModule, ZListDirective, ZPortalDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, ZListDirective, ZPortalDirective],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   template: `
 <div class="container hr-page" data-t62="patterns">
@@ -113,6 +114,16 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
         <small class="t62-err" *ngIf="err['cells']" data-zf-field-error>{{ err['cells'] }}</small>
       </section>
 
+      <section class="t62-sec" data-t62-holiday><h3>Public holidays</h3>   <!-- v1.67.24 (shift check, decision 14 Nov) -->
+        <div class="t62-fgrid">
+          <label class="t62-f"><span class="t62-l">On a public holiday</span>
+            <select [(ngModel)]="f.holiday" data-t62-holiday-mode>
+              <option value="off">{{ t('Day off – the roster gives the holiday') }}</option>
+              <option value="work">{{ t('Work as rostered – the employee works the holiday') }}</option>
+            </select></label>
+        </div>
+        <small class="t62-help">{{ t('Continuous operations (hospitals, security, oil and gas) keep the rotation on public holidays: choose "Work as rostered". The roster marks these days "Public holiday – worked", so HR can pay them or give a day back.') }}</small>
+      </section>
       <section class="t62-sec" *ngIf="f.type === 'rotating'"><h3>Rotation</h3>
         <div class="t62-fgrid">
           <label class="t62-f"><span class="t62-l">Working days in a row <span class="t62-req">*</span></span>
@@ -189,6 +200,7 @@ export class T62ShiftPatternsComponent extends T62Base {
     this.err = {}; this.bad = false;
     const f: any = { id: r?.id || null, name: r?.name || '', type: (r?.pattern_type || 'weekly') as Kind, every: +(r?.changes_every || 1), weeks: [], months: [], work: 5, off: 2, seq: [] };
     const c = r?.pattern_config || {};
+    f.holiday = c.holiday_mode === 'work' ? 'work' : 'off';   // v1.67.24
     if (f.type === 'weekly') {
       f.weeks = (c.weeks || []).sort((a: any, b: any) => a.sequence - b.sequence).map((w: any) => DAYS.map(d => (w.rules || []).find((x: any) => x.day === d)?.shift_id ?? null));
       // a pattern kept in the per-weekday fields (no pattern_config): its shifts shown, by name
@@ -238,6 +250,7 @@ export class T62ShiftPatternsComponent extends T62Base {
     if (f.type === 'weekly') { cfg = { weeks: f.weeks.map((w: any[], i: number) => ({ sequence: i + 1, rules: DAYS.map((d, di) => ({ day: d, shift_id: Number(w[di]) })).filter(x => !!x.shift_id) })) }; }   // an empty day = no shift (day off)
     if (f.type === 'monthly') { cfg = { months: f.months.map((m: any[], i: number) => ({ sequence: i + 1, rules: m.map(r => ({ from: r.from, to: r.to, shift_id: Number(r.shift_id) })) })) }; }
     if (f.type === 'rotating') { cfg = { rotating: { work_days: Number(f.work), off_days: Number(f.off), shift_sequence: f.seq.map((x: any) => Number(x)) } }; }
+    cfg.holiday_mode = f.holiday === 'work' ? 'work' : 'off';   // v1.67.24
     const me = this.session.getUserId();
     return { ...(me && !f.id ? { created_by: me } : {}), name: String(f.name).trim(), pattern_type: f.type, changes_every: f.type === 'rotating' ? 1 : Number(f.every), pattern_config: cfg };
   }

@@ -1,4 +1,5 @@
 // v1.62.11 (item 18b): new screen – Payroll › Monthly inputs (days / hours per employee for the payroll month)
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -31,7 +32,7 @@ function errText(e: any): string {
 @Component({
   selector: 'app-monthly-inputs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [`
 .mi-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }

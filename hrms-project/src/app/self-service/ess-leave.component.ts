@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
@@ -15,7 +17,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-ess-leave',
   standalone: true,
-  imports: [CommonModule, FormsModule, LeaveExplainedComponent, ZNoEmployeeComponent, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, LeaveExplainedComponent, ZNoEmployeeComponent, ZDateFieldComponent],
   styleUrls: ['./ess.css'],
   styles: [`.es-check { display: grid; gap: 6px; } .es-days { font-weight: 600; } .es-warn { background: #fff4e0; color: #7a4b00; border-radius: 8px; padding: 7px 10px; font-size: 13px; }
     .es-warn.info { background: #eef4fb; color: #1f4e79; } .es-ok { color: #1d6b37; font-size: 13px; }`],
@@ -163,9 +165,12 @@ export class EssLeaveComponent implements OnInit {
     if (c.types === 'some') return (c.type_ids || []).includes(f.leave_type || f.leave_type_id);
     return !this.hourly() && !f.dis_half_day;
   }
+  oooErr = '';
   private async saveChoice(id: any): Promise<void> {
     if (!id || !this.f?.ooo_delegate || !this.oooAsk()) return;
-    try { await this.api.post('/zeo-admin/api/out-of-office/leave-choice/', { leave_request: id, delegate_id: this.f.ooo_delegate }); } catch { /* the leave is saved; the rule decides */ }
+    // v1.67.22 (pending C13): a colleague who cannot approve is refused – the message is shown (the leave itself is saved)
+    try { await this.api.post('/zeo-admin/api/out-of-office/leave-choice/', { leave_request: id, delegate_id: this.f.ooo_delegate }); }
+    catch (e: any) { this.oooErr = EssApiService.error(e, ''); }
   }
 
   isPending(r: any): boolean { return String(r.status || '').toLowerCase().startsWith('pend'); }
@@ -233,8 +238,12 @@ export class EssLeaveComponent implements OnInit {
     if (this.birthRule()?.birth_required && !f.birth_date) { this.ferr = 'Give the date of birth of the child.'; return; }
     this.busy = true; this.ferr = ''; this.paid = null;
     try {
-      if (f.id) { await this.api.patch(`/calendars/api/emp-leave-request/${f.id}/`, this.body(body)); await this.saveChoice(f.id); this.ok = 'Your leave request was changed.'; }
-      else { const r: any = await this.api.post('/calendars/api/emp-leave-request/', this.body({ ...body, employee: this.empId, leave_type: f.leave_type })); await this.saveChoice(r?.id); this.ok = 'Your leave request was sent for approval.'; }   // v1.62.11 (item 95)
+      this.oooErr = '';
+      if (f.id) { await this.api.patch(`/calendars/api/emp-leave-request/${f.id}/`, this.body(body)); await this.saveChoice(f.id); this.ok = this.oooErr ? (this.oooErr) : 'Your leave request was changed.'; }
+      else {   // v1.62.11 (item 95); v1.67.22 (pending C13): the colleague goes with the request (refused with the request)
+        if (f.ooo_delegate && this.oooAsk()) body.ooo_delegate_id = f.ooo_delegate;
+        await this.api.post('/calendars/api/emp-leave-request/', this.body({ ...body, employee: this.empId, leave_type: f.leave_type })); this.ok = 'Your leave request was sent for approval.';
+      }
       this.f = null; this.file = null; await this.load();
     } catch (e: any) {
       if (e?.status === 409 && e?.error?.code === 'period_paid') { this.paid = { title: e.error.title || '', detail: e.error.detail || '' }; }   // v1.62.5 (item 19)
@@ -249,7 +258,7 @@ export class EssLeaveComponent implements OnInit {
   birthRule(): any { const id = this.typeId(); return id ? this.rules[id] : null; }
   birthAsk(): boolean { const r = this.birthRule(); return !!r && (r.birth_required || r.birth_optional) && !this.hourly(); }
   statusText(r: any): string { const s = String(r.status || '').toLowerCase(); return s === 'cancelled' ? 'Cancelled' : r.status; }
-  canExtend(r: any): boolean { return String(r.status || '').toLowerCase() === 'approved' && !this.isHourlyName(r.leave_type) && (r.end_date || '') >= new Date().toISOString().slice(0, 10); }
+  canExtend(r: any): boolean { return String(r.status || '').toLowerCase() === 'approved' && !this.isHourlyName(r.leave_type) && (r.end_date || '') >= zLocalIso(); }
   ext: any = null;
   openExtend(r: any): void { this.ext = { r, end_date: '', reason: '', err: '' }; }
   async sendExtend(): Promise<void> {

@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk, zConfirm } from '../shared-ui/z-confirm';   // v1.67.24 (zConfirm v1.73.0)
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
 import { inject, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,7 +16,7 @@ import { HseActionViewComponent, HseNewActionComponent } from './hse-actions.com
 @Component({
   selector: 'app-hse-incidents',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseIncidentFormComponent, HseNewActionComponent, HseActionViewComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseIncidentFormComponent, HseNewActionComponent, HseActionViewComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -38,14 +41,17 @@ import { HseActionViewComponent, HseNewActionComponent } from './hse-actions.com
       </div>
       <div class="com_list mt-4">
         <div class="hs-scroll"><table class="hs-table zl-hse">
-          <tr><th>Incident</th><th>Category</th><th>When</th><th>Site</th><th>Branch</th><th>Severity A / P</th><th>Treatment</th><th>Status</th><th></th></tr>
+          <tr><th>Incident</th><th>Category</th><th>When</th><th>Site</th><th>Branch</th><th>Severity A / P</th><th>Treatment</th><th>Status</th><th>Action</th></tr>
           <tr class="click" *ngFor="let i of rows" (click)="open(i.id)">
             <td><span class="hs-code">{{ i.number }}</span> <span class="hs-b hipo" *ngIf="i.high_potential">HiPo</span><div style="font-weight:600;color:#1b1640">{{ i.title }}</div>
               <div class="hs-muted">{{ i.reported_by?.name }}</div></td>
             <td>{{ i.category_name || 'Not classified' }}</td><td>{{ w(i.occurred_at) }}</td><td>{{ i.site_name }}</td><td>{{ i.branch_name }}</td>
             <td>{{ i.actual_severity }} / {{ i.potential_severity }}</td><td>{{ i.treatment_label }}</td>
             <td><span class="hs-b" [ngClass]="cls(i.status)">{{ i.status_label }}</span></td>
-            <td><button type="button" class="ex-btn sm" *ngIf="canPrint.has('incident_report')" (click)="zprint.open('incident_report', i.id, $event)" data-print-row>Print</button></td></tr>   <!-- v1.67.7 (admin) -->
+            <td><div class="hs-acts" style="flex-wrap:nowrap">   <!-- v1.73.0 (same screen rules): Edit opens the incident; Delete only a report nothing was done on (HSE manager) -->
+              <button type="button" class="ex-btn sm" (click)="$event.stopPropagation(); open(i.id)" data-hs-row-edit>Edit</button>
+              <button type="button" class="ex-btn sm danger" *ngIf="lk.rights?.hse_manager || lk.rights?.admin" (click)="remove(i, $event)" data-z-row-delete>Delete</button>
+              <button type="button" class="ex-btn sm" *ngIf="canPrint.has('incident_report')" (click)="zprint.open('incident_report', i.id, $event)" data-print-row>Print</button></div></td></tr>   <!-- v1.67.7 (admin) -->
         </table></div>
         <p class="hs-empty" *ngIf="!rows.length">No incidents.</p>
       </div>
@@ -95,8 +101,8 @@ import { HseActionViewComponent, HseNewActionComponent } from './hse-actions.com
               <div class="ex-form">
                 <label>Category<select [(ngModel)]="c.category"><option [ngValue]="null">–</option><option *ngFor="let x of lk.categories" [ngValue]="x.id">{{ x.name }}</option></select></label>
                 <label>Treatment<select [(ngModel)]="c.treatment"><option *ngFor="let x of lk.treatments" [value]="x.value">{{ x.label }}</option></select></label>
-                <label>Actual severity<select [(ngModel)]="c.actual_severity"><option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.severity?.[s-1] }}</option></select></label>
-                <label>Potential severity<select [(ngModel)]="c.potential_severity"><option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.severity?.[s-1] }}</option></select></label>
+                <label>Actual severity<select [(ngModel)]="c.actual_severity"><option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.size && lk.matrix.size !== 5 ? ['Negligible', 'Minor', 'Moderate', 'Major', 'Catastrophic'][s - 1] : lk.matrix?.severity?.[s - 1] }}</option></select></label>
+                <label>Potential severity<select [(ngModel)]="c.potential_severity"><option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.size && lk.matrix.size !== 5 ? ['Negligible', 'Minor', 'Moderate', 'Major', 'Catastrophic'][s - 1] : lk.matrix?.severity?.[s - 1] }}</option></select></label>
                 <label>Investigator<select [(ngModel)]="c.investigator"><option [ngValue]="null">–</option><option *ngFor="let e of lk.employees" [ngValue]="e.id">{{ e.name }}</option></select></label>
                 <label>Lost days<input type="number" min="0" [(ngModel)]="c.lost_days"></label>
                 <label class="ck"><input type="checkbox" [(ngModel)]="c.reportable"> Reportable to the authority</label>
@@ -249,6 +255,11 @@ export class HseIncidentsComponent implements OnInit, OnDestroy {
   }
 
   open(id: number): void { this.router.navigate([HSE_BASE, 'incidents', id]); }
+  async remove(i: any, ev: Event): Promise<void> {   // v1.73.0 (same screen rules)
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the incident report {0}?', [i.number])))) { return; }
+    try { await this.api.delete(`incidents/${i.id}/`); this.msg = ''; await this.load(); } catch (e) { this.msg = HseApiService.error(e); }
+  }
   back(): void { this.router.navigate([HSE_BASE, 'incidents']); }
   go(p: any[]): void { this.router.navigate([HSE_BASE, ...p]); }
 
@@ -272,8 +283,8 @@ export class HseIncidentsComponent implements OnInit, OnDestroy {
   damage(): Promise<void> { return this.call(() => this.api.post(`incidents/${this.id}/asset-damage/`, this.dmg), 'Asset damage record created in Asset Plus.').then(() => { if (this.i?.links?.asset_damage) this.dmg = null; }); }
   publish(): Promise<void> { return this.call(() => this.api.post(`incidents/${this.id}/safety-alert/`, this.alert), 'Safety alert published.').then(() => { if (this.i?.links?.alert) this.alert = null; }); }
 
-  decide(ok: boolean): Promise<void> {
-    const note = ok ? '' : (prompt('Reason for refusing the closure') || '');
+  async decide(ok: boolean): Promise<void> {
+    const note = ok ? '' : ((await zAsk('Reason for refusing the closure')) || '');
     if (!ok && !note) return Promise.resolve();
     return this.call(() => this.api.post(`incidents/${this.id}/${ok ? 'approve' : 'reject'}/`, { note }), ok ? 'Approved.' : 'Closure refused.');
   }

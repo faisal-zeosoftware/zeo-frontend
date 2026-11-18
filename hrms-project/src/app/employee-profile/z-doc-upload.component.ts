@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -17,7 +18,7 @@ import { TPipe } from '../shared-ui/i18n.service';
 @Component({
   selector: 'app-doc-upload',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="container ep du">

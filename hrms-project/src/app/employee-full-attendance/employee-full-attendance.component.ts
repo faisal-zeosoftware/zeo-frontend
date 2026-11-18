@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, ViewChild } from '@angular/core';
 import { AuthenticationService } from '../login/authentication.service';
@@ -118,9 +119,7 @@ export class EmployeeFullAttendanceComponent {
 
   ngOnInit(): void {
 
-    this.todayDate = new Date()
-      .toISOString()
-      .split('T')[0];
+    this.todayDate = zLocalIso();   // v1.73.4 local day (was the UTC day before 04:00 in the UAE)
 
     this.fromDate = this.todayDate;
 
@@ -466,7 +465,7 @@ export class EmployeeFullAttendanceComponent {
     date.setDate(date.getDate() + 1);
 
     // Convert to yyyy-mm-dd
-    return date.toISOString().split('T')[0];
+    return zLocalIso(date);
 
   }
 

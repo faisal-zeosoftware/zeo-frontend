@@ -781,7 +781,7 @@
     <div class="com_list mt-4" *ngIf="hasViewPermission">
       <div class="py-scroll">
         <table class="py-t" zPlain data-py-paystructures>
-          <thead><tr><th>Pay structure</th><th>Applies to</th><th>Salary of a month</th><th>Attendance cycle</th><th>Pay day</th><th>Overtime from</th><th>Payroll from</th><th></th></tr></thead>
+          <thead><tr><th>Pay structure</th><th>Applies to</th><th>Salary of a month</th><th>Attendance cycle</th><th>Pay day</th><th>Overtime from</th><th>Payroll from</th><th>Employees</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let pol of overtimepol" [attr.data-py-ps]="pol.id">
               <td><span class="nm">{{ psName(pol) }}</span><span class="sub">{{ psWeek(pol) }}</span></td>
@@ -792,12 +792,13 @@
               <td>{{ pol.payday ? psOrd(pol.payday) + ' of the month' : '–' }}</td>
               <td>{{ psOt(pol.overtime_source) }}</td>
               <td>{{ pol.payroll_start_month ? (pol.payroll_start_month | date:'MMMM yyyy') : '–' }}</td>
+              <td data-ps-count><a [title]="(cover[pol.id]?.names || []).join(', ')" routerLink="/main-sidebar/salary-options/payroll-health">{{ cover[pol.id]?.employees ?? '–' }}</a></td>   <!-- v1.73.8 -->
               <td style="white-space:nowrap;text-align:end">
                 <button type="button" class="py-btn sm" *ngIf="hasEditPermission" (click)="openEditModal(pol)" data-py-ps-edit>Edit</button>
                 <button type="button" class="py-btn sm danger" style="margin-inline-start:4px" *ngIf="hasDeletePermission" (click)="psDelete(pol)">Delete</button>
               </td>
             </tr>
-            <tr *ngIf="!overtimepol?.length && !isLoading"><td colspan="8" class="py-empty"><b>No pay structure yet</b><p>Without one, a month is paid on its calendar days.</p></td></tr>
+            <tr *ngIf="!overtimepol?.length && !isLoading"><td colspan="9" class="py-empty"><b>No pay structure yet</b><p>Without one, a month is paid on its calendar days.</p></td></tr>
           </tbody>
         </table>
       </div>

@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.62.10 (item 176)
 /**
  * v1.62.10 (item 176) – Calendar › Holiday calendar in the new design. Before: a calendar picker, a holiday table and four
@@ -98,7 +99,7 @@ export class T62HolidayCalendarsComponent extends T62Base {
     return out;
   }
   next(r: any): string {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = zLocalIso();
     const h = (r.holiday_list || []).find((x: any) => (x.end_date || x.start_date) >= today);
     return h ? `${h.description} (${this.dmy(h.start_date)})` : '–';
   }

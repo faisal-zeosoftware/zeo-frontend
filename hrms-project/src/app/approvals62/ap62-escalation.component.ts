@@ -9,6 +9,7 @@
  * escalate_after_days / _hours / _minutes; "Remove escalation" = POST <escalation API>/<level>/reset/. A level is never deleted
  * here (the list offers no bulk delete – the approval levels are edited on the Approval levels screen).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ZPortalDirective } from '../shared-ui/z-portal.directive';   // v1.67.8 (fixes) item 13
@@ -28,7 +29,7 @@ import { Ap62User, ap62After, ap62Kind, ap62TypeLabel, ap62UserId, ap62UserLabel
   selector: 'app-ap62-escalation',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css', './ap62.css'],
   template: `
 <div class="container hr-page" [attr.data-t62]="'esc-' + k.key" data-ap62="escalation">

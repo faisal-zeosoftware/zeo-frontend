@@ -3,7 +3,8 @@
  * with the date of the last change. The existing assign / edit screen stays as the second tab ("Assign components").
  * API (read): payroll-plus/api/workspace/salaries/
  */
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -43,6 +44,7 @@ import { errText, wsUrl } from '../payroll-plus/pay162';
         <select class="py-sel" [(ngModel)]="dept" aria-label="Department"><option value="">All departments</option>
           <option *ngFor="let d of depts()" [value]="d">{{ d }}</option></select>
         <!-- v1.67.18 (checklist 33.6): one branch filter – the branches are chosen in the top bar -->
+        <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="0"></z-org-filters>   <!-- v1.73.7 -->
       </div>
       <div class="py-scroll">
         <table class="py-t" zPlain data-py-salaries>
@@ -79,6 +81,7 @@ import { errText, wsUrl } from '../payroll-plus/pay162';
 </ng-container>`,
 })
 export class SalaryRegisterComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
   tab: 'list' | 'assign' = 'list';
   rows: any[] = []; totals: any = {}; without = 0; canEdit = false; loading = true; msg = '';
   q = ''; dept = ''; br = '';
@@ -104,7 +107,7 @@ export class SalaryRegisterComponent implements OnInit {
   shown(): any[] {
     const q = this.q.trim().toLowerCase();
     return this.rows.filter(r => (!q || [r.name, r.code, r.department, r.designation].join(' ').toLowerCase().includes(q))
-      && (!this.dept || r.department === this.dept) && (!this.br || r.branch === this.br));
+      && (!this.dept || r.department === this.dept) && (!this.br || r.branch === this.br) && (!this.orgf || this.orgf.ok(r.employee_id ?? r.id ?? r.code)));
   }
   sum(k: string): number { return this.shown().reduce((a, r) => a + (Number(r[k]) || 0), 0); }
   tip(r: any): string { return (r.components || []).map((c: any) => `${c.name}: ${c.deduction ? '−' : ''}${Number(c.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`).join('\n'); }

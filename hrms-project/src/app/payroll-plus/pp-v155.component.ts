@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 /**
  * v1.55.0 – pay calendars (weekly, every two weeks, twice a month), off-cycle runs (bonus, commission, correction, final
@@ -40,7 +42,7 @@ const STYLES = `.pc-card { background: #fff; border: 1px solid #e3e6ea; border-r
 @Component({
   selector: 'app-pay-calendars',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [STYLES],
   template: `
@@ -100,10 +102,10 @@ export class PayCalendarsComponent implements OnInit {
     this.loaded = true; this.cd.markForCheck();
   }
   say(m: string, err = false): void { this.msg = m; this.err = err; this.cd.markForCheck(); }
-  isNow(p: any): boolean { const t = new Date().toISOString().slice(0, 10); return p.start <= t && t <= p.end; }
+  isNow(p: any): boolean { const t = zLocalIso(); return p.start <= t && t <= p.end; }
   add(): void {
     const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 1) % 7));   // last Saturday
-    this.form = { name: '', frequency: this.freqs[0]?.key || 'weekly', first_start: d.toISOString().slice(0, 10), pay_days_after: 3, employee_ids: [], category_ids: [] }; this.msg = '';
+    this.form = { name: '', frequency: this.freqs[0]?.key || 'weekly', first_start: zLocalIso(d), pay_days_after: 3, employee_ids: [], category_ids: [] }; this.msg = '';
   }
   edit(c: any): void { this.form = { ...c, employee_ids: [...c.employee_ids], category_ids: [...c.category_ids] }; }
   async save(): Promise<void> {
@@ -125,7 +127,7 @@ export class PayCalendarsComponent implements OnInit {
 @Component({
   selector: 'app-off-cycle',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [STYLES],
   template: `
@@ -183,7 +185,7 @@ export class OffCycleComponent implements OnInit {
     this.loaded = true; this.cd.markForCheck();
   }
   say(m: string, err = false): void { this.msg = m; this.err = err; this.cd.markForCheck(); }
-  add(): void { this.form = { kind: 'bonus', title: '', pay_date: new Date().toISOString().slice(0, 10), lines: [] }; this.line(); this.msg = ''; }
+  add(): void { this.form = { kind: 'bonus', title: '', pay_date: zLocalIso(), lines: [] }; this.line(); this.msg = ''; }
   line(): void { this.form.lines.push({ employee_id: null, component_id: null, amount: null, note: '' }); }
   // v1.67.19: a deduction line is taken off the total (as the run made from it nets it); "others" lines are not paid
   total(): number {
@@ -206,7 +208,7 @@ export class OffCycleComponent implements OnInit {
 @Component({
   selector: 'app-arrears',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [STYLES],
   template: `

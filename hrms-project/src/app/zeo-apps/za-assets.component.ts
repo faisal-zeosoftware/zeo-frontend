@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, ElementRef, EventEmitter, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ const APP = 'zeo-assets';
 @Component({
   selector: 'za-camera',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="zas-cam">
@@ -56,7 +57,7 @@ export class ZaCameraComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'app-za-asset-scan',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ZaCameraComponent, ZaActionComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, ZaCameraComponent, ZaActionComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -132,7 +133,7 @@ export class ZaAssetScanComponent implements OnInit {
 @Component({
   selector: 'app-za-asset-labels',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -218,7 +219,7 @@ export class ZaAssetLabelsComponent implements OnInit {
 @Component({
   selector: 'app-za-audit-count',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZaCameraComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaCameraComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section" *ngIf="d">
@@ -326,7 +327,7 @@ export class ZaAuditCountComponent implements OnInit {
 @Component({
   selector: 'app-za-floor-plan',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section" *ngIf="d">

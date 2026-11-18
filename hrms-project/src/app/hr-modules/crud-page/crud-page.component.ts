@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZImportButtonComponent } from '../../shared-ui/z-import-button.component';   // v1.73.4
 import { Component, Input, OnInit } from '@angular/core';
 import { i18nT } from '../../shared-ui/i18n.service';   // v1.62.0 people
 import { EFFECTIVE_HINT } from '../../shared-ui/z-rule-history';   // v1.67.12 (effective)
@@ -23,7 +25,7 @@ type Opt = { value: any; label: string };
 @Component({
   selector: 'app-hr-crud-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, ZListDirective, ZOrgPickDirective, ZTranslateComponent, ZMoneyPipe, ZDateFieldComponent, TPipe],   // v1.62.0 ui zmoney
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, ZImportButtonComponent, ZListDirective, ZOrgPickDirective, ZTranslateComponent, ZMoneyPipe, ZDateFieldComponent, TPipe],   // v1.62.0 ui zmoney
   templateUrl: './crud-page.component.html',
   styleUrls: ['../hr-shared.css'],
 })
@@ -427,7 +429,7 @@ export class CrudPageComponent implements OnInit {
         const again = await this.choiceFor(err, body);   // v1.62.5 (item 19)
         if (again) { this.send(again); return; }
         this.saving = false;
-        if (!this.isChoice(err)) { this.formErrors = ModuleApiService.errorText(err); }
+        if (!this.isChoice(err)) { this.formErrors = ModuleApiService.errorText(err, this.fieldLabels()); }
       },
     });
   }
@@ -582,7 +584,7 @@ export class CrudPageComponent implements OnInit {
   }
 
   showError(err: any): void {
-    this.toast = { text: ModuleApiService.errorText(err), kind: 'err' };
+    this.toast = { text: ModuleApiService.errorText(err, this.fieldLabels()), kind: 'err' };
     setTimeout(() => (this.toast = null), 7000);
   }
 
@@ -604,4 +606,13 @@ export class CrudPageComponent implements OnInit {
   }
 
   noop(): void {}
+
+  /** v1.67.24: field key → its label on the form (refusals name the field as the user sees it) */
+  fieldLabels(): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const f of (this.config?.fields || []) as any[]) { if (f?.key && f?.label) { out[f.key] = f.label; } }
+    for (const p of ((this.config as any)?.rowActions || [])) { for (const f of (p.prompt || [])) { if (f?.key && f?.label && !out[f.key]) { out[f.key] = f.label; } } }
+    return out;
+  }
+
 }

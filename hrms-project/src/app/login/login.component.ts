@@ -22,6 +22,7 @@ import { i18nT } from '../shared-ui/i18n-core';
 })
 export class LoginComponent implements OnInit {
 
+  domainCompany = '';   // v1.67.26 custom domain
   private apiUrl = `${environment.apiBaseUrl}`; // Use the correct `apiBaseUrl` for live and local
 
 
@@ -71,6 +72,11 @@ export class LoginComponent implements OnInit {
       try { const last = localStorage.getItem('zeo_sso_email'); if (!u && last && !t) { this.username = last; this.ssoCheck(true); } } catch { /* no storage */ }
     } catch { /* no URL */ }
     this.http.get<any>(`${environment.apiBaseUrl}/cloud/api/signup/plans/`).subscribe({ next: r => this.cloudSignup = !!r?.cloud, error: () => undefined });
+    // v1.67.26 (item 237): on a company's own address the sign-in page names the company
+    if (!/^(localhost|127\.|\d+\.\d+\.\d+\.\d+$)/.test(location.hostname)) {
+      this.http.get<any>(`${environment.apiBaseUrl}/cloud/api/domain-company/`, { params: { host: location.hostname } })
+        .subscribe({ next: r => this.domainCompany = r?.name || '', error: () => undefined });
+    }
 
     // v1.15.1: the login page no longer downloads the user list (it was unused and exposed user names before login).
     // user register  section

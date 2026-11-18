@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from './z-confirm';   // v1.67.24
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild, ViewEncapsulation } from '@angular/core';
@@ -102,7 +104,7 @@ export abstract class ZAdminBase {
 @Component({
   selector: 'z-my-account',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -365,7 +367,7 @@ export class ZMyAccountComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-sign-in-security',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -590,7 +592,7 @@ export function startImpersonation(r: any): void {
 @Component({
   selector: 'z-imp-banner',
   standalone: true,
-  imports: [CommonModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, TPipe],
   styles: [`.zib { position: fixed; inset-inline: 0; bottom: 0; z-index: 2000; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
     background: #7a1f5c; color: #fff; padding: 6px 12px; font-size: 13px; } .zib.ask { background: #6a4b00; } .zib button { border: 1px solid #fff; background: none; color: #fff; border-radius: 6px; padding: 3px 10px; cursor: pointer; }`],
   template: `<div class="zib" *ngIf="on" role="status" data-imp-banner>
@@ -635,7 +637,7 @@ export class ZImpBannerComponent implements OnInit {
 @Component({
   selector: 'z-integrations',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -688,12 +690,15 @@ export class ZImpBannerComponent implements OnInit {
         <label class="zad-chk" *ngFor="let c of choices"><input type="checkbox" [checked]="hf.models_list.includes(c.key)" (change)="tog(hf.models_list, c.key)" [attr.data-model]="c.key"> {{ c.label }}</label></div>
       <div class="zad-muted">Events</div>
       <div style="display:flex;gap:16px;margin:4px 0 8px"><label class="zad-chk" *ngFor="let e of events"><input type="checkbox" [checked]="hf.events.includes(e)" (change)="tog(hf.events, e)"> {{ e }}</label></div>
+      <div class="zad-muted" *ngIf="branches.length > 1">Only these branches (optional – none ticked: every branch)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px" *ngIf="branches.length > 1">
+        <label class="zad-chk" *ngFor="let b of branches"><input type="checkbox" [checked]="hf.branches.includes(b.id)" (change)="togN(hf.branches, b.id)" [attr.data-hook-br]="b.id"> {{ b.name }}</label></div>
       <label class="zad-chk" *ngIf="hf.id"><input type="checkbox" [(ngModel)]="hf.new_secret"> Make a new signing secret</label>
       <div class="zad-act"><button type="button" class="zad-btn primary" (click)="saveHook()" [disabled]="busy || !hf.name || !hf.url" data-hook-save>Save</button>
         <button type="button" class="zad-btn" *ngIf="hf.id" (click)="resetHook()">Cancel</button></div></section>
     <section class="zad-card"><table class="zad-t"><tr><th>Name</th><th>Sends</th><th>Last delivery</th><th></th></tr>
       <ng-container *ngFor="let h of hooks"><tr><td><b>{{ h.name }}</b><div class="zad-muted">{{ h.url }}</div></td>
-        <td>{{ labels(h) }}<div class="zad-muted">{{ h.events.join(', ') }}</div></td>
+        <td>{{ labels(h) }}<div class="zad-muted">{{ h.events.join(', ') }}<span *ngIf="h.branches?.length"> · only {{ brNames(h.branches) }}</span></div></td>
         <td><span class="zad-pill" [class.ok]="h.last_status?.startsWith('sent')" [class.bad]="h.last_status?.startsWith('failed')">{{ h.last_status || 'none yet' }}</span>
           <div class="zad-muted">{{ h.last_at | date:'dd/MM/yyyy HH:mm' }}{{ h.active ? '' : ' · switched off' }}{{ h.failures ? ' · ' + h.failures + ' failure(s)' : '' }}</div></td>
         <td style="white-space:nowrap"><button type="button" class="zad-btn sm" (click)="testHook(h)" data-hook-test>Send a test</button>
@@ -715,10 +720,11 @@ export class ZIntegrationsComponent extends ZAdminBase implements OnInit {
   tab: 'keys' | 'hooks' = 'keys'; keys: any[] = []; users: any[] = []; schema = ''; newKey = ''; hooks: any[] = []; choices: any[] = []; events: string[] = [];
   newSecret = ''; log: any = null;
   kf: any = { name: '', user_id: null, allowed_ips: '', expires_at: '', read_only: true, scopes: [], v1_only: true };
-  hf: any = { name: '', url: '', models_list: [], events: ['created', 'updated'] };
+  hf: any = { name: '', url: '', models_list: [], events: ['created', 'updated'], branches: [] };
+  branches: any[] = [];   // v1.67.28 optional branch filter
   scopes: any[] = []; apiBase = this.rec.api;   // v1.61.0 API v1
   /** v1.67.19 (apps): the API endpoints of the scopes this company can give */
-  v1Shown(): string[][] { const ok = new Set((this.scopes || []).map((x: any) => x.scope)); return this.v1Doc.filter(e => e[2] === '–' || !ok.size || ok.has(e[2])); }
+  v1Shown(): string[][] { const ok = new Set((this.scopes || []).map((x: any) => x.scope)); return this.v1Doc.filter(e => e[2] === '–' || !ok.size || e[2].split(' · ').some(x => ok.has(x))); }   // v1.73.17 a row of several scopes
   v1Doc: string[][] = [
     ['/api/v1/', 'GET', '–', 'the endpoints and the scopes of the key'],
     ['/api/v1/employees/', 'GET', 'employees:read', 'active, branch, department, updated_since'],
@@ -729,12 +735,18 @@ export class ZIntegrationsComponent extends ZAdminBase implements OnInit {
     ['/api/v1/attendance-days/', 'GET', 'attendance:read', 'from, to (at most 62 days), employee'],
     ['/api/v1/attendance/punches/', 'POST', 'attendance:write', '{employee_id or employee_code, time, kind: in | out | auto, device_ref}'],
     ['/api/v1/payslips/', 'GET', 'payroll:read', 'year, month, employee'],
+    // v1.73.17 API for AI tools: proposals are drafts – a company administrator approves them in Settings › Ask ZEO
+    ['/api/v1/ai/changes/', 'POST', 'modules:write · reports:write · workflow:write · settings:write', '{scope, request (plain words), language} → a draft waiting for approval'],
+    ['/api/v1/ai/changes/ · <id>/', 'GET', 'modules:write · reports:write · workflow:write · settings:write', 'state – the drafts and changes of this key'],
+    ['/api/v1/ai/changes/<id>/withdraw/', 'POST', 'modules:write · reports:write · workflow:write · settings:write', 'take back a draft not approved yet'],
   ];
   constructor(http: HttpClient, rec: ZRecordService, cd: ChangeDetectorRef) { super(http, rec, cd); }
   async ngOnInit(): Promise<void> { await Promise.all([this.loadKeys(), this.loadHooks()]); }
   async loadKeys(): Promise<void> { try { const r = await this.get('/zeo-admin/api/api-keys/'); this.keys = r.rows; this.users = r.users; this.schema = r.schema; this.scopes = r.scopes || []; } catch (e) { this.say(httpErrorText(e), true); } this.cd.markForCheck(); }
-  async loadHooks(): Promise<void> { try { const r = await this.get('/zeo-admin/api/webhooks/'); this.hooks = r.rows; this.choices = r.choices; this.events = r.events; } catch { this.hooks = []; } this.cd.markForCheck(); }
+  async loadHooks(): Promise<void> { try { const r = await this.get('/zeo-admin/api/webhooks/'); this.hooks = r.rows; this.choices = r.choices; this.events = r.events; this.branches = r.branches || []; } catch { this.hooks = []; } this.cd.markForCheck(); }
   tog(list: string[], v: string): void { const i = list.indexOf(v); if (i >= 0) { list.splice(i, 1); } else { list.push(v); } }
+  togN(list: number[], v: number): void { const i = list.indexOf(v); if (i >= 0) { list.splice(i, 1); } else { list.push(v); } }
+  brNames(ids: number[]): string { return (ids || []).map(i => this.branches.find(b => b.id === i)?.name || '#' + i).join(', '); }
   labels(h: any): string { return (h.models || []).map((m: any) => m.label).join(', '); }
   copy(t: string): void { try { navigator.clipboard.writeText(t); this.say('Copied.'); } catch { this.say('Select the text and copy it.', true); } }
   async addKey(): Promise<void> {
@@ -744,8 +756,8 @@ export class ZIntegrationsComponent extends ZAdminBase implements OnInit {
   }
   async toggleKey(k: any): Promise<void> { if (await this.act(() => this.patch(`/zeo-admin/api/api-keys/${k.id}/`, { active: !k.active }))) { await this.loadKeys(); } }
   async delKey(k: any): Promise<void> { if (!(await zConfirm(`Delete the key "${k.name}"? Systems using it stop at once.`))) { return; } if (await this.act(() => this.del(`/zeo-admin/api/api-keys/${k.id}/`), 'Deleted.')) { await this.loadKeys(); } }
-  resetHook(): void { this.hf = { name: '', url: '', models_list: [], events: ['created', 'updated'] }; }
-  editHook(h: any): void { this.hf = { id: h.id, name: h.name, url: h.url, models_list: [...h.models_list], events: [...h.events], new_secret: false }; this.cd.markForCheck(); }
+  resetHook(): void { this.hf = { name: '', url: '', models_list: [], events: ['created', 'updated'], branches: [] }; }
+  editHook(h: any): void { this.hf = { id: h.id, name: h.name, url: h.url, models_list: [...h.models_list], events: [...h.events], branches: [...(h.branches || [])], new_secret: false }; this.cd.markForCheck(); }
   async saveHook(): Promise<void> {
     if (await this.act(async () => { const r = await this.post('/zeo-admin/api/webhooks/', this.hf); if (r.secret) { this.newSecret = r.secret; } }, 'Saved.')) { this.resetHook(); await this.loadHooks(); }
   }
@@ -760,7 +772,7 @@ export class ZIntegrationsComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-scheduled-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -834,7 +846,7 @@ export class ZScheduledReportsComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-import-history',
   standalone: true,
-  imports: [CommonModule, MatIconModule, TPipe, ZDatePipe, RouterModule],   // v1.62.0 workbook: link to Data workbook
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule, TPipe, ZDatePipe, RouterModule],   // v1.62.0 workbook: link to Data workbook
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -867,7 +879,7 @@ export class ZImportHistoryComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-health',
   standalone: true,
-  imports: [CommonModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -904,7 +916,7 @@ export async function downloadBlob(http: HttpClient, url: string, fallback: stri
 @Component({
   selector: 'z-privacy',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -998,7 +1010,7 @@ export class ZPrivacyComponent extends ZAdminBase implements OnInit {
     }
   }
   async releaseHold(h: any): Promise<void> {
-    const note = prompt(`Why is the hold on ${h.name || h.code} released? (e.g. the case is closed)`);
+    const note = (await zAsk(`Why is the hold on ${h.name || h.code} released? (e.g. the case is closed)`));
     if (!note) { return; }
     if (await this.act(async () => { this.holds = (await this.post('/zeo-admin/api/legal-holds/', { action: 'release', id: h.id, note })).rows; }, 'The hold is released.')) { await this.load(); }
   }
@@ -1022,7 +1034,7 @@ export class ZPrivacyComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-test-company',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `

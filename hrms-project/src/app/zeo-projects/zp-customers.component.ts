@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -6,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, day, money, slaText, when } from './zp-api.service';
 import { ZpNotifyComponent } from './zp-notify.component';
 import { zConfirm } from '../shared-ui/z-confirm';
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 import { ZpSiteFormComponent } from './zp-service.component';   // v1.67.13 (service)   // v1.62.10 (item 180) new-design confirm window
 
 /** New / edit customer (v1.14.0). */
@@ -13,7 +15,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
 @Component({
   selector: 'app-zp-customer-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -88,7 +90,7 @@ export class ZpCustomerFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-customers',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZListDirective, ZImportButtonComponent],   // v1.67.17
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpCustomerFormComponent, ZListDirective, ZImportButtonComponent],   // v1.67.17
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -102,31 +104,35 @@ export class ZpCustomerFormComponent implements OnInit {
       </div>
       <div class="zp-filters">
         <input type="search" [(ngModel)]="q" (ngModelChange)="soon()" placeholder="Search name, code, e-mail, contact…" aria-label="Search">
-        <label class="ck"><input type="checkbox" [(ngModel)]="inactive" (ngModelChange)="load()"> Show inactive</label>
+        <select class="zl-actsel" [(ngModel)]="activeMode" (ngModelChange)="load()" aria-label="Show"><option value="active">Active only</option><option value="inactive">Inactive only</option><option value="all">Active and inactive</option></select><!-- v1.73.2: the standard Active filter (was a "Show inactive" tick box) -->
       </div>
     </div>
     <div class="com_list mt-4">
       <p class="zp-note err" *ngIf="msg">{{ msg }}</p>
       <!-- v1.22.0: the HRMS list (search, Branch and other filters, group by, export, views) -->
       <div class="zp-scroll"><table class="zp-table zl-zp">
-        <thead><tr><th>Customer</th><th>Code</th><th>Branch</th><th>E-mail</th><th>Phone</th><th>Account manager</th><th class="r">Open tickets</th><th>AMC</th><th>Status</th></tr></thead>
+        <thead><tr><th>Customer</th><th>Code</th><th>Branch</th><th>E-mail</th><th>Phone</th><th>Account manager</th><th class="r">Open tickets</th><th>AMC</th><th>Status</th><th>Action</th></tr></thead>
         <tbody><tr class="click" *ngFor="let c of rows" (click)="open(c.id)">
           <td><b>{{ c.name }}</b></td><td><span class="zp-code">{{ c.code }}</span></td><td>{{ c.branch_name }}</td>
           <td>{{ c.email }}</td><td>{{ c.phone }}</td><td>{{ c.account_manager?.name }}</td>
           <td class="r">{{ c.open_tickets }}</td><td>{{ c.contracts_active ? 'AMC' : '' }}</td><td>{{ c.is_active ? 'Active' : 'Inactive' }}</td>
+          <td><div class="zp-acts" style="flex-wrap:nowrap">   <!-- v1.73.0 (same screen rules): Edit / Delete on the row; a used customer is only made inactive -->
+            <button type="button" class="ex-btn sm" *ngIf="rights.customer_change" (click)="edit(c, $event)" data-zp-row-edit>Edit</button>
+            <button type="button" class="ex-btn sm danger" *ngIf="rights.customer_delete" (click)="remove(c, $event)" data-z-row-delete>Delete</button></div></td>
         </tr></tbody>
       </table></div>
       <p class="zp-empty" *ngIf="!rows.length && !loading">No customers yet.</p>
     </div>
   </div>
 </div>
-<app-zp-customer-form *ngIf="creating" (closed)="creating = false" (saved)="creating = false; open($event.id)"></app-zp-customer-form>`,
+<app-zp-customer-form *ngIf="creating" (closed)="creating = false" (saved)="creating = false; open($event.id)"></app-zp-customer-form>
+<app-zp-customer-form *ngIf="editRow" [c]="editRow" (closed)="editRow = null" (saved)="editRow = null; load()"></app-zp-customer-form>`,
 })
 export class ZpCustomersComponent implements OnInit {
   rows: any[] = [];
   rights: any = {};
   q = '';
-  inactive = false;
+  activeMode: 'active' | 'inactive' | 'all' = 'active';
   loading = true;
   creating = false;
   msg = '';
@@ -140,18 +146,39 @@ export class ZpCustomersComponent implements OnInit {
   soon(): void { clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 300); }
   async load(): Promise<void> {
     this.loading = true;
-    try { const r = await this.api.get('customers/', { q: this.q, active: this.inactive ? '0' : '1', limit: 1000 }); this.rows = r.results; this.msg = ''; }
+    try { const r = await this.api.get('customers/', { q: this.q, active: ({ active: '1', inactive: 'inactive', all: '0' } as any)[this.activeMode], limit: 1000 }); this.rows = r.results; this.msg = ''; }
     catch (e) { this.msg = ZpApiService.error(e); }
     this.loading = false;
   }
   open(id: number): void { this.router.navigate([ZP_BASE, 'customers', id]); }
+  // v1.73.0 (same screen rules): Edit / Delete on each row
+  editRow: any = null;
+  async edit(c: any, ev: Event): Promise<void> {
+    ev.stopPropagation();
+    try { this.editRow = await this.api.get(`customers/${c.id}/`); } catch (e) { this.msg = ZpApiService.error(e); }
+  }
+  async remove(c: any, ev: Event): Promise<void> {
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the customer {0}?', [c.name])))) { return; }
+    try { await this.api.delete(`customers/${c.id}/`); this.msg = ''; await this.load(); }
+    catch (e: any) {
+      const b = e?.error || {};
+      if (e?.status === 409 && b.code === 'used' && b.active_field && c.is_active) {   // used: offered "Make inactive" instead
+        if (await zConfirm(b.detail)) {
+          try { await this.api.patch(`customers/${c.id}/`, { is_active: false }); this.msg = ''; await this.load(); } catch (e2) { this.msg = ZpApiService.error(e2); }
+        }
+        return;
+      }
+      this.msg = ZpApiService.error(e);
+    }
+  }
 }
 
 /** One customer (v1.14.0): contacts and portal logins, contracts, tickets, projects. */
 @Component({
   selector: 'app-zp-customer',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpCustomerFormComponent, ZpNotifyComponent, ZpSiteFormComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpCustomerFormComponent, ZpNotifyComponent, ZpSiteFormComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">

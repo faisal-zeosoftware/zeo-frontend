@@ -44,6 +44,7 @@ button { font: inherit; }
 .er-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 50; min-width: 200px; padding: 6px; background: #fff; border: 1px solid var(--z-line, #E3E5EE);
   border-radius: 10px; box-shadow: 0 10px 30px rgba(27, 22, 64, .14); display: flex; flex-direction: column; }
 .er-menu.right { left: auto; right: 0; }
+.er-menu.up { top: auto; bottom: calc(100% + 4px); }   /* v1.67.24 (L-BUG-19): opens upwards near the bottom of the list */
 .er-menu > button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--z-text, #1F2433); white-space: nowrap; }
 .er-menu > button:hover { background: var(--z-primary-soft, #EEEDFD); }
 .er-menu > button.danger { color: var(--z-bad, #D64550); }

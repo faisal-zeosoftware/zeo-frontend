@@ -141,3 +141,17 @@ table.ex-table tr.click { cursor: pointer; }
 table.ex-table tr.on > td { background: #f3f1ff !important; }
 table.ex-table td.money { text-align: right; font-weight: 700; color: #1b1640; white-space: nowrap; }
 table.ex-table .ex-thumb { width: 36px; height: 36px; }
+
+/* v1.73.6 – the themed banner of the app homes (HSE, Projects, HRMS) */
+.zx-banner { border-radius: 20px !important; padding: 20px 24px !important; color: #fff !important; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(43,26,110,.22); border: 0 !important; }
+.zx-banner:before { content: ''; position: absolute; right: -80px; top: -120px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,.10); pointer-events: none; }
+.zx-banner > * { position: relative; z-index: 1; }
+.zx-banner .page-title, .zx-banner h1 { color: #fff !important; }
+.zx-banner .ex-desc, .zx-banner p { color: rgba(255,255,255,.88) !important; }
+.zx-banner .ex-btn { background: rgba(255,255,255,.14) !important; color: #fff !important; border-color: rgba(255,255,255,.3) !important; }
+.zx-banner .ex-btn.primary, .zx-banner .zx-dash { background: #fff !important; color: #1B1640 !important; border-color: #fff !important; font-weight: 600; }
+.zx-banner select.ex-btn option { color: #1B1640; }
+.zx-sunset { background: linear-gradient(120deg,#5A1430 0%,#C2334F 50%,#F6B955 100%) !important; }
+.zx-midnight { background: linear-gradient(120deg,#0B0E1C 0%,#251B5C 60%,#4C3BCF 100%) !important; }
+.zx-aurora { background: linear-gradient(120deg,#22155E 0%,#5B3BF0 55%,#B76CF0 100%) !important; }
+.zx-dash { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; border: 1px solid #fff; }

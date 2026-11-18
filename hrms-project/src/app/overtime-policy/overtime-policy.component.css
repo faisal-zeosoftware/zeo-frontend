@@ -578,3 +578,6 @@ outline: none-webkit-focus-ring-color auto 0px;
 
 
   }
+/* v1.73.2: rows on one line (long lists cut with … – the full text in the tooltip) */
+.ot-nowrap th, .ot-nowrap td { white-space: nowrap; }
+.ot-nowrap td:not([data-label="Action"]) { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }

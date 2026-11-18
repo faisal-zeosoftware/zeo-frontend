@@ -1,5 +1,6 @@
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { ApApi } from './ap-api';
 @Component({
   selector: 'app-attendance-kiosk',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./attendance-plus.css'],
   styles: [`.ks-big { font-size: 17px; padding: 12px 20px; } .ks-in { font-size: 17px; padding: 10px; } select.ks-in { height: auto; min-height: 48px; }
     .ks-page { background: #fff; border: 1px solid #e3e6ea; border-radius: 12px; padding: 16px; } .ks-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

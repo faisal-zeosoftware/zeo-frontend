@@ -38,6 +38,10 @@ export class AirticketAllocationComponent {
     this.openEditModal(row || { id });   // v1.62.10 (item 166): also before the old list has loaded
   }
   /** v1.62.0 air ticket: deletes the allocation itself (the old "Delete selected" called the policy endpoint with the allocation id) */
+  /** v1.73.2: pending allocations get Approve / Reject (an allocation must be approved before the employee can request the ticket) */
+  async atDecide(a: any, action: 'approve' | 'reject'): Promise<void> {
+    if (await this.at.decideAllocation(a.id, action, `${a.employee} – ${a.policy}`)) { await this.atLoad(); }
+  }
   async atDelete(a: any): Promise<void> {
     if (await this.at.remove('allocation', a.id, `${a.employee} – ${a.policy}`)) { this.Allocations = (this.Allocations || []).filter((x: any) => x.id !== a.id); await this.atLoad(); }
   }

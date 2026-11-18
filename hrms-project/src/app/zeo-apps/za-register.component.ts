@@ -1,3 +1,5 @@
+import { zQuickForm, zQuickMeta } from '../shared-ui/z-quick-create';   // v1.73.5
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -14,10 +16,17 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
 
 /** One input of a kit form or action: text, number, date, choice, record picker (own app or a linked app), several records, yes/no,
  *  JSON lists (lines or a small table), a checklist to tick, inspection results. v1.18.0 */
+/** v1.67.27: an industry field belongs to the record when one of its "when" conditions holds (industry / pipeline); none = always. */
+export function zaWhen(f: any, v: any): boolean {
+  const c = f?.when;
+  if (!c || !c.length) { return true; }
+  return c.some((x: any) => (x.in || []).map((y: any) => String(y)).includes(String(v?.[x.field] ?? '')));
+}
+
 @Component({
   selector: 'za-field',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   // v1.33.0: wide inputs span the form (the form grid is in the parent component)
   // v1.56.0: the form styles (.ex-form label / input) belong to the parent form, so Angular never applied them to the fields (labels beside
@@ -46,6 +55,7 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
     .zaf-list.up { top: auto; bottom: 40px; }
     .zaf-opt, .zaf-empty { display: block; padding: 7px 12px; font-size: 13px; font-weight: 400; color: #1d2033; cursor: pointer; }
     .zaf-opt.hi, .zaf-opt:hover { background: #f4f5fa; } .zaf-opt.on { font-weight: 600; color: #5b4fe0; }
+    .zaf-opt.zaf-new { font-weight: 600; color: #5b4fe0; border-top: 1px solid #eceef5; position: sticky; bottom: 0; background: #fff; }   /* v1.73.5 */
     .zaf-none { color: #6b7185; } .zaf-empty { color: #6b7185; cursor: default; }
     :host input::placeholder, :host textarea::placeholder { text-transform: none !important; color: #9aa0b4 !important; }
     :host-context([dir=rtl]) .zaf-pick > input { padding: 0 10px 0 28px; } :host-context([dir=rtl]) .zaf-caret { right: auto; left: 10px; }`],
@@ -70,6 +80,8 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
         <span class="zaf-opt" role="option" *ngFor="let o of filtered().slice(0, 300); let i = index" [class.on]="o.id === value" [class.hi]="i === hi"
               (mousedown)="choose(o.id, $event)">{{ o.label }}</span>
         <span class="zaf-empty" *ngIf="!filtered().length">No match</span>
+        <!-- v1.73.5 a new record of the list, from the picker itself (customer, project, property …) -->
+        <span class="zaf-opt zaf-new" role="option" *ngIf="qc" (mousedown)="qcCreate($event)" data-zqc-entry>+ Create new {{ qc.title }}…</span>
       </span>
     </span></label>
   <div *ngSwitchCase="'m2m'" class="wide" style="display:flex;flex-direction:column;gap:4px">
@@ -132,7 +144,7 @@ import { MatIconModule } from '@angular/material/icon';   // v1.67.9 (screens) r
     <span style="font-size:12px;font-weight:600;color:#6b7185">{{ f.label }}</span>
     <div class="hs-scroll"><table class="hs-table" zPlain><tr><th>#</th><th style="min-width:260px">Question</th><th>Type</th><th style="min-width:140px">Options (A|B|C)</th><th>Required</th><th></th></tr>
       <tr *ngFor="let q of value || []; let i = index"><td>{{ i + 1 }}</td><td><input [(ngModel)]="q.text" (ngModelChange)="set(value)"></td>
-        <td><select [(ngModel)]="q.type" (ngModelChange)="set(value)"><option value="rating">Rating 1–5</option><option value="yesno">Yes / no</option><option value="choice">Choice</option><option value="text">Free text</option></select></td>
+        <td><select [(ngModel)]="q.type" (ngModelChange)="set(value)"><option value="rating">Rating 1–5</option><option value="nps">Score 0–10 (eNPS)</option><option value="yesno">Yes / no</option><option value="choice">Choice</option><option value="text">Free text</option></select></td>
         <td><input [(ngModel)]="q.options" (ngModelChange)="set(value)" [disabled]="q.type !== 'choice'"></td>
         <td style="text-align:center"><input type="checkbox" [(ngModel)]="q.required" (ngModelChange)="set(value)"></td>
         <td><button type="button" class="ex-btn sm" (click)="value.splice(i, 1); set(value)" aria-label="Remove">×</button></td></tr></table></div>
@@ -196,6 +208,7 @@ export class ZaFieldComponent implements OnChanges {
       this.choices = t.slice(7).split('|').map(x => { const [v, l] = x.split('='); return { value: v, label: l || v }; });
       return;
     }
+    this.qcOpt = '';   // v1.73.5
     if (t.startsWith('opt:')) { this.kind = 'fk'; opt = t.slice(4); }
     else if (t.startsWith('opt-multi:')) { this.kind = 'm2m'; opt = t.slice(10); }
     else if (t === 'json') this.kind = this.f.columns?.length ? 'table' : this.f.name === 'plan' ? 'plan' : this.f.name === 'items' && /product/i.test(this.f.help || '') ? 'items' : ({ questions: 'questions', fields: 'fields', steps: 'steps' } as any)[this.f.name] || 'lines';
@@ -215,6 +228,7 @@ export class ZaFieldComponent implements OnChanges {
       return;
     }
     if (opt) {
+      if (this.kind === 'fk' && !opt.startsWith('link:')) { this.qcOpt = opt; this.qcTried = false; this.qc = null; }
       const parent = this.ctx && this.kindOf ? `${this.kindOf}:${this.ctx.id}` : '';
       this.opts = await (parent && t.startsWith('opt') ? this.api.get(`options/${opt}/`, { parent }) : this.api.options(opt)).catch(() => []);
     }
@@ -251,7 +265,32 @@ export class ZaFieldComponent implements OnChanges {
   }
   selLabel(): string { const o = this.opts.find(x => x.id === this.value); return o ? o.label : ''; }
   up = false;
+  // v1.73.5 "+ Create new …" in the picker: the server says whether this user may add to the list and with which fields
+  qc: any = null;
+  private qcOpt = '';
+  private qcTried = false;
+  private async qcLoad(): Promise<void> {
+    if (this.qcTried || !this.qcOpt || !this.api?.slug) { return; }
+    this.qcTried = true;
+    const m = await zQuickMeta(`/${this.api.slug}/api/options/${this.qcOpt}/`).catch(() => null);
+    this.qc = m?.ok ? m : null;
+  }
+  async qcCreate(ev: Event): Promise<void> {
+    ev.preventDefault();
+    const typed = this.filter;
+    this.open = false; this.filter = '';
+    (document.activeElement as HTMLElement | null)?.blur?.();   // the picker does not open again when the small form closes
+    const rec = await zQuickForm(this.qc, typed);
+    if (!rec) { return; }
+    const got: any[] = await this.api.get(`options/${this.qcOpt}/`, { ids: rec.id }).catch(() => []);
+    const o = (Array.isArray(got) && got[0]) || { id: rec.id, label: rec.title || rec.name || rec.number || String(rec.id) };
+    this.opts = [...this.opts, o];
+    await this.api.options(this.qcOpt, true).catch(() => null);   // the list again (with the new record) for this and the other pickers
+    this.set(o.id);
+  }
+
   openPick(ev?: Event): void {
+    this.qcLoad();
     if (this.open) { return; }
     const el = ev?.target as HTMLElement | undefined;   // near the bottom of the pop-up / window: the list opens upwards
     if (el) { const r = el.getBoundingClientRect(); const box = (el.closest('.body, .ex-modal') as HTMLElement | null)?.getBoundingClientRect();
@@ -295,7 +334,7 @@ export class ZaFieldComponent implements OnChanges {
 @Component({
   selector: 'za-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZaFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaFieldComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -315,7 +354,8 @@ export class ZaFieldComponent implements OnChanges {
       </div>
       <div class="ex-form">
         <ng-container *ngFor="let f of fields; let i = index">
-          <h3 class="za-sec" *ngIf="moreAt > 0 && i === moreAt">More details</h3>   <!-- v1.56.1 section title on long forms -->
+          <h3 class="za-sec" *ngIf="secTitle(i) as st">{{ st }}</h3>   <!-- v1.67.27 industry fields under their section -->
+          <h3 class="za-sec" *ngIf="!secTitle(i) && moreAt > 0 && i === moreAt && !f.dyn">More details</h3>   <!-- v1.56.1 section title on long forms -->
           <za-field [f]="f" [api]="api" [(value)]="v[f.name]" [attr.data-field]="f.name" [class.wide]="['textarea','m2m','json'].includes(f.type)"></za-field>
         </ng-container>
         <label class="wide" *ngIf="!id && reg.files">Attachments<input type="file" multiple (change)="files = toList($any($event.target).files)"></label>
@@ -351,7 +391,14 @@ export class ZaFormComponent implements OnInit {
   private nav = inject(Router);
   statement(id: number): void { this.closed.emit(); this.nav.navigate(['/main-sidebar/zeo-masters/r/partner', id, 'statement']); }
 
-  get fields(): any[] { return (this.reg?.form || []).filter((f: any) => !(f.name in this.preset) && !(f.restricted && this.values?.restricted_hidden) && !f.readonly); }
+  get fields(): any[] { return (this.reg?.form || []).filter((f: any) => !(f.name in this.preset) && !(f.restricted && this.values?.restricted_hidden) && !f.readonly && zaWhen(f, this.v)); }
+  /** v1.67.27: the section title above the first industry field of each section */
+  secTitle(i: number): string {
+    const fs = this.fields; const f = fs[i];
+    if (!f?.dyn || !f.section) { return ''; }
+    const p = fs[i - 1];
+    return p?.dyn && p.section === f.section ? '' : f.section;
+  }
   /** v1.56.1: long forms (more than 10 fields) get a "More details" title after the last required field (at least the first 6 fields stay on top) */
   get moreAt(): number {
     const fs = this.fields; if (fs.length <= 10) { return 0; }
@@ -364,7 +411,7 @@ export class ZaFormComponent implements OnInit {
     for (const f of this.reg.form) {
       let val = this.values?.[f.name];
       if (val === undefined && this.id === null && f.default !== undefined && f.default !== null) val = f.default;   // v1.58.0 model default
-      if (val === undefined) val = f.type === 'bool' ? false : f.type === 'm2m' ? [] : f.type === 'json' ? [] : (f.type === 'fk' || f.type === 'bool3') ? null : '';
+      if (val === undefined) val = f.type === 'bool' ? (f.dyn ? null : false) : f.type === 'm2m' ? [] : f.type === 'json' ? [] : (f.type === 'fk' || f.type === 'bool3') ? null : '';
       if (val === null && ['choice', 'text', 'textarea'].includes(f.type)) val = '';
       if (f.type === 'date' && !val && !this.id && f.required) val = today();
       if (f.type === 'json') val = JSON.parse(JSON.stringify(val || []));
@@ -403,7 +450,7 @@ export class ZaFormComponent implements OnInit {
 @Component({
   selector: 'za-action',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZaFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaFieldComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -464,7 +511,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
 @Component({
   selector: 'app-za-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZaFormComponent, ZaActionComponent, ZListDirective, ZaAssetSideComponent, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaFormComponent, ZaActionComponent, ZListDirective, ZaAssetSideComponent, MatIconModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container">
@@ -514,10 +561,11 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
             <tbody>
             <tr class="click" *ngFor="let r of rows" (click)="rowClick($event, r.id)">
               <td *ngFor="let c of reg.cols; let i = index" [class.r]="c.type === 'decimal'">
-                <!-- v1.38.0: choice labels, yes / no and status badges are texts of the application, so they follow the user's language (data-translate) -->
+                <!-- v1.38.0: choice labels, yes / no and status badges are texts of the application, so they follow the user's language (data-translate);
+                     v1.73.1: so do the texts of rows that came from an industry pack (r.pack) – product content, as on the HSE pack screens -->
                 <span *ngIf="c.name === 'status' || c.name === 'review_status'" class="hs-b" [ngClass]="cls(r[c.name])" data-translate>{{ show(r, c) }}</span>
                 <span *ngIf="c.name !== 'status' && c.name !== 'review_status'" [class.hs-code]="i === 0 && (c.name === 'number' || c.name === 'code')"
-                      [attr.data-translate]="c.type === 'choice' || c.type === 'bool' || c.type === 'bool3' || c.choices ? '' : null">{{ show(r, c) }}</span>
+                      [attr.data-translate]="c.type === 'choice' || c.type === 'bool' || c.type === 'bool3' || c.choices || (r.pack && (c.type === 'text' || c.type === 'textarea' || !c.type)) ? '' : null">{{ show(r, c) }}</span>
               </td>
               <td *ngIf="reg.print_doc"><button type="button" class="ex-btn sm" (click)="zprint.open(reg.print_doc, r.id, $event)" data-print-row>Print</button></td>   <!-- v1.67.7 (admin) the company design -->
               <!-- v1.67.9 (screens) item 16: Edit on every row (opens the record ready to change); Delete where the register allows it
@@ -596,6 +644,13 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
                   <dd style="white-space:pre-wrap">{{ show(d, f) || '–' }}</dd></ng-container>
               </dl>
             </div>
+            <div class="hs-card" *ngFor="let s of dynSections()" data-industry-section>   <!-- v1.67.27 industry fields -->
+              <h3>{{ s.title }}</h3>
+              <dl class="hs-kv">
+                <ng-container *ngFor="let f of s.fields"><dt>{{ f.label }}</dt>
+                  <dd style="white-space:pre-wrap">{{ show(d, f) || '–' }}</dd></ng-container>
+              </dl>
+            </div>
             <div class="hs-card" *ngIf="d.checklist?.length"><h3>Checklist · {{ doneCount(d.checklist) }}/{{ d.checklist.length }}</h3>
               <div class="za-check" *ngFor="let c of d.checklist"><span>{{ c.done ? '☑' : '☐' }}</span> {{ c.item }}</div></div>
             <div class="hs-card" *ngIf="d.results?.length"><h3>Inspection checklist</h3>
@@ -616,7 +671,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
             <div class="hs-card" *ngIf="d.steps?.length"><h3>Actions · {{ d.progress || 0 }}%</h3><div class="za-bar"><span [style.width.%]="d.progress || 0"></span></div>
               <div class="za-check" *ngFor="let x of d.steps" style="margin-top:6px"><span>{{ x.done ? '☑' : '☐' }}</span> <b>{{ x.area }}</b> – {{ x.action }} <span class="hs-muted">{{ x.kind }}{{ x.due ? ' · due ' + dd(x.due) : '' }}</span></div></div>
             <div class="hs-card" *ngIf="d.questions?.length && kind === 'survey'"><h3>Questions</h3><ol style="padding-left:18px;font-size:13.5px"><li *ngFor="let q of d.questions">{{ q.text }} <span class="hs-muted">({{ q.type }})</span></li></ol></div>
-            <div class="hs-card" *ngIf="d.items?.length && !hasTable('items')"><h3>Lines</h3>
+            <div class="hs-card" *ngIf="isList(d.items) && d.items.length && !hasTable('items')"><h3>Lines</h3>   <!-- v1.67.31: a text "items" (onboarding checklist steps) is not a list of lines -->
               <div class="hs-scroll"><table class="hs-table" zPlain><tr><th>#</th><th>Product / description</th><th class="r">Qty</th><th>Unit</th><th class="r">Unit price</th><th class="r">Disc %</th><th class="r">Tax %</th><th class="r">Net</th><th class="r">Total</th></tr>
                 <tr *ngFor="let l of d.items; let i = index"><td>{{ i + 1 }}</td><td><b>{{ l.product_label }}</b><div class="hs-muted" *ngIf="l.description && l.description !== l.product_label">{{ l.description }}</div>
                   <span class="hs-b bad" *ngIf="l.below_min">below minimum price</span></td>
@@ -794,7 +849,7 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     } catch (e) { this.msg = ZaApiService.error(e); }
   }
 
-  isMoney(c: any): boolean { return c?.type === 'decimal' && !/(hour|day|qty|quantity|rate|%|percent|score|\bkm\b|point|weight|size|area|sq|level|age)/i.test(c?.label || ''); }   // v1.62.0 ui
+  isMoney(c: any): boolean { if (c?.dyn) { return !!c.money; } return c?.type === 'decimal' && !/(hour|day|qty|quantity|rate|%|percent|score|\bkm\b|point|weight|size|area|sq|level|age)/i.test(c?.label || ''); }   // v1.62.0 ui
   lowerWords(s: string): string { return (s || '').split(' ').map(w => /^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase()).join(' '); }   // v1.62.0 ui
   term(label: string): string {
     const t = this.info?.terms || {};
@@ -889,6 +944,7 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     if (c.type === 'bool' || c.type === 'bool3') return v === true ? 'Yes' : v === false ? 'No' : '';
     if (c.type === 'date') return day(v);
     if (c.type === 'datetime') return when(v);
+    if (c.dyn && c.type === 'decimal') return c.money ? money(v) : Number(v).toLocaleString('en', { maximumFractionDigits: 3 });   // v1.67.27 industry numbers
     if (c.type === 'decimal') return money(v);
     if (Array.isArray(v)) return v.map(x => typeof x === 'object' ? Object.values(x).join(' ') : x).join(', ');
     return String(v);
@@ -898,7 +954,24 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     const seen = new Set<string>();
     return [...this.reg.cols, ...this.reg.form, ...(this.d?.info || [])]
       .filter((f: any) => (f.type !== 'json' || f.name === 'tags') && f.name !== 'status' && f.name !== 'review_status' && !seen.has(f.name) && seen.add(f.name)
+        && !f.dyn   // v1.67.27 industry fields: their own cards (dynSections)
         && (f.required || this.show(this.d, f) !== ''));   // empty optional fields are left out of the record page
+  }
+
+  /** v1.67.27: the industry fields of the record, one card per section (only the record's industry; empty ones left out unless required). */
+  dynSections(): { title: string; fields: any[] }[] {
+    const out: { title: string; fields: any[] }[] = [];
+    const seen = new Set<string>();
+    for (const f of (this.reg?.form || [])) {
+      if (!f.dyn || seen.has(f.name) || !zaWhen(f, this.d)) { continue; }
+      seen.add(f.name);
+      if (!(f.required || this.show(this.d, f) !== '')) { continue; }
+      const t = f.section || 'More details';
+      let s = out.find(x => x.title === t);
+      if (!s) { s = { title: t, fields: [] }; out.push(s); }
+      s.fields.push(f);
+    }
+    return out;
   }
 
   linkList(): { k: string; v: string }[] {
@@ -918,7 +991,18 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     ev.stopPropagation();
     if (!(await zConfirm(i18nT('Delete "{0}"?', [r._title || r.number || r.code || r.id])))) { return; }
     try { await this.api.del(`r/${this.kind}/${r.id}/`); zToast(i18nT('Deleted.')); await this.load(); }
-    catch (e) { zToast(ZaApiService.error(e), 'err'); }
+    catch (e: any) {
+      // v1.73.1 (1.73 screen rules): a used record – the server says what uses it; offer "Make inactive" when it has an active flag
+      const b = e?.error || {};
+      if (e?.status === 409 && b.code === 'used' && b.active_field) {
+        if (await zConfirm(b.detail)) {
+          try { await this.api.patch(`r/${this.kind}/${r.id}/`, { [b.active_field]: false }); zToast(i18nT('Made inactive.')); await this.load(); }
+          catch (e2) { zToast(ZaApiService.error(e2), 'err'); }
+        }
+        return;
+      }
+      zToast(ZaApiService.error(e), 'err');
+    }
   }
   goRec(kind: string, id: number): void { this.router.navigate([base(this.app), 'r', kind, id]); }
   /** v1.41.0 business partners */
@@ -932,6 +1016,7 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
   }
   back(): void { this.router.navigate([base(this.app), 'r', this.kind]); }
   created(r: any): void { this.creating = false; this.open(r.id); }
+  isList(v: any): boolean { return Array.isArray(v); }   // v1.67.31
 
   acted(r: any): void {
     const label = this.action?.label;

@@ -51,6 +51,8 @@ export class FlowService {
 /** One look for every automation page (cards, tables, chips, forms). */
 export const FLOW_CSS = `
 .fw{padding:16px 22px 32px}
+.fw.fw-embedded{padding:0}
+.fw-filters .sp{flex:1}
 .fw-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:0 0 16px}
 .fw-head h1{margin:0;font-size:22px;font-weight:700;color:#1b1640;letter-spacing:-.01em}
 .fw-head p{margin:4px 0 0;color:#6b7185;font-size:13.5px;max-width:720px}

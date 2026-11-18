@@ -1,6 +1,6 @@
 // v1.62.0 ui: dates dd/MM/yyyy
 /** v1.29.0 – Approval engine screens: My approvals (decide / delegate / resubmit) and Approval flows (the chains). */
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -11,7 +11,8 @@ import { TPipe } from '../shared-ui/i18n.service';
 import { ZListDirective } from '../shared-ui/z-list.directive';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 
-const IMPORTS = [CommonModule, FormsModule, RouterModule, TPipe, ZListDirective];   // v1.38.0: the HRMS list bar (search, views, columns, export) on the lists
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5
+const IMPORTS = [CommonModule, FormsModule, RouterModule, TPipe, ZListDirective, ZQuickCreateDirective];   // v1.38.0: the HRMS list bar (search, views, columns, export) on the lists
 
 @Component({
   selector: 'z-flow-approvals', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
@@ -82,8 +83,9 @@ export class FlowApprovalsComponent implements OnInit {
 @Component({
   selector: 'z-flow-approval-flows', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
   template: `
-<div class="fw">
-  <div class="fw-head"><div><h1>{{ 'Approval flows' | t }}</h1><p>{{ 'Who approves a record type, in which order. Levels run one after the other; inside a level either the first approver decides or everyone must (parallel). A level with an amount threshold is skipped below it. Deadlines send reminders and escalate.' | t }}</p></div>
+<div class="fw" [class.fw-embedded]="embedded">
+  <div class="fw-filters" *ngIf="embedded && meta?.can_flows"><span class="sp"></span><button class="fw-btn primary" (click)="edit(blank())">+ {{ 'New approval flow' | t }}</button></div>
+  <div class="fw-head" *ngIf="!embedded"><div><h1>{{ 'Approval flows' | t }}</h1><p>{{ 'Who approves a record type, in which order. Levels run one after the other; inside a level either the first approver decides or everyone must (parallel). A level with an amount threshold is skipped below it. Deadlines send reminders and escalate.' | t }}</p></div>
     <span class="sp"></span><button class="fw-btn primary" *ngIf="meta?.can_flows" (click)="edit(blank())">+ {{ 'New approval flow' | t }}</button></div><!-- v1.67.19: only with the right -->
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Name' | t }}</th><th>{{ 'Record type' | t }}</th><th>{{ 'Levels' | t }}</th><th>{{ 'Pending' | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr></thead>
@@ -96,7 +98,7 @@ export class FlowApprovalsComponent implements OnInit {
     <div class="body">
       <div class="fw-form">
         <div class="fw-f"><label>{{ 'Name' | t }} *</label><input [(ngModel)]="cur.name"></div>
-        <div class="fw-f"><label>{{ 'Record type' | t }} *</label><select [(ngModel)]="cur.model" (ngModelChange)="loadFields()"><option value="">{{ 'Choose…' | t }}</option><optgroup *ngFor="let m of meta?.modules" [label]="m.label"><option *ngFor="let mm of modelsOf(m.key)" [value]="mm.key">{{ mm.label }}</option></optgroup></select></div>
+        <div class="fw-f"><label>{{ 'Record type' | t }} *</label><select [(ngModel)]="cur.model" (ngModelChange)="loadFields()"><option value="">{{ 'Choose…' | t }}</option><optgroup *ngFor="let m of appModules" [label]="m.label"><option *ngFor="let mm of modelsOf(m.key)" [value]="mm.key">{{ mm.label }}</option></optgroup></select></div>
         <div class="fw-f full"><label>{{ 'Description' | t }}</label><input [(ngModel)]="cur.description"></div>
         <div class="fw-f"><label class="fw-check"><input type="checkbox" [(ngModel)]="cur.allow_self_approval"> {{ 'Allow self-approval' | t }}</label></div>
         <div class="fw-f"><label class="fw-check"><input type="checkbox" [(ngModel)]="cur.require_comment_on_reject"> {{ 'Comment required to reject' | t }}</label></div>
@@ -134,11 +136,15 @@ export class FlowApprovalsComponent implements OnInit {
     <footer><button class="fw-btn" (click)="submitOn = null">{{ 'Close' | t }}</button><button class="fw-btn primary" (click)="submitRec()" [disabled]="!subId">{{ 'Submit' | t }}</button></footer></div>
 </div>`,
 })
-export class FlowApprovalFlowsComponent implements OnInit {
+export class FlowApprovalFlowsComponent implements OnInit, OnChanges {
+  /** v1.67.21 (item 1.62.8): the approval flows of one app; embedded = no page title */
+  @Input() app = ''; @Input() embedded = false;
   rows: any[] = []; meta: FlowMeta | null = null; cur: any = null; loaded = false; fields: any[] = []; submitOn: any = null; subId: any = ''; subNote = '';
   constructor(private api: FlowService, private cd: ChangeDetectorRef) {}
   async ngOnInit() { this.meta = await this.api.meta(); await this.load(); }
-  async load() { try { this.rows = await this.api.get('approval-flows/'); } catch (e) { zToast(this.api.err(e), 'err'); } this.loaded = true; this.cd.markForCheck(); }
+  ngOnChanges() { if (this.meta) { this.load(); } }
+  get appModules() { return (this.meta?.modules || []).filter(m => !this.app || m.key === this.app); }
+  async load() { try { this.rows = await this.api.get('approval-flows/', { app: this.app }); } catch (e) { zToast(this.api.err(e), 'err'); } this.loaded = true; this.cd.markForCheck(); }
   modelsOf(m: string) { return (this.meta?.models || []).filter(x => x.module === m); }
   blank() { return { name: '', model: '', description: '', steps: [{ level: 1, name: 'Manager', mode: 'sequential', approvers: [{ type: 'manager' }], amount_field: '', min_amount: null, deadline_hours: 48, escalate_to: '' }], allow_self_approval: false, require_comment_on_reject: true, status_field: '', pending_value: '', approved_value: '', rejected_value: '', active: true }; }
   edit(f: any) { this.cur = JSON.parse(JSON.stringify(f)); this.cur.steps = this.cur.steps || []; this.loadFields(); }

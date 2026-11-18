@@ -1,6 +1,8 @@
+import { ZListService } from '../shared-ui/z-list.service';
+import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6
 import { ChangeDetectorRef, Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Subscription } from 'rxjs';
 import { COUNTRY_PACK_UI } from '../shared-ui/country-pack.service';
@@ -32,17 +34,19 @@ type Tab = 'hr' | 'management' | 'team' | 'my';
 @Component({
   selector: 'app-dashboard-home',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, ...I18N_UI, CommonModule, MatIconModule, ZSetupCardComponent, ZDashDesignerComponent, ZDashOverviewComponent, DrillPanelComponent,
+  imports: [...COUNTRY_PACK_UI, ...I18N_UI, CommonModule, MatIconModule, RouterModule, ZSetupCardComponent, ZDashDesignerComponent, ZDashOverviewComponent, DrillPanelComponent,
             ManagerDashboardComponent, EssDashboardComponent, CeoDashboardComponent, ZWallComponent],
   template: `
   <div class="zh-page" #page>
     <div class="zh-in">
-      <header class="zh-head">
-        <div class="zh-who">
+      <!-- v1.73.6 on "My" the self-service hero greets the person: no second greeting -->
+      <header class="zh-head zx-banner zx-aurora" *ngIf="!(tab === 'my' && (home?.tabs?.length || 0) <= 1)" [class.zh-slim]="tab === 'my'">
+        <div class="zh-who" *ngIf="tab !== 'my'">
           <!-- v1.17.0 (audit L9): one translated sentence (Arabic comma), the name stays as entered -->
           <h1 data-no-translate>{{ home?.name ? ((greeting + ', {0}') | t:home.name) : (greeting | t) }}</h1>
           <p class="zh-date" *ngIf="home">{{ dayName | t }} · {{ home.today | zdate }}</p>
         </div>
+        <a class="zx-dash" *ngIf="dashOk && (tab === 'hr' || tab === 'management')" routerLink="/main-sidebar/report-options/dashboards" [queryParams]="{ app: tab === 'hr' ? 'hrms' : 'company' }" data-view-dashboard>View dashboard</a>
         <nav class="zh-tabs" role="tablist" [attr.aria-label]="'Dashboards' | t" *ngIf="(home?.tabs?.length || 0) > 1">
           <button type="button" role="tab" *ngFor="let t of home.tabs" [attr.aria-selected]="t.key === tab" [class.on]="t.key === tab"
                   [attr.data-tab]="t.key" (click)="setTab(t.key)"><mat-icon aria-hidden="true">{{ icons[t.key] }}</mat-icon>{{ t.label | t }}</button>
@@ -92,6 +96,22 @@ type Tab = 'hr' | 'management' | 'team' | 'my';
   </div>
   <z-drill-panel [request]="drillReq" (closed)="drillReq = null" (navigate)="goModule($event)"></z-drill-panel>`,
   styles: [`
+/* v1.73.6 – the themed banner of the app homes (HSE, Projects, HRMS) */
+.zx-banner { border-radius: 20px !important; padding: 20px 24px !important; color: #fff !important; position: relative; overflow: hidden; box-shadow: 0 12px 30px rgba(43,26,110,.22); border: 0 !important; }
+.zx-banner:before { content: ''; position: absolute; right: -80px; top: -120px; width: 300px; height: 300px; border-radius: 50%; background: rgba(255,255,255,.10); pointer-events: none; }
+.zx-banner > * { position: relative; z-index: 1; }
+.zx-banner .page-title, .zx-banner h1 { color: #fff !important; }
+.zx-banner .ex-desc, .zx-banner p { color: rgba(255,255,255,.88) !important; }
+.zx-banner .ex-btn { background: rgba(255,255,255,.14) !important; color: #fff !important; border-color: rgba(255,255,255,.3) !important; }
+.zx-banner .ex-btn.primary, .zx-banner .zx-dash { background: #fff !important; color: #1B1640 !important; border-color: #fff !important; font-weight: 600; }
+.zx-banner select.ex-btn option { color: #1B1640; }
+.zx-sunset { background: linear-gradient(120deg,#5A1430 0%,#C2334F 50%,#F6B955 100%) !important; }
+.zx-midnight { background: linear-gradient(120deg,#0B0E1C 0%,#251B5C 60%,#4C3BCF 100%) !important; }
+.zx-aurora { background: linear-gradient(120deg,#22155E 0%,#5B3BF0 55%,#B76CF0 100%) !important; }
+.zx-dash { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border-radius: 10px; padding: 7px 13px; font-size: 13px; cursor: pointer; border: 1px solid #fff; }
+
+  .zh-head.zx-banner .zh-tabs { background: rgba(255,255,255,.14) !important; border-color: rgba(255,255,255,.28) !important; } .zh-head.zx-banner .zh-tabs button { color: rgba(255,255,255,.92) !important; } .zh-head.zx-banner .zh-tabs button:hover { background: rgba(255,255,255,.18); color: #fff !important; } .zh-head.zx-banner .zh-tabs button.on { background: #fff !important; color: #2A1B6E !important; } .zh-head.zx-banner .zh-tabs button .mat-icon { color: inherit !important; opacity: 1 !important; }
+
   .zh-recs { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin: 0 0 16px; }
   .zh-rc { background: #fff; border: 1px solid #E3E5EE; border-radius: 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .zh-rc h2 { flex: 0 0 100%; display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; margin: 0 0 4px; color: #1B1640; }
@@ -144,6 +164,7 @@ type Tab = 'hr' | 'management' | 'team' | 'my';
   `],
 })
 export class DashboardHomeComponent implements OnInit, OnDestroy {
+  dashOk = false;   // v1.73.6 may open Reports › Dashboards
   home: any = null;
   error = '';
   tab: Tab = 'my';
@@ -157,7 +178,7 @@ export class DashboardHomeComponent implements OnInit, OnDestroy {
 
   stars: { starred: any[]; recent: any[] } = { starred: [], recent: [] };
   constructor(private api: ModuleApiService, private route: ActivatedRoute, private router: Router, private el: ElementRef<HTMLElement>,
-              private zone: NgZone, private cd: ChangeDetectorRef, private zrec: ZRecordService) {}
+              private zone: NgZone, private cd: ChangeDetectorRef, private zrec: ZRecordService, private zlist6: ZListService) { dashboardsAllowed(this.zlist6).then(ok => { this.dashOk = ok; this.cd.markForCheck(); }); }
   openRec(r: any): void { if (r.page) { this.router.navigateByUrl(r.page); } }
 
   get greeting(): string {

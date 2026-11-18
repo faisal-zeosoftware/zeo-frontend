@@ -4,6 +4,7 @@
  * paid by payroll through the formula figures on_call_days, on_call_hours and on_call_callout_hours.
  * API: on-call/?from&to&employee&status (GET, POST), on-call/<id>/ (PATCH, DELETE), on-call/<id>/approve|reject/ (POST)
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -15,7 +16,7 @@ import { T } from '../time62/t62';   // v1.67.19
 @Component({
   selector: 'app-sp-on-call',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">

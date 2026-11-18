@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
@@ -12,7 +14,7 @@ import { ApApi } from './ap-api';
 @Component({
   selector: 'app-ap-setup149',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./attendance-plus.css'],
   template: `
 <div class="ap-wrap">
@@ -91,7 +93,7 @@ export class ApSetup149Component implements OnInit {
 @Component({
   selector: 'app-ap-photos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./attendance-plus.css'],
   template: `
 <div class="ap-wrap">
@@ -135,7 +137,7 @@ export class ApPhotosComponent implements OnInit {
   }
   async act(p: any, action: string): Promise<void> {
     let note = '';
-    if (action !== 'ok') { note = prompt(action === 'void' ? 'Why is the punch removed?' : 'What is wrong with the photo?') || ''; if (action === 'void' && !note) return; }
+    if (action !== 'ok') { note = (await zAsk(action === 'void' ? 'Why is the punch removed?' : 'What is wrong with the photo?')) || ''; if (action === 'void' && !note) return; }
     try { Object.assign(p, await this.api.post('punch-photos/', { id: p.id, action, note })); } catch (e) { this.msg = ApApi.err(e); this.err = true; }
     this.cd.markForCheck();
   }
@@ -145,7 +147,7 @@ export class ApPhotosComponent implements OnInit {
 @Component({
   selector: 'app-ot-breakdown',
   standalone: true,
-  imports: [CommonModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, ZDateFieldComponent],
   styleUrls: ['./attendance-plus.css'],
   template: `
 <div class="ap-card ap-ot" *ngIf="d">

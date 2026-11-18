@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalMonth } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 /**
  * v1.50.0 – Payroll what-if (a trial payroll with proposed salary changes compared with the payroll as it is; apply writes
@@ -32,8 +34,8 @@ class Api {
 
 const n2 = (v: any): string => v === undefined || v === null || v === '' ? '–' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (v: any): string => v === undefined || v === null || v === '' ? '–' : (Number(v) > 0 ? '+' : '') + n2(v);
-const thisMonth = (): string => new Date().toISOString().slice(0, 7);
-const lastMonth = (): string => { const t = new Date(); t.setDate(0); return t.toISOString().slice(0, 7); };
+const thisMonth = (): string => zLocalMonth();
+const lastMonth = (): string => { const t = new Date(); t.setDate(0); return zLocalMonth(t); };
 
 const STYLES = `.wf-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
   @media (max-width: 960px) { .wf-grid { grid-template-columns: 1fr; } }
@@ -56,7 +58,7 @@ const STYLES = `.wf-grid { display: grid; grid-template-columns: 240px minmax(0,
 @Component({
   selector: 'app-payroll-what-if',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [STYLES],
   template: `
@@ -192,7 +194,7 @@ export class WhatIfComponent implements OnInit {
 @Component({
   selector: 'app-cost-allocation',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [STYLES + ` .ca-tabs { display: flex; gap: 6px; margin-bottom: 12px; } .ca-tabs button { border: 1px solid #cfd5dc; background: #fff; border-radius: 16px; padding: 5px 14px; cursor: pointer; }
     .ca-tabs button.on { background: #1f2433; color: #fff; border-color: #1f2433; } .ca-sp { font-size: 12px; color: #3b4057; } .ca-sp span { display: inline-block; margin: 0 8px 2px 0; }

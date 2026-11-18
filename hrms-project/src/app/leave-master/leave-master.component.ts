@@ -240,7 +240,22 @@ leaveApplicableTopSection!: ElementRef;
 
   ) { }
 
+
+  // v1.73.7: the leave categories of Leave › Leave categories (the 8 system ones and the company's own)
+  leaveCats: { key: string; name: string }[] = [
+    { key: 'annual', name: 'Annual Leave' }, { key: 'sick', name: 'Sick Leave' }, { key: 'casual', name: 'Casual Leave' },
+    { key: 'maternity', name: 'Maternity Leave' }, { key: 'paternity', name: 'Paternity Leave' }, { key: 'compensatory', name: 'Compensatory Leave' },
+    { key: 'bereavement', name: 'Bereavement Leave' }, { key: 'unpaid', name: 'Unpaid Leave' }];
+  loadLeaveCats(): void {
+    const s = localStorage.getItem('selectedSchema') || '';
+    this.http.get<any>(`${environment.apiBaseUrl}/leave-policy/api/categories/?schema=${encodeURIComponent(s)}`).subscribe({
+      next: d => { const rows = (d?.categories || []).filter((c: any) => c.active || c.key === (this as any).leave_category || c.key === (this as any).editLeaveType?.leave_category);
+        if (rows.length) { this.leaveCats = rows.map((c: any) => ({ key: c.key, name: c.name })); } },
+      error: () => { /* the built-in list stays */ } });
+  }
+
   ngOnInit(): void {
+    this.loadLeaveCats();
     this.LoadBranch();
 
   // combineLatest waits for both Schema and Branches to have a value
@@ -406,6 +421,7 @@ leaveApplicableTopSection!: ElementRef;
 
 // v1.62.1: the category in words (as in the form), Branch / validity shown only when they mean something, Delete per row
 categoryLabel(c: string): string {
+  const m = this.leaveCats.find(x => x.key === c); if (m) { return m.name; }
   return ({ annual: 'Annual Leave', sick: 'Sick Leave', casual: 'Casual Leave', maternity: 'Maternity Leave', paternity: 'Paternity Leave',
             compensatory: 'Compensatory Leave', bereavement: 'Bereavement Leave', unpaid: 'Unpaid Leave' } as any)[c] || (c ? c.charAt(0).toUpperCase() + c.slice(1) : '');
 }

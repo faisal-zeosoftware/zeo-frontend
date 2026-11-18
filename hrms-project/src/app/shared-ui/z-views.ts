@@ -1,3 +1,4 @@
+import { zLocalMonth } from './z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
  * Kanban, Calendar, Graph and Pivot views for any list (the table stays the List view).
  * They use the rows and columns the list bar already read from the table, after search and filters,
@@ -61,7 +62,7 @@ function colOptions(cols: VCol[], sel: number | undefined, filter: (c: VCol) => 
 function keyOf(r: VRow, c: VCol | undefined): string {
   if (!c) { return '(all)'; }
   const v = (r.cells[c.idx] || '').trim();
-  if (c.kind === 'date') { const d = parseD(v); return d ? d.toISOString().slice(0, 7) : '(no date)'; }
+  if (c.kind === 'date') { const d = parseD(v); return d ? zLocalMonth(d) : '(no date)'; }
   return v || '(none)';
 }
 function parseD(s: string): Date | null {
@@ -107,8 +108,8 @@ export function calendarHtml(cols: VCol[], rows: VRow[], st: ViewState): string 
   const dated = rows.map(r => ({ r, d: by ? parseD(r.cells[by.idx]) : null })).filter(x => x.d) as { r: VRow; d: Date }[];
   let ym = st.calMonth;
   if (!ym) {
-    const now = new Date(); const cur = now.toISOString().slice(0, 7);
-    ym = dated.some(x => x.d.toISOString().slice(0, 7) === cur) || !dated.length ? cur : dated.map(x => x.d).sort((a, b) => b.getTime() - a.getTime())[0].toISOString().slice(0, 7);
+    const now = new Date(); const cur = zLocalMonth(now);
+    ym = dated.some(x => zLocalMonth(x.d) === cur) || !dated.length ? cur : zLocalMonth(dated.map(x => x.d).sort((a, b) => b.getTime() - a.getTime())[0]);
   }
   const [y, m] = ym.split('-').map(Number);
   const first = new Date(y, m - 1, 1);
@@ -128,11 +129,11 @@ export function calendarHtml(cols: VCol[], rows: VRow[], st: ViewState): string 
     cells.push(`<div class="zv-day${isToday ? ' today' : ''}"><span class="zv-dn">${d}</span>${list.slice(0, 4).map(r =>
       `<button type="button" class="zv-ev" data-row="${r.key}" title="${esc(evText(r))}">${esc(evText(r))}</button>`).join('')}${list.length > 4 ? `<span class="zv-more">+${list.length - 4} more</span>` : ''}</div>`);
   }
-  const prev = new Date(y, m - 2, 1).toISOString().slice(0, 7), next = new Date(y, m, 1).toISOString().slice(0, 7);
+  const prev = zLocalMonth(new Date(y, m - 2, 1)), next = zLocalMonth(new Date(y, m, 1));
   const inMonth = [...byDay.values()].reduce((a, l) => a + l.length, 0);
   return `<div class="zv-opts"><label>Date <select data-v="calBy">${colOptions(cols, st.calBy, c => c.kind === 'date' && !c.skip)}</select></label>
     <span class="zv-month"><button type="button" class="zl-btn" data-cal="${prev}" aria-label="Previous month">‹</button><b>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button type="button" class="zl-btn" data-cal="${next}" aria-label="Next month">›</button>
-    <button type="button" class="zl-btn" data-cal="${new Date().toISOString().slice(0, 7)}">Today</button></span>
+    <button type="button" class="zl-btn" data-cal="${zLocalMonth()}">Today</button></span>
     <span class="zv-muted">${inMonth} in this month · ${rows.length - dated.length} without a date</span></div>
   <div class="zv-cal"><div class="zv-wd">Mon</div><div class="zv-wd">Tue</div><div class="zv-wd">Wed</div><div class="zv-wd">Thu</div><div class="zv-wd">Fri</div><div class="zv-wd">Sat</div><div class="zv-wd">Sun</div>${cells.join('')}</div>`;
 }

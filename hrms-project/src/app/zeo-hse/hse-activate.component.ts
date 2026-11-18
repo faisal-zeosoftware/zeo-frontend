@@ -50,7 +50,8 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
             <div class="pc" *ngFor="let p of a.packs" (click)="pick = p.code" [style.border-left-color]="pick === p.code ? '#5b4fe0' : '#cbd5e1'"
                  [style.box-shadow]="pick === p.code ? '0 0 0 3px rgba(91,79,224,.18)' : null" role="radio" [attr.aria-checked]="pick === p.code" tabindex="0" (keyup.enter)="pick = p.code">
               <b>{{ p.label }}{{ p.code === a.suggested ? ' · company industry' : '' }}</b><span class="hs-muted">{{ p.description }}</span>
-              <div class="hs-muted" style="margin-top:6px">Permits: {{ p.permit_types.join(', ') || '–' }}</div>
+              <div class="hs-muted" style="margin-top:6px">Permits: <ng-container *ngIf="!p.permit_types.length">–</ng-container><!-- v1.70.9: one by one, so each name shows in the user's language -->
+              <ng-container *ngFor="let t of p.permit_types; let l = last"><span>{{ t }}</span><span *ngIf="!l">, </span></ng-container></div>
               <div class="hs-muted">{{ p.forms }} forms · {{ p.hazards }} hazards · {{ p.kpis }} KPIs</div>
             </div>
           </div>

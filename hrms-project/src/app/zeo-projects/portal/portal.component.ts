@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, Injectable, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -72,7 +73,7 @@ const STAGE_TAG: Record<string, string> = { waiting_customer: 'wait', resolved: 
 @Component({
   selector: 'app-portal-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-login">
@@ -109,7 +110,7 @@ export class PortalLoginComponent implements OnInit {
 @Component({
   selector: 'app-portal-shell',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, RouterModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-top" *ngIf="api.me">
@@ -149,7 +150,7 @@ export class PortalShellComponent implements OnInit {
 @Component({
   selector: 'app-portal-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Support tickets</h1><p>{{ api.me?.contact.role === 'manager' ? 'All tickets of ' + api.me?.customer.name : 'Tickets you raised' }}</p></div>
@@ -206,7 +207,7 @@ export class PortalTicketsComponent implements OnInit {
 @Component({
   selector: 'app-portal-ticket',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h" *ngIf="t"><div><h1>{{ t.subject }}</h1><p>{{ t.number }} · {{ t.priority_label }} priority · opened {{ w(t.created_at) }}</p></div>
@@ -293,7 +294,7 @@ export class PortalTicketComponent implements OnInit {
 @Component({
   selector: 'app-portal-contracts',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Maintenance contracts</h1><p>Your AMC contracts, what they cover and the support hours used.</p></div></div>
@@ -330,7 +331,7 @@ export class PortalContractsComponent implements OnInit {
 @Component({
   selector: 'app-portal-projects',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Projects</h1><p>Progress, milestones and change requests of your projects.</p></div></div>
@@ -362,7 +363,7 @@ export class PortalProjectsComponent implements OnInit {
 @Component({
   selector: 'app-portal-approvals',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Approvals</h1><p>Sign off delivered milestones, extra work and development quotations.</p></div></div>
@@ -420,7 +421,7 @@ export class PortalApprovalsComponent implements OnInit {
 @Component({
   selector: 'app-portal-invoices',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Invoices</h1><p>Invoices for your maintenance contracts and projects.</p></div>
@@ -448,7 +449,7 @@ export class PortalInvoicesComponent implements OnInit {
 @Component({
   selector: 'app-portal-account',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-h"><div><h1>Account</h1><p>{{ api.me?.contact.name }} · {{ api.me?.contact.email }}</p></div></div>

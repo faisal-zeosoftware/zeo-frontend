@@ -6,6 +6,7 @@
  * employees, employees with a search box), Delete on each row, and for a rotating pattern "Start days": on which day of the
  * cycle each employee starts (employee_offsets, as the old screen). Saved as before: /calendars/api/employee-shift/.
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SessionService } from '../login/session.service';
 import { CommonModule } from '@angular/common';
@@ -23,7 +24,7 @@ import { T, T62Base, empName } from './t62';
   selector: 'app-t62-employee-shifts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [CommonModule, FormsModule, MatIconModule, ZListDirective, ZPortalDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, ZListDirective, ZPortalDirective],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   template: `
 <div class="container hr-page" data-t62="employee-shifts">

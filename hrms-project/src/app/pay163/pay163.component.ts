@@ -9,6 +9,7 @@
  *   split-import Excel import of splits (dry run, row errors)
  * API: /payroll-plus/api/recoveries/…, /payroll-plus/api/pay-splits/… (PayrollPlus/pay163_views.py).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ZPortalDirective } from '../shared-ui/z-portal.directive';   // v1.67.8 (fixes) item 13
@@ -66,7 +67,7 @@ const TABS = [
 @Component({
   selector: 'app-pay163',
   standalone: true,
-  imports: [CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [`
 .pc-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 12px; }

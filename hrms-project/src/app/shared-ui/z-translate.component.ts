@@ -83,7 +83,7 @@ let REGISTRY_SCHEMA = '';
     .zt-btn:hover { background: #ebe8ff; }
     .zt-small { padding: 2px 7px; font-size: 12px; }
     .zt-ico { font-size: 11px; font-weight: 700; letter-spacing: -1px; }
-    .zt-back { position: fixed; inset: 0; background: rgba(20, 18, 40, .45); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .zt-back { position: fixed; inset: 0; background: rgba(20, 18, 40, .45); z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; white-space: normal; text-align: start; }   /* v1.67.24: opened from a row's action cell (nowrap) – its texts were cut off */
     .zt-dlg { background: #fff; border-radius: 10px; width: 560px; max-width: 100%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
     .zt-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid #eee; }
     .zt-head h3 { margin: 0; font-size: 16px; font-weight: 600; color: #1b1640; }

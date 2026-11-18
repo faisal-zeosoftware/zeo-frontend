@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
 @Component({
   selector: 'app-hse-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -45,9 +46,10 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
         <div class="hs-board">
           <div class="pc" *ngFor="let p of pack.packs" [style.border-left-color]="pack.installed.includes(p.code) ? '#10b981' : '#cbd5e1'" style="cursor:default">
             <b>{{ p.label }}</b><span class="hs-muted">{{ p.description }}</span>
-            <div class="hs-muted" style="margin-top:6px">Permits: {{ p.permit_types.join(', ') || '–' }}</div>
+            <div class="hs-muted" style="margin-top:6px">Permits: <ng-container *ngIf="!p.permit_types.length">–</ng-container><!-- v1.70.9: one by one, so each name shows in the user's language -->
+              <ng-container *ngFor="let t of p.permit_types; let l = last"><span>{{ t }}</span><span *ngIf="!l">, </span></ng-container></div>
             <div class="hs-muted">{{ p.forms }} forms · {{ p.hazards }} hazards · {{ p.incident_categories }} categories · {{ p.kpis }} KPIs</div>
-            <div class="hs-muted" *ngIf="p.competencies.length">Competencies: {{ p.competencies.join(', ') }}</div>
+            <div class="hs-muted" *ngIf="p.competencies.length">Competencies: <ng-container *ngFor="let t of p.competencies; let l = last"><span>{{ t }}</span><span *ngIf="!l">, </span></ng-container></div>
             <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="hs-b ok" *ngIf="pack.installed.includes(p.code)">Installed</span>
               <span class="hs-b work" *ngIf="pack.industry === p.code">HSE industry</span>
               <button type="button" class="ex-btn sm" *ngIf="!pack.installed.includes(p.code) && pack.can_setup" (click)="install(p.code)">Add this pack</button>
@@ -70,11 +72,16 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
           </div></div>
           <div class="hs-card"><h3>Risk matrix</h3>
             <div class="ex-form">
-              <label *ngFor="let x of five; let i = index">Likelihood {{ i + 1 }}<input [(ngModel)]="s.likelihood_labels[i]"></label>
-              <label *ngFor="let x of five; let i = index">Severity {{ i + 1 }}<input [(ngModel)]="s.severity_labels[i]"></label>
+              <!-- v1.67.27 (HSE scope): 3 × 3, 4 × 4 or 5 × 5 – a new size loads that size's labels and bands when saved -->
+              <label class="wide">Matrix size<select [(ngModel)]="s.matrix_size" (ngModelChange)="sizeChanged()"><option [ngValue]="3">3 × 3</option><option [ngValue]="4">4 × 4</option><option [ngValue]="5">5 × 5</option></select></label>
+              <ng-container *ngIf="!sizePending">
+                <label *ngFor="let x of scale; let i = index">Likelihood {{ i + 1 }}<input [(ngModel)]="s.likelihood_labels[i]"></label>
+                <label *ngFor="let x of scale; let i = index">Severity {{ i + 1 }}<input [(ngModel)]="s.severity_labels[i]"></label>
+              </ng-container>
             </div>
-            <div class="hs-section">Bands (cover 1–25)</div>
-            <div class="hs-target" style="grid-template-columns:1fr 60px 60px 70px 90px" *ngFor="let b of s.risk_bands">
+            <div class="hs-note info" *ngIf="sizePending">Save the settings to switch to {{ s.matrix_size }} × {{ s.matrix_size }}: the labels and bands for that size are loaded, and you can then rename them.</div>
+            <div class="hs-section" *ngIf="!sizePending">Bands (cover 1–{{ scale.length * scale.length }})</div>
+            <div class="hs-target" style="grid-template-columns:1fr 60px 60px 70px 90px" *ngFor="let b of (sizePending ? [] : s.risk_bands)">
               <input [(ngModel)]="b.label"><input type="number" [(ngModel)]="b.min"><input type="number" [(ngModel)]="b.max"><input type="color" [(ngModel)]="b.color" style="padding:0">
               <label class="ck" style="font-size:12px"><input type="checkbox" [(ngModel)]="b.block"> Block</label></div>
           </div>
@@ -88,6 +95,9 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
         <div class="hs-card" *ngFor="let x of rows" style="margin-bottom:10px">
           <h3>{{ x.code }} · {{ x.name }} <button type="button" class="hs-rlink" (click)="edit('sites', x)">Edit</button></h3>
           <div class="hs-muted">{{ x.kind }} · manager {{ x.manager?.name || '–' }} · {{ x.address }}</div>
+          <div class="hs-muted" *ngIf="x.risk_class || x.operating_hours || x.emergency_phone">
+            <span *ngIf="x.risk_class_label">Risk class <b>{{ x.risk_class_label }}</b></span><span *ngIf="x.operating_hours"> · {{ x.operating_hours }}</span>
+            <span *ngIf="x.emergency_phone"> · emergency {{ x.emergency_contact }} {{ x.emergency_phone }}</span></div>
           <div class="hs-muted" *ngIf="x.branch_name || x.project_name || x.cost_center_name">
             <span *ngIf="x.branch_name">Branch {{ x.branch_name }}</span><span *ngIf="x.project_name"> · project <b>{{ x.project_name }}</b></span><span *ngIf="x.cost_center_name"> · cost centre {{ x.cost_center_name }}</span></div>
           <div class="hs-pill-row" style="margin-top:8px"><span class="hs-chip" *ngFor="let a of x.areas" [style.opacity]="a.is_active ? 1 : .5">{{ a.name }}</span>
@@ -212,6 +222,11 @@ export class HseSetupComponent implements OnInit {
   msg = '';
   ok = '';
   five = [1, 2, 3, 4, 5];
+  /** v1.67.27 (HSE scope): rows of the matrix in use; a size change waits for Save (the server loads that size's defaults). */
+  sizePending = false;
+  savedSize = 5;
+  get scale(): number[] { return Array.from({ length: this.s?.matrix_size || 5 }, (_, i) => i + 1); }
+  sizeChanged(): void { this.sizePending = (this.s?.matrix_size || 5) !== this.savedSize; }
   d = day;
   cls = stClass;
 
@@ -226,7 +241,7 @@ export class HseSetupComponent implements OnInit {
     this.tab = t; this.msg = ''; this.ok = ''; this.rows = []; this.sel = {}; this.rf = '';
     try {
       if (t === 'pack') this.pack = await this.api.get('pack/');
-      else if (t === 'settings') this.s = await this.api.get('settings/');
+      else if (t === 'settings') { this.s = await this.api.get('settings/'); this.savedSize = this.s.matrix_size || 5; this.sizePending = false; }
       else if (t === 'links') this.links = await this.api.get('links/');
       else {
         this.rows = await this.api.get(`masters/${t}/`);
@@ -255,6 +270,9 @@ export class HseSetupComponent implements OnInit {
     const yesno = (k: string, l: string): Col => ({ k, l, t: 'bool' });
     const F: Record<string, Col[]> = {
       sites: [{ k: 'code', l: 'Code' }, { k: 'name', l: 'Name' }, { k: 'kind', l: 'Type (project, plant, hospital…)' }, { k: 'address', l: 'Address' },
+              // v1.67.27 (HSE scope): site classification and emergency details
+              { k: 'risk_class', l: 'Site risk class', t: 'select', opts: [{ value: '', label: '–' }, { value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }, { value: 'major', label: 'Major hazard' }] },
+              { k: 'operating_hours', l: 'Operating hours / shifts' }, { k: 'emergency_contact', l: 'Emergency contact' }, { k: 'emergency_phone', l: 'Emergency phone' },
               { k: 'manager', l: 'Manager', t: 'select', opts: (this.lk.employees || []).map((e: any) => ({ value: e.id, label: e.name })) },
               { k: 'branch', l: 'Branch (attendance hours, muster)', t: 'select', opts: (this.lk.branches || []).map((b: any) => ({ value: b.id, label: b.name })) },
               ...(this.lk.links?.projects ? [{ k: 'project_id', l: 'Project', t: 'select', opts: this.projOpts.map(o => ({ value: o.id, label: o.label })) }] : []),
@@ -348,6 +366,9 @@ export class HseSetupComponent implements OnInit {
   }
 
   async saveSettings(): Promise<void> {
-    try { this.s = await this.api.put('settings/', this.s); this.ok = 'Settings saved.'; this.api.clear(); } catch (e) { this.msg = HseApiService.error(e); }
+    // v1.67.27 (HSE scope): a new matrix size is sent alone with the other settings – its labels and bands come back from the server
+    const body: any = { ...this.s };
+    if (this.sizePending) { delete body.likelihood_labels; delete body.severity_labels; delete body.risk_bands; }
+    try { this.s = await this.api.put('settings/', body); this.savedSize = this.s.matrix_size || 5; this.sizePending = false; this.ok = 'Settings saved.'; this.api.clear(); } catch (e) { this.msg = HseApiService.error(e); }
   }
 }

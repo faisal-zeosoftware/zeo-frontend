@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-policy-ack',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../leave-policy/leave-policy.css', '../hr-actions/hr-actions.css', './org-structure.css'],
   template: `
 <div class="container os-wrap">

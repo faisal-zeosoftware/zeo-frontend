@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.67.24
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +21,7 @@ const STAGE_HELP: Record<string, string> = {
 @Component({
   selector: 'app-zp-bill-doc',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -209,7 +212,7 @@ export class ZpBillDocComponent implements OnInit {
     } catch (e) { this.err = ZpApiService.error(e); this.info = ''; }
   }
   async delPayment(p: any): Promise<void> {
-    if (!confirm('Delete this payment?')) return;
+    if (!(await zConfirm('Delete this payment?', { danger: true }))) return;   // v1.67.24
     try { this.d = await this.api.delete(`billing/payments/${p.id}/`); this.changed.emit(this.d); } catch (e) { this.err = ZpApiService.error(e); }
   }
   pdf(): void { this.api.file(`billing/documents/${this.d.id}/pdf/`, {}, `${this.d.number.replace(/[\\/]/g, '-')}.pdf`).catch(e => this.err = ZpApiService.error(e)); }
@@ -222,7 +225,7 @@ export class ZpBillDocComponent implements OnInit {
 @Component({
   selector: 'app-zp-followup-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -277,7 +280,7 @@ export class ZpFollowupFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const st = this.item.stage;
     const kind = ['pi_created', 'pi_sent'].includes(st) ? 'pi' : st === 'to_invoice' ? 'invoice' : 'payment';
-    const next = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+    const next = zLocalIso(new Date(Date.now() + 3 * 86400000));
     this.f = { kind, date: today(), method: 'call', contact: '', note: '', promised_amount: '', promised_date: '', next_date: next, assigned_to: null };
     this.p.amount = this.item.balance;
     this.users = await this.api.get('billing/users/').catch(() => []);
@@ -300,7 +303,7 @@ export class ZpFollowupFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-collections',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpBillDocComponent, ZpFollowupFormComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpBillDocComponent, ZpFollowupFormComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">

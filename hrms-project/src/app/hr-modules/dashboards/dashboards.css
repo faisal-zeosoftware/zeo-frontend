@@ -91,7 +91,7 @@ button:focus-visible, li:focus-visible, tr:focus-visible, select:focus-visible, 
 .cell.leave { background: var(--leave); }
 .cell.absent { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); }
 .cell.off { background: #F7F7FA; }
-.cell.today { background: var(--surface); box-shadow: inset 0 0 0 2px var(--primary); }
+.cell.today { background: var(--surface); box-shadow: none; outline: 2px dashed #B8BCCB; outline-offset: -2px; }   /* v1.73.1 (ESS test B13) not like "In, not out yet" */
 .cell.open { background: var(--primary-weak); box-shadow: inset 0 0 0 2px var(--primary); }
 .cell.late.open { background: var(--warn-bg); box-shadow: inset 0 0 0 2px var(--warn); }
 .ribbon-days { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
@@ -103,7 +103,7 @@ button:focus-visible, li:focus-visible, tr:focus-visible, select:focus-visible, 
 .legend li { display: flex; align-items: center; gap: 6px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; background: #F7F7FA; }
 .sw.present { background: var(--primary); } .sw.late { background: var(--warn); } .sw.leave { background: var(--leave); }
-.sw.absent { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); } .sw.off { background: #EDEEF3; } .sw.open { background: var(--primary-weak); box-shadow: inset 0 0 0 2px var(--primary); }
+.sw.absent { background: var(--surface); box-shadow: inset 0 0 0 2px var(--bad); } .sw.off { background: #EDEEF3; } .sw.open { background: var(--primary-weak); box-shadow: inset 0 0 0 2px var(--primary); } .sw.today { background: var(--surface); outline: 2px dashed #B8BCCB; outline-offset: -2px; }
 .mstats { display: flex; gap: 22px; margin: 0; }
 .mstats div { display: flex; flex-direction: column; }
 .mstats dt { color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -270,3 +270,39 @@ button:focus-visible, li:focus-visible, tr:focus-visible, select:focus-visible, 
 /* v1.17.1: day numbers under "My attendance" never break into two lines ("1 0"); on a phone every other day is labelled */
 .ribbon-days span { white-space: nowrap; overflow: visible; }
 @media (max-width: 600px) { .ribbon-days span { font-size: 9.5px; } .ribbon-days span:nth-child(even) { visibility: hidden; } }
+
+/* v1.73.6 – ESS profile banner and a softer card look */
+.ess2-hero { position: relative; overflow: hidden; border-radius: 22px; padding: 24px 26px 20px; margin-bottom: 18px; color: #fff;
+  background: radial-gradient(900px 300px at 85% -20%, rgba(255,255,255,.18), transparent 60%), linear-gradient(120deg, #22155E 0%, #5B3BF0 55%, #B76CF0 100%);
+  box-shadow: 0 16px 36px rgba(43,26,110,.28); }
+.ess2-hero:after { content: ''; position: absolute; right: -90px; bottom: -160px; width: 340px; height: 340px; border-radius: 50%; background: rgba(255,255,255,.08); }
+.ess2-top { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; position: relative; z-index: 1; }
+.ess2-ph { position: relative; width: 104px; height: 104px; border-radius: 50%; flex: none; background: linear-gradient(135deg, #F6B955, #E3567A); display: flex; align-items: center; justify-content: center;
+  font-size: 36px; font-weight: 700; color: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 10px 26px rgba(0,0,0,.25); }
+.ess2-ph img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.ess2-dot { position: absolute; right: 6px; bottom: 6px; width: 18px; height: 18px; border-radius: 50%; background: #B3B8C7; border: 3px solid #fff; }
+.ess2-dot.in { background: #2EAD6B; }
+.ess2-id { flex: 1; min-width: 260px; }
+.ess2-hi { font-size: 13px; opacity: .85; font-weight: 500; }
+.ess2-id h2 { margin: 2px 0 2px; font-size: 28px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+.ess2-role { margin: 0 0 10px; font-size: 14.5px; opacity: .92; }
+.ess2-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.ess2-tags span { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; }
+.ess2-tags mat-icon, .ess2-qa mat-icon, .ess2-s mat-icon { font-size: 16px; width: 16px; height: 16px; opacity: 1 !important; color: inherit !important; }
+.ess2-qa { display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 8px; }
+.ess2-qa button { display: inline-flex; align-items: center; gap: 7px; justify-content: flex-start; background: #fff; color: #2A1B6E; border: 0; border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.ess2-qa button:hover { transform: translateY(-1px); }
+.ess2-qa button mat-icon { color: #5B3BF0 !important; }
+.ess2-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.ess2-s { text-align: left; color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; backdrop-filter: blur(6px); font: inherit; }
+div.ess2-s { cursor: default; }
+.ess2-s:hover { background: rgba(255,255,255,.2); }
+.ess2-s mat-icon { font-size: 20px !important; width: 20px !important; height: 20px !important; margin-bottom: 4px; }
+.ess2-s small { font-size: 11.5px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ess2-s b { font-size: 24px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ess2-s b.sm { font-size: 15px; padding: 5px 0 4px; }
+.ess2-s b em { font-style: normal; font-size: 13px; font-weight: 500; opacity: .85; }
+.ess2-s span { font-size: 11.5px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .ess2-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .ess2-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ess2-qa { grid-template-columns: 1fr 1fr; width: 100%; } .ess2-ph { width: 76px; height: 76px; font-size: 26px; } }
+.ess2 .zdd-board > section { border-radius: 16px !important; border-color: transparent !important; box-shadow: 0 1px 2px rgba(27,22,64,.06), 0 8px 24px rgba(27,22,64,.06) !important; }

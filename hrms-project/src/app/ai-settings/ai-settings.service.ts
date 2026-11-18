@@ -12,15 +12,15 @@ export interface AiCall {
 export interface AiSettings {
   mode: 'builtin' | 'external'; provider: string; api_url: string; model: string;
   key_set: boolean; key_last4: string; key_unreadable: boolean;
-  use_ask: boolean; use_documents: boolean; use_tickets?: boolean; monthly_limit: number; used_this_month: number;
+  use_ask: boolean; use_documents: boolean; use_tickets?: boolean; use_crm?: boolean; monthly_limit: number; used_this_month: number;
   server_external_allowed: boolean; server_note: string;
   effective: { ask: string; documents: string }; ocr_available: boolean;
-  providers: AiProvider[]; data_sent: { ask: string; documents: string; tickets?: string; general: string };
+  providers: AiProvider[]; data_sent: { ask: string; documents: string; tickets?: string; crm?: string; general: string };
   recent_calls: AiCall[]; updated_at?: string; updated_by?: string | null;
 }
 export interface AiSettingsPatch {
   mode?: string; provider?: string; api_url?: string; model?: string; api_key?: string; clear_key?: boolean;
-  use_ask?: boolean; use_documents?: boolean; use_tickets?: boolean; monthly_limit?: number;
+  use_ask?: boolean; use_documents?: boolean; use_tickets?: boolean; use_crm?: boolean; monthly_limit?: number;
 }
 export interface AiTestResult { ok: boolean; message: string; ms?: number; reply?: string; }
 export interface DocField { key: string; label: string; value: any; confidence: 'high' | 'medium' | 'low'; source: string; note: string; }

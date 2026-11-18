@@ -4,6 +4,7 @@
  * approval chain, the Wage Protection System deadline and the final settlement deadline. Company administrator only.
  * API: /payroll-plus/api/settings/ (GET, PUT)
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ import { i18nT } from '../shared-ui/i18n.service';   // v1.62.11 (item 230)
 @Component({
   selector: 'app-payroll-controls',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css'],
   styles: [`
 .pc-row{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid #eef0f2;max-width:900px}

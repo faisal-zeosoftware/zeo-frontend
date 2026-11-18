@@ -47,7 +47,13 @@ import { T, dmy } from './t62';
           <input type="number" min="0" max="6" step="0.5" [(ngModel)]="v.reduce_hours" [class.bad]="err['reduce_hours']" data-rm-hours>
           <span class="t62-hint" *ngIf="v.law_default_hours !== null">{{ t('Law: {0} hours', [v.law_default_hours]) }}</span>
           <span class="t62-err" *ngIf="err['reduce_hours']">{{ err['reduce_hours'] }}</span></label>
+        <!-- v1.67.22 (pending C7): the break of a Ramadan day – empty keeps each shift's break; payroll's planned hours follow it -->
+        <label class="t62-f" style="width:260px"><span class="t62-l">{{ t('Break on a Ramadan day (minutes)') }}</span>
+          <input type="number" min="0" max="240" step="5" [(ngModel)]="v.break_minutes" [class.bad]="err['break_minutes']" [placeholder]="t('Shift break')" data-rm-break>
+          <span class="t62-hint">{{ t('Empty: each shift keeps its own break. 0: no break.') }}</span>
+          <span class="t62-err" *ngIf="err['break_minutes']">{{ err['break_minutes'] }}</span></label>
       </div>
+      <p class="t62-hint" data-rm-payroll>{{ t('Payroll uses the Ramadan hours too: the planned hours of the month (standard_hours) count each Ramadan day with its shorter hours, so an hourly rate worked out from them is higher in Ramadan. Salaries are not reduced.') }}</p>
 
       <div class="rm-sec">
         <h3>Ramadan period of each year</h3>
@@ -125,6 +131,7 @@ export class T62RamadanComponent implements OnInit {
     try {
       const res: any = await firstValueFrom(this.http.post(this.url('/attendance-plus/api/ramadan/'), {
         enabled: this.v.enabled, reduce_hours: this.v.reduce_hours, periods: this.v.periods, shift_times: st,
+        break_minutes: this.v.break_minutes === null || this.v.break_minutes === undefined ? '' : this.v.break_minutes,   // v1.67.22
         exclude_category_ids: [...this.excluded], recalculate: recalc }));
       res.shifts = this.v.shifts; this.take(res);
       zToast(recalc ? T('Ramadan hours saved – {0} day(s) recalculated.', [res.recalculated || 0]) : T('Ramadan hours saved.'), 'ok');

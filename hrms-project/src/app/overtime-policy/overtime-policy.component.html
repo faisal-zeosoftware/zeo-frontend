@@ -643,7 +643,7 @@
 
 
            
-            <table class="table-container " width="100%">
+            <table class="table-container ot-nowrap" width="100%"><!-- v1.73.2: one line per row, lists joined with ", " -->
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -667,10 +667,10 @@
                     <td data-label="Name">{{ pol.name }}</td> 
                     <td data-label="Ot Type">{{ $any({NORMAL: 'Normal day', NIGHT: 'Night', WEEKEND: 'Rest day', HOLIDAY: 'Public holiday'})[pol.ot_type] || pol.ot_type }}</td><!-- v1.62.0 people: words, not codes -->
                     <td data-label="Rate multiplier">×{{ pol.rate_multiplier }}</td> 
-                    <td data-label="Branch">{{ pol.branch }}</td> 
-                    <td data-label="Department">{{ pol.department }}</td>
-                    <td data-label="Designation">{{ pol.designation }}</td>
-                    <td data-label="Category">{{ pol.category }}</td>
+                    <td data-label="Branch" [title]="joinList(pol.branch)">{{ joinList(pol.branch) }}</td> 
+                    <td data-label="Department" [title]="joinList(pol.department)">{{ joinList(pol.department) }}</td>
+                    <td data-label="Designation" [title]="joinList(pol.designation)">{{ joinList(pol.designation) }}</td>
+                    <td data-label="Category" [title]="joinList(pol.category)">{{ joinList(pol.category) }}</td>
 
                    <td data-label="Action">
               <button

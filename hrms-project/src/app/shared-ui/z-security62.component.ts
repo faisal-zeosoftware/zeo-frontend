@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from './z-confirm';   // v1.67.24
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, Input, OnInit, ViewEncapsulation } from '@angular/core';
@@ -36,7 +38,7 @@ function bytes(n: number): string {
 @Component({
   selector: 'z-activate',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [`
   .zac { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f4f5fa; padding: 16px; }
   .zac-box { background: #fff; border-radius: 16px; border: 1px solid #e3e6ea; padding: 26px 24px; width: 100%; max-width: 440px; }
@@ -122,7 +124,7 @@ export class ZActivateComponent implements OnInit {
 @Component({
   selector: 'z-security-dashboard',
   standalone: true,
-  imports: [CommonModule, MatIconModule, TPipe, ZDatePipe, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, MatIconModule, TPipe, ZDatePipe, RouterModule],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES + ` .zsd-k { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .zsd-k div { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 10px 12px; } .zsd-k b { display: block; font-size: 22px; color: #1b1640; }
@@ -184,7 +186,7 @@ export class ZSecurityDashboardComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-give-access',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES + ` .zga-ways { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin: 8px 0; }
     .zga-ways label { border: 1px solid #e3e6ea; border-radius: 10px; padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; font-size: 13px; }
@@ -201,6 +203,8 @@ export class ZSecurityDashboardComponent extends ZAdminBase implements OnInit {
         <option value="no_login">No login</option><option value="">Everybody</option></select>
       <input [(ngModel)]="q" (keyup.enter)="load()" placeholder="Code or name" aria-label="Search" style="width:200px"><button type="button" class="zad-btn" (click)="load()">Search</button>
       <span class="zad-muted">{{ rows.length }} employee(s) · {{ sel.size }} chosen</span></div>
+    <!-- v1.73.4: the list holds at most 500 employees – a large company did not see the others and had no hint to search -->
+    <p class="zad-msg" *ngIf="rows.length >= 500" role="status" data-ga-more>{{ 'Only the first 500 employees are shown. Search by code or name to find the others – the employees you chose stay chosen.' | t }}</p>
     <table class="zad-t"><tr><th><input type="checkbox" (change)="all($event)" aria-label="Choose all"></th><th>Employee</th><th>E-mail</th><th>Mobile</th><th>Sign-in ID</th><th>Login</th><th>Last given</th></tr>
       <tr *ngFor="let r of rows" [attr.data-ga-row]="r.code"><td><input type="checkbox" [checked]="sel.has(r.id)" (change)="tog(r.id)" [attr.aria-label]="r.name"></td>
         <td><b>{{ r.name }}</b><div class="zad-muted">{{ r.code }}{{ r.category ? ' · ' + r.category : '' }}</div></td><td>{{ r.email || '–' }}</td><td>{{ r.mobile ? '✓' : '–' }}</td>
@@ -258,7 +262,9 @@ export class ZGiveAccessComponent extends ZAdminBase implements OnInit {
     await this.act(async () => {
       const r = await this.get(`/zeo-admin/api/access/?filter=${this.flt}&q=${encodeURIComponent(this.q)}`);
       this.rows = r.rows; this.grants = r.grants; this.info = r; this.build();
-      this.sel = new Set([...this.sel].filter(i => this.rows.some(x => x.id === i)));
+      // v1.73.4: the employees chosen stay chosen when the list is searched again (a large company chooses page by page);
+      // a choice is dropped only when the employee no longer needs access (filter 'not activated' / 'no login')
+      if (!this.q) { this.sel = new Set([...this.sel].filter(i => this.rows.some(x => x.id === i) || this.rows.length >= 500)); }
     });
   }
   tog(id: number): void { if (this.sel.has(id)) { this.sel.delete(id); } else { this.sel.add(id); } }
@@ -282,7 +288,7 @@ export class ZGiveAccessComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-bank-changes',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `
@@ -311,7 +317,7 @@ export class ZBankChangesComponent extends ZAdminBase implements OnInit {
   keys(o: any): string[] { return Object.keys(o || {}).filter(k => ['bank_name', 'account_number', 'iban_number', 'route_code', 'branch_name', 'is_active'].includes(k)); }
   async load(): Promise<void> { await this.act(async () => { this.d = await this.get(`/zeo-admin/api/bank-changes/${this.st ? '?state=' + this.st : ''}`); }); }
   async decide(c: any, action: string): Promise<void> {
-    const note = action === 'reject' ? prompt('Why is it rejected?') : '';
+    const note = action === 'reject' ? (await zAsk('Why is it rejected?')) : '';
     if (action === 'reject' && !note) { return; }
     if (await this.act(() => this.post('/zeo-admin/api/bank-changes/', { id: c.id, action, note }), action === 'approve' ? 'Approved – the bank details are changed and the employee is told.' : 'Rejected.')) { await this.load(); }
   }
@@ -321,7 +327,7 @@ export class ZBankChangesComponent extends ZAdminBase implements OnInit {
 @Component({
   selector: 'z-history-cleaning',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, TPipe, ZDatePipe],
   encapsulation: ViewEncapsulation.None,
   styles: [ZAD_STYLES],
   template: `

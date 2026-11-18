@@ -68,7 +68,7 @@ import { I18N_UI, i18nLang } from '../shared-ui/i18n.service';
     </section>
   </div>
 
-  <div class="fh-modal" *ngIf="cur" (click)="$event.target === $event.currentTarget && (cur = null)" data-no-help>
+  <div class="fh-modal" *ngIf="cur" (click)="$event.target === $event.currentTarget ? (cur = null) : null" data-no-help>
     <div class="fh-dlg" role="dialog" aria-modal="true" aria-labelledby="fh-t">
       <h3 id="fh-t">Help for “{{ cur.label }}” ({{ lang === 'ar' ? 'Arabic' : 'English' }})</h3>
       <p class="fh-muted">Leave a box empty to use the generated text. The English text is shown below each box for reference.</p>

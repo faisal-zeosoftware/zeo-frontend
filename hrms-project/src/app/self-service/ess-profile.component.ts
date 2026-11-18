@@ -6,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { ESS_BASE, EssApiService, POLICY_LABEL, money } from './ess-api.service';
 import { CountryPackService, cpServerFields } from '../shared-ui/country-pack.service';   // v1.14.0
-import { I18N_UI } from '../shared-ui/i18n.service';   // v1.15.0
+import { I18N_UI, i18nT } from '../shared-ui/i18n.service';   // v1.15.0 (+ i18nT v1.73.1)
 import { EssCustomFieldsComponent } from './ess-custom-fields.component';   // v1.16.0
 import { ZFieldHelpToggleComponent } from '../field-help/field-help-settings.component';   // v1.16.0
 import { ZNoEmployeeComponent } from '../people62/z-no-employee.component';   // v1.62.0 people
@@ -264,7 +264,7 @@ export class EssProfileComponent implements OnInit {
     return f.length ? this.show(f[0]) : 'Record';
   }
   subtitle(g: any, r: any): string {
-    return (r.fields || []).slice(1, 4).filter((x: any) => !this.isEmpty(x.display) && x.type !== 'file').map((x: any) => `${x.label}: ${this.show(x)}`).join(' · ');
+    return (r.fields || []).slice(1, 4).filter((x: any) => !this.isEmpty(x.display) && x.type !== 'file').map((x: any) => `${i18nT(x.label)}: ${this.show(x)}`).join(' · ');   // v1.73.1 (ESS test B18) the labels in the user's language (one text: not matched by the page translator)
   }
 
   pickFile(vals: Record<string, any>, key: string, ev: any): void { vals[key] = ev.target.files?.[0] || null; }

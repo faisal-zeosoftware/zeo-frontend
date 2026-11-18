@@ -78,15 +78,26 @@ export class ModuleApiService {
   }
 
   /** DRF error body -> readable lines */
-  static errorText(err: any): string {
+  static errorText(err: any, labels?: Record<string, string>): string {
     const e = err?.error;
     if (!e) return err?.message || 'Request failed.';
     if (typeof e === 'string') return e.length > 300 ? 'Request failed (' + err.status + ').' : e;
     const lines: string[] = [];
+    // v1.67.24: a refusal names the field by its label on the form ("Override shift: …"), never by its program name
+    // ("override_shift: …"); a message that is already a whole sentence gets no prefix
+    const sentence = (v: any) => typeof v === 'string' && /^[A-Z0-9"“(]/.test(v) && v.trim().split(/\s+/).length >= 4;
+    const pre = (k: string, v: any) => {
+      if (k === 'detail' || k === 'non_field_errors' || k === 'error') { return ''; }
+      if (labels && labels[k]) { return labels[k] + ': '; }
+      const first = Array.isArray(v) ? v[0] : v;
+      if (sentence(first)) { return ''; }
+      const h = k.replace(/_id$/, '').replace(/_/g, ' ').trim();
+      return h ? h.charAt(0).toUpperCase() + h.slice(1) + ': ' : '';
+    };
     const walk = (obj: any, prefix = '') => {
       if (Array.isArray(obj)) obj.forEach(v => (typeof v === 'object' ? walk(v, prefix) : lines.push(prefix + v)));
       else if (obj && typeof obj === 'object') {
-        Object.entries(obj).forEach(([k, v]) => walk(v, k === 'detail' || k === 'non_field_errors' ? prefix : `${prefix}${k.replace(/_/g, ' ')}: `));
+        Object.entries(obj).forEach(([k, v]) => walk(v, prefix + pre(k, v)));
       } else if (obj !== undefined) lines.push(prefix + obj);
     };
     walk(e);

@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,7 +19,7 @@ type Act = '' | 'allocate' | 'return' | 'transfer' | 'maintenance' | 'close' | '
 @Component({
   selector: 'app-asset-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, AssetFormComponent, ZPartnerSuggestDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, AssetFormComponent, ZPartnerSuggestDirective],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="container">
@@ -465,7 +467,7 @@ export class AssetDetailComponent implements OnInit {
   }
 
   async editExpected(x: any): Promise<void> {
-    const v = prompt('Expected return date (YYYY-MM-DD), empty to clear:', x.expected_return_date || '');
+    const v = (await zAsk('Expected return date (YYYY-MM-DD), empty to clear:', x.expected_return_date || ''));
     if (v === null) return;
     try {
       await this.api.patch(`allocations/${x.id}/`, { expected_return_date: v || null });

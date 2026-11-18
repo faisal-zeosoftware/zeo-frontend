@@ -46,6 +46,19 @@ export class AtUiService {
     }
   }
 
+  /** v1.73.2: approve / reject a pending allocation (POST /payroll/api/airticket-allocation/<id>/<action>/). */
+  async decideAllocation(id: number, action: 'approve' | 'reject', what: string): Promise<boolean> {
+    const q = action === 'approve' ? T('Approve the air ticket allocation of {0}?', [what]) : T('Reject the air ticket allocation of {0}?', [what]);
+    if (!(await zConfirm(q))) { return false; }
+    try {
+      await firstValueFrom(this.http.post(`${this.rec.api}/payroll/api/airticket-allocation/${id}/${action}/?schema=${this.schema()}`, {}));
+      return true;
+    } catch (e) {
+      alert(this.err(e, T('It could not be saved.')));
+      return false;
+    }
+  }
+
   err(e: any, fallback: string): string { try { return httpErrorText(e) || fallback; } catch { return fallback; } }
 
   // ---------- words ----------

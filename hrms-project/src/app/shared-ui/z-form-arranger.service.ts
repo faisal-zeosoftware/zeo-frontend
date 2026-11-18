@@ -12,7 +12,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { i18nT } from './i18n-core';
-import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { zAsk, zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design confirm window; v1.67.24 zAsk
 
 export interface LayoutBlock { key: string; width: string; hidden: boolean; }
 export interface FormLayout { blocks: LayoutBlock[]; sections: { before: string; title: string }[]; }
@@ -256,9 +256,9 @@ export class ZFormArrangerService {
           + `<button type="button" class="zfa-sec" title="${i18nT('Section title above')}">¶</button>`;
         h.querySelector('.zfa-w')!.addEventListener('change', ev => this.width(b, (ev.target as HTMLSelectElement).value));
         h.querySelector('.zfa-eye')?.addEventListener('click', () => { this.target(b).classList.toggle('zfa-hidden'); decorate(); });
-        h.querySelector('.zfa-sec')!.addEventListener('click', () => {
+        h.querySelector('.zfa-sec')!.addEventListener('click', async () => {
           const k = this.keyOf(b); const ex = state.sections.find(s => s.before === k);
-          const t = prompt(i18nT('Section title (empty removes it)'), ex?.title || '');
+          const t = (await zAsk(i18nT('Section title (empty removes it)'), ex?.title || ''));
           if (t === null) { return; }
           state.sections = state.sections.filter(s => s.before !== k);
           if (t.trim()) { state.sections.push({ before: k, title: t.trim() }); }

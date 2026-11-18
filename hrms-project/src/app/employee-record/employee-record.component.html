@@ -263,16 +263,17 @@
           </section>
           <!-- v1.67.12 (effective, item 249): GPSSA first-insured date – old / new pension law -->
           <section class="er-card er-sec" id="card-pension" *ngIf="pen && (pen.is_national || pen.first_insured)" data-er-pension>
-            <div class="er-sec-h"><h2>Pension (GPSSA)</h2></div>
+            <div class="er-sec-h"><h2>{{ pen.authority === 'GOSI' ? 'Social insurance (GOSI)' : 'Pension (GPSSA)' }}</h2></div>
             <dl class="er-kv">
-              <div><dt>Pension law</dt><dd data-er-pension-law>{{ pen.law === 'old' ? 'Old law (Federal Law 7/1999)' : 'New law (Decree-Law 57/2023)' }}</dd></div>
+              <div *ngIf="pen.authority === 'GOSI'"><dt>Annuities rate</dt><dd data-er-pension-law>{{ pen.law === 'old' ? 'Insured before 03/07/2024 – 9 % + 9 %' : 'Insured from 03/07/2024 – ' + pen.rate_now?.employee + ' % + ' + pen.rate_now?.employer + ' % (rising to 11 % in 2028)' }}</dd></div>
+              <div *ngIf="pen.authority !== 'GOSI'"><dt>Pension law</dt><dd data-er-pension-law>{{ pen.law === 'old' ? 'Old law (Federal Law 7/1999)' : 'New law (Decree-Law 57/2023)' }}</dd></div>
               <div><dt>Date first insured</dt><dd>{{ dmy(pen.first_insured) || '–' }}</dd></div>
               <div class="wide"><dt>Why</dt><dd>{{ pen.law_basis === 'joined' ? 'Decided by the joining date ' + dmy(pen.law_from) : 'Decided by the date first insured ' + dmy(pen.law_from) }} (cut-off {{ dmy(pen.cut_off) }})</dd></div>
             </dl>
             <form class="er-form" *ngIf="pen.can_edit" (ngSubmit)="savePension()">
               <div class="er-f"><label for="pn-d">Date first insured</label><input id="pn-d" type="date" [(ngModel)]="pf.first_insured" name="first_insured" data-er-pension-date></div>
               <div class="er-f"><label for="pn-s">Scheme</label><select id="pn-s" [(ngModel)]="pf.scheme" name="scheme">
-                <option value="gpssa">GPSSA</option><option value="adpf">Abu Dhabi Pension Fund</option><option value="gcc">Another GCC pension scheme</option></select></div>
+                <option value="gpssa">GPSSA</option><option value="adpf">Abu Dhabi Pension Fund</option><option value="gcc">Another GCC pension scheme</option><option value="gosi">GOSI (Saudi Arabia)</option></select></div>
               <div class="er-f wide er-muted">With GPSSA (or the Abu Dhabi Pension Fund / another GCC scheme) at any employer. Empty = the joining date decides.</div>
               <div class="er-f wide er-muted" *ngIf="pf.scheme === 'gcc'">{{ pen.settings?.gcc_counts ? 'The company counts insurance in another GCC scheme (legal rule to confirm).' : 'Not counted by the company setting (legal rule to confirm): the joining date decides.' }}</div>
               <div class="er-form-act"><button type="submit" class="er-btn primary" data-er-pension-save>Save pension details</button></div>

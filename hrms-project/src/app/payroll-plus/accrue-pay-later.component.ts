@@ -1,4 +1,5 @@
 // v1.62.7 (item 18): new screen – accrue now, pay later
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -52,7 +53,7 @@ function err(e: any): string {
 @Component({
   selector: 'app-accrue-pay-later',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="ap-wrap" data-accrue-pay-later>

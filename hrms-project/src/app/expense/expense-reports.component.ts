@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
@@ -15,7 +18,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
 @Component({
   selector: 'app-expense-reports',
   standalone: true,
-  imports: [ZImportButtonComponent, CommonModule, FormsModule, RouterModule, ZListDirective],   // v1.62.0 print: RouterModule for the Print link
+  imports: [ZQuickCreateDirective, ZImportButtonComponent, CommonModule, FormsModule, RouterModule, ZListDirective],   // v1.62.0 print: RouterModule for the Print link
   styleUrls: ['./expense.css'],
   template: `
 <div class="container">
@@ -272,16 +275,16 @@ export class ExpenseReportsComponent implements OnInit {
   async act(action: 'submit' | 'approve' | 'reject' | 'send_back'): Promise<void> {
     let note = '';
     if (action === 'reject' || action === 'send_back') {
-      note = prompt(action === 'reject' ? 'Reason for rejecting' : 'What should be corrected?') || '';
+      note = (await zAsk(action === 'reject' ? 'Reason for rejecting' : 'What should be corrected?')) || '';
       if (!note.trim()) return;
     } else if (action === 'approve') {
-      note = prompt('Note (optional)') ?? '';
+      note = (await zAsk('Note (optional)')) ?? '';
     }
     const done = { submit: 'Report submitted for approval.', approve: 'Approved.', reject: 'Report rejected.', send_back: 'Report sent back to the employee.' }[action];
     await this.run(() => this.api.post(`reports/${this.cur.id}/${action}/`, { note }), done);
   }
 
-  openPay(): void { this.pay = { via: 'direct', reference: '', date: new Date().toISOString().slice(0, 10) }; this.formErr = ''; this.paying = true; }
+  openPay(): void { this.pay = { via: 'direct', reference: '', date: zLocalIso() }; this.formErr = ''; this.paying = true; }
 
   async reimburse(): Promise<void> {
     this.busy = true; this.formErr = '';

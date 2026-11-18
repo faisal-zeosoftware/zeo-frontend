@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -56,7 +58,7 @@ function err(e: any): string {
 @Component({
   selector: 'app-accounting',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="fw">
@@ -91,16 +93,23 @@ function err(e: any): string {
         <select [(ngModel)]="srcFlt" (change)="loadJ()" style="height:34px;border:1px solid #dcdfea;border-radius:8px">
           <option value="">{{ 'Every source' | t }}</option><option *ngFor="let o of sources()" [value]="o[0]">{{ o[1] | t }}</option>
         </select>
+        <!-- v1.70.5: dates by the document or the posting date; journals posted in another month than their document -->
+        <select [(ngModel)]="dateBy" (change)="loadJ()" style="height:34px;border:1px solid #dcdfea;border-radius:8px" data-ac-dateby>
+          <option value="posting">{{ 'Posting date' | t }}</option><option value="document">{{ 'Document date' | t }}</option></select>
+        <input type="date" [(ngModel)]="dFrom" (change)="loadJ()" style="height:34px;border:1px solid #dcdfea;border-radius:8px" [attr.aria-label]="'From' | t" data-ac-from>
+        <input type="date" [(ngModel)]="dTo" (change)="loadJ()" style="height:34px;border:1px solid #dcdfea;border-radius:8px" [attr.aria-label]="'To' | t" data-ac-to>
+        <label class="fw-small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" [(ngModel)]="otherPeriod" (change)="loadJ()" data-ac-other>{{ 'Posted in a different period' | t }}</label>
         <span class="sp" style="flex:1"></span>
         <button type="button" class="fw-btn" (click)="download('', 'xlsx')" [disabled]="!j?.counts.ready">{{ 'Download ready journals (Excel)' | t }}</button>
         <button type="button" class="fw-btn primary" *ngIf="rights.can_post" (click)="go('build')">+ {{ 'Make a journal' | t }}</button>
       </div>
       <div class="ac-wide">
       <table class="fw-table">
-        <tr><th>{{ 'Journal' | t }}</th><th>{{ 'Date' | t }}</th><th>{{ 'From' | t }}</th><th>{{ 'Posting' | t }}</th><th class="ac-num">{{ 'Amount' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'In the accounting app' | t }}</th></tr>
+        <tr><th>{{ 'Journal' | t }}</th><th>{{ 'Posting date' | t }}</th><th>{{ 'Document date' | t }}</th><th>{{ 'From' | t }}</th><th>{{ 'Posting' | t }}</th><th class="ac-num">{{ 'Amount' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'In the accounting app' | t }}</th></tr>
         <tr *ngFor="let b of j?.results">
           <td><a class="fw-link" (click)="open(b.id)">{{ b.number }}</a></td>
-          <td>{{ b.date | date:'dd/MM/yyyy' }}</td>
+          <td>{{ b.date | date:'dd/MM/yyyy' }}<span class="fw-chip warn" *ngIf="b.other_period" style="margin-left:4px" [title]="'Posted in a different period than the document' | t">≠</span></td>
+          <td>{{ b.document_date | date:'dd/MM/yyyy' }}</td>
           <td>{{ b.label }}<div class="fw-muted" *ngIf="b.reversal_of">{{ 'reverses' | t }} {{ b.reversal_of }}</div></td>
           <td class="fw-small">{{ rulesText(b.rules) }}</td>
           <td class="ac-num">{{ b.debit | number:'1.2-2' }}</td>
@@ -108,7 +117,7 @@ function err(e: any): string {
               <div class="fw-muted" *ngIf="b.problems?.length">{{ b.problems.length }} {{ 'to fix' | t }}</div></td>
           <td class="fw-small">{{ b.external_ref || '–' }}</td>
         </tr>
-        <tr *ngIf="j && !j.results.length"><td colspan="7" class="fw-muted">{{ 'No journals yet. Approve a payroll run or make one with "Make a journal".' | t }}</td></tr>
+        <tr *ngIf="j && !j.results.length"><td colspan="8" class="fw-muted">{{ 'No journals yet. Approve a payroll run or make one with "Make a journal".' | t }}</td></tr>
       </table>
       </div>
     </div>
@@ -128,7 +137,8 @@ function err(e: any): string {
         <button type="button" class="fw-btn sm" (click)="download(cur.id, 'xlsx')">Excel</button>
         <button type="button" class="fw-btn sm" (click)="download(cur.id, 'csv')">CSV</button>
       </div>
-      <p class="fw-muted">{{ 'Date' | t }} {{ cur.date | date:'dd/MM/yyyy' }} · {{ 'Reference' | t }} {{ cur.reference }} · {{ rulesText(cur.rules) }}
+      <p class="fw-muted">{{ 'Document date' | t }} {{ cur.document_date | date:'dd/MM/yyyy' }} · {{ 'Posting date' | t }} <b>{{ cur.date | date:'dd/MM/yyyy' }}</b>
+        <a class="fw-link" *ngIf="rights.can_post && ['draft','ready','failed'].includes(cur.status)" (click)="postingDate()" data-ac-postdate> ({{ 'change' | t }})</a> · {{ 'Reference' | t }} {{ cur.reference }} · {{ rulesText(cur.rules) }}
         <span *ngIf="cur.external_ref"> · {{ connName(cur.connector) }} {{ cur.external_ref }}</span></p>
       <div *ngFor="let p of cur.problems" class="ac-prob" [class.block]="p.block">{{ p.text }}</div>
       <div class="ac-prob block" *ngIf="cur.last_error">{{ cur.last_error }}
@@ -273,6 +283,8 @@ function err(e: any): string {
         <label>{{ 'Post to' | t }}<select [(ngModel)]="s.connector" [disabled]="!rights.can_manage"><option *ngFor="let c of s.choices.connector" [value]="c[0]">{{ c[1] | t }}</option></select></label>
         <label>{{ 'Post as' | t }}<select [(ngModel)]="s.post_as" [disabled]="!rights.can_manage"><option *ngFor="let c of s.choices.post_as" [value]="c[0]">{{ c[1] | t }}</option></select></label>
         <label>{{ 'Journal code' | t }}<input [(ngModel)]="s.journal_code" [disabled]="!rights.can_manage"></label>
+        <label>{{ 'Books closed up to' | t }}<input type="date" [(ngModel)]="s.lock_date" [disabled]="!rights.can_manage" data-ac-lock>
+          <small class="fw-muted">{{ 'No journal may be posted on or before this date. Empty = no period is closed.' | t }}</small></label>
         <label>{{ 'Currency' | t }}<input [(ngModel)]="s.currency" maxlength="3" [disabled]="!rights.can_manage"></label>
         <label class="chk"><input type="checkbox" [(ngModel)]="s.auto_build" [disabled]="!rights.can_manage"> {{ 'Build the journal when a payroll run / settlement is approved' | t }}</label>
         <label class="chk"><input type="checkbox" [(ngModel)]="s.auto_post" [disabled]="!rights.can_manage"> {{ 'Post it at once when it has no problems' | t }}</label>
@@ -327,6 +339,47 @@ function err(e: any): string {
         <button type="button" class="fw-btn primary" (click)="save()" [disabled]="busy">{{ 'Save' | t }}</button>
         <button type="button" class="fw-btn" *ngIf="isApp()" (click)="test()" [disabled]="busy">{{ 'Test the connection' | t }}</button>
       </div>
+    </div>
+    <!-- v1.67.28 optional by-branch connections -->
+    <div class="fw-card" *ngIf="bc" data-bc-card>
+      <h2>{{ 'Branch connections (optional)' | t }}</h2>
+      <p class="fw-muted">{{ 'A branch can post its journals to its own Odoo database / company or Zoho Books organisation. A branch without one uses the connection above. The posting rules and accounts stay the same; once a branch has its own connection, journals are made per branch.' | t }}</p>
+      <table class="fw-table" *ngIf="bc.rows.length">
+        <tr><th>{{ 'Branch' | t }}</th><th>{{ 'Posts to' | t }}</th><th>{{ 'Address / organisation' | t }}</th><th>{{ 'Last test' | t }}</th><th></th></tr>
+        <tr *ngFor="let r of bc.rows" [attr.data-bc-row]="r.branch">
+          <td>{{ r.branch_name }}<small class="fw-muted" *ngIf="!r.active"> · {{ 'switched off' | t }}</small></td><td>{{ connName(r.connector) }}</td>
+          <td class="fw-small">{{ r.connector === 'odoo' ? r.odoo_url + ' · ' + r.odoo_db : r.zoho_org_id }}</td><td class="fw-small">{{ r.last_status }}</td>
+          <td style="white-space:nowrap"><button type="button" class="fw-btn sm" (click)="editBc(r)" *ngIf="rights.can_manage">{{ 'Change' | t }}</button>
+            <button type="button" class="fw-btn sm" (click)="testBc(r)" *ngIf="rights.can_manage" [attr.data-bc-test]="r.branch">{{ 'Test' | t }}</button>
+            <button type="button" class="fw-btn sm danger" (click)="delBc(r)" *ngIf="rights.can_manage" [attr.data-bc-del]="r.branch">{{ 'Remove' | t }}</button></td></tr>
+      </table>
+      <ng-container *ngIf="rights.can_manage">
+        <h2 style="margin-top:14px">{{ bf.id ? ('Change the branch connection' | t) : ('Add a branch connection' | t) }}</h2>
+        <div class="ac-form">
+          <label>{{ 'Branch' | t }}<select [(ngModel)]="bf.branch" [disabled]="!!bf.id" data-bc-branch><option [ngValue]="null">–</option><option *ngFor="let b of bc.branches" [ngValue]="b.id">{{ b.name }}</option></select></label>
+          <label>{{ 'Posts to' | t }}<select [(ngModel)]="bf.connector" data-bc-connector><option value="odoo">Odoo</option><option value="zoho">Zoho Books</option></select></label>
+          <label class="chk"><input type="checkbox" [(ngModel)]="bf.active" data-bc-active> {{ 'On' | t }}</label>
+          <label>{{ 'Journal code (empty: as above)' | t }}<input [(ngModel)]="bf.journal_code" data-bc-journal></label>
+          <ng-container *ngIf="bf.connector === 'odoo'">
+            <label>{{ 'Odoo address' | t }}<input [(ngModel)]="bf.odoo_url" placeholder="https://branch.odoo.com" data-bc-odoo-url></label>
+            <label>{{ 'Database' | t }}<input [(ngModel)]="bf.odoo_db" data-bc-odoo-db></label>
+            <label>{{ 'User (login)' | t }}<input [(ngModel)]="bf.odoo_login" data-bc-odoo-login></label>
+            <label>{{ 'API' | t }}<select [(ngModel)]="bf.odoo_api"><option value="json2">JSON-2 (Odoo 19 and later)</option><option value="xmlrpc">XML-RPC (Odoo 18 and earlier)</option></select></label>
+            <label>{{ 'API key' | t }} <span class="ac-secret" *ngIf="bf.secrets_set?.odoo_api_key">✓ {{ 'saved' | t }}</span><input type="password" [(ngModel)]="bf.odoo_api_key" autocomplete="new-password" data-bc-odoo-key></label>
+            <label>{{ 'Company id (multi-company)' | t }}<input type="number" [(ngModel)]="bf.odoo_company_id"></label>
+          </ng-container>
+          <ng-container *ngIf="bf.connector === 'zoho'">
+            <label>{{ 'Organisation id' | t }}<input [(ngModel)]="bf.zoho_org_id" data-bc-zoho-org></label>
+            <label>{{ 'API domain' | t }}<input [(ngModel)]="bf.zoho_api_domain" placeholder="https://www.zohoapis.com"></label>
+            <label>{{ 'Accounts domain' | t }}<input [(ngModel)]="bf.zoho_accounts_domain" placeholder="https://accounts.zoho.com"></label>
+            <label>{{ 'Client id' | t }}<input [(ngModel)]="bf.zoho_client_id"></label>
+            <label>{{ 'Client secret' | t }} <span class="ac-secret" *ngIf="bf.secrets_set?.zoho_client_secret">✓ {{ 'saved' | t }}</span><input type="password" [(ngModel)]="bf.zoho_client_secret" autocomplete="new-password"></label>
+            <label>{{ 'Refresh token' | t }} <span class="ac-secret" *ngIf="bf.secrets_set?.zoho_refresh_token">✓ {{ 'saved' | t }}</span><input type="password" [(ngModel)]="bf.zoho_refresh_token" autocomplete="new-password"></label>
+          </ng-container>
+        </div>
+        <div class="ac-row" style="margin-top:8px"><button type="button" class="fw-btn primary" (click)="saveBc()" [disabled]="busy || !bf.branch" data-bc-save>{{ 'Save' | t }}</button>
+          <button type="button" class="fw-btn" *ngIf="bf.id" (click)="resetBc()">{{ 'Cancel' | t }}</button></div>
+      </ng-container>
     </div>
   </ng-container>
 
@@ -419,10 +472,11 @@ POST {{ base }}/accounting/v1/journals/&lt;id&gt;/ack/?schema={{ cl.schema }}   
       <p class="fw-muted">{{ 'ZEO calls the address when a journal is ready / posted; the body is signed (X-ZEO-Signature, HMAC-SHA256 with the secret).' | t }}</p>
       <table class="fw-table">
         <tr><th>{{ 'Name' | t }}</th><th>URL</th><th>{{ 'Events' | t }}</th><th>{{ 'Last call' | t }}</th><th></th></tr>
-        <tr *ngFor="let h of cl.hooks"><td>{{ h.name }}</td><td class="fw-small">{{ h.url }}</td><td class="fw-small">{{ h.events.join(', ') }}</td><td class="fw-small">{{ h.last_status }}</td>
+        <tr *ngFor="let h of cl.hooks"><td>{{ h.name }}</td><td class="fw-small">{{ h.url }}</td><td class="fw-small">{{ h.events.join(', ') }}<div *ngIf="h.branches?.length">{{ 'Only' | t }} {{ branchNames(h.branches) }}</div></td><td class="fw-small">{{ h.last_status }}</td>
           <td><button type="button" class="fw-btn sm danger" (click)="delHook(h.id)">{{ 'Remove' | t }}</button></td></tr>
       </table>
       <div class="ac-row" style="margin-top:10px"><input [(ngModel)]="hookUrl" placeholder="https://…" style="height:34px;border:1px solid #dcdfea;border-radius:8px;padding:0 10px;min-width:280px">
+        <select [(ngModel)]="hookBranch" style="height:34px;border:1px solid #dcdfea;border-radius:8px" data-hook-branch><option [ngValue]="null">{{ 'Every branch' | t }}</option><option *ngFor="let b of bc?.branches || []" [ngValue]="b.id">{{ 'Only' | t }} {{ b.name }}</option></select>
         <button type="button" class="fw-btn" (click)="addHook()">+ {{ 'Webhook' | t }}</button></div>
     </div>
   </ng-container>
@@ -436,9 +490,11 @@ export class AccountingComponent implements OnInit {
   s: any; sec: any = {}; j: any; cur: any; src: any; acc: any; opts: any; dim: any; cl: any; miss: any[] = [];
   rights: any = {};
   depts: any[] = [];
-  flt = ''; dimKind = 'department'; dimQ = ''; clientName = ''; hookUrl = ''; newSecret: any;
+  flt = ''; dimKind = 'department'; dimQ = ''; clientName = ''; hookUrl = ''; newSecret: any; hookBranch: number | null = null;
+  bc: any = null; bf: any = {};   // v1.67.28 branch connections
   provDate = ''; expFrom = ''; expTo = '';
   // v1.40.0 Property sources
+  dateBy = 'posting'; dFrom = ''; dTo = ''; otherPeriod = false;   // v1.70.5
   srcFlt = ''; propKind = 'bills'; prjKind: 'invoices' | 'payments' = 'invoices';   // v1.67.14 Projects billing
   propKinds: [string, string, string][] = [['bills', 'Invoices / credit notes', 'prop_bill'], ['receipts', 'Receipts and refunds', 'prop_receipt'],
     ['payouts', 'Owner payouts', 'prop_payout'], ['commissions', 'Commissions', 'prop_commission'], ['vendor_bills', 'Vendor bills', 'prop_vendor']];
@@ -478,7 +534,8 @@ export class AccountingComponent implements OnInit {
     if (this.tab === 'build') { this.loadSrc(); }
     if (this.tab === 'accounts') { this.loadAccounts(); }
     if (this.tab === 'dims') { this.loadDims(); }
-    if (this.tab === 'api') { this.loadClients(); }
+    if (this.tab === 'api') { this.loadClients(); this.loadBc(); }
+    if (this.tab === 'rules') { this.loadBc(); }
   }
   async loadSettings() {
     try { this.s = await firstValueFrom(this.http.get<any>(API + 'settings/', this.p())); this.rights = { can_post: this.s.can_post, can_manage: this.s.can_manage }; }
@@ -530,7 +587,8 @@ export class AccountingComponent implements OnInit {
 
   // journals
   async loadJ() {
-    try { this.j = await firstValueFrom(this.http.get<any>(API + 'journals/', this.p({ ...(this.flt ? { status: this.flt } : {}), ...(this.srcFlt ? { source: this.srcFlt } : {}) }))); this.rights = { can_post: this.j.can_post, can_manage: this.j.can_manage }; }
+    try { this.j = await firstValueFrom(this.http.get<any>(API + 'journals/', this.p({ ...(this.flt ? { status: this.flt } : {}), ...(this.srcFlt ? { source: this.srcFlt } : {}),
+      ...(this.dFrom ? { from: this.dFrom } : {}), ...(this.dTo ? { to: this.dTo } : {}), ...(this.dateBy === 'document' ? { by: 'document' } : {}), ...(this.otherPeriod ? { other_period: '1' } : {}) }))); this.rights = { can_post: this.j.can_post, can_manage: this.j.can_manage }; }
     catch (e) { this.fail(e); }
     this.cd.markForCheck();
   }
@@ -546,8 +604,18 @@ export class AccountingComponent implements OnInit {
     catch (e) { this.fail(e); await this.open(this.cur.id); }
     this.busy = false; this.loadJ();
   }
+  async postingDate() {   // v1.70.5: the posting date until the journal is posted
+    const v = await zAsk('Posting date (dd/mm/yyyy)', this.dmy(this.cur.date));
+    if (v === null || v === undefined || !String(v).trim()) { return; }
+    const m = String(v).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (!m) { this.fail({ error: { detail: 'Give the date as dd/mm/yyyy.' } }); return; }
+    const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    try { await firstValueFrom(this.http.post<any>(API + `journals/${this.cur.id}/posting_date/`, { date: iso }, this.p())); this.ok('Posting date changed.'); await this.open(this.cur.id); this.loadJ(); }
+    catch (e) { this.fail(e); }
+  }
+  dmy(d: string): string { const p = String(d || '').slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ''; }
   async markExported() {
-    const ref = prompt('Number in the accounting software (optional)') ?? null; if (ref === null) { return; }
+    const ref = (await zAsk('Number in the accounting software (optional)')) ?? null; if (ref === null) { return; }
     try { await firstValueFrom(this.http.post<any>(API + `journals/${this.cur.id}/exported/`, { external_ref: ref }, this.p())); await this.open(this.cur.id); this.loadJ(); }
     catch (e) { this.fail(e); }
   }
@@ -669,8 +737,29 @@ export class AccountingComponent implements OnInit {
   }
   async delClient(id: number) { if (!(await zConfirm('Remove this application? Its tokens stop working.'))) { return; } await firstValueFrom(this.http.delete(API + `clients/${id}/`, this.p())); this.loadClients(); }
   async addHook() {
-    try { const r = await firstValueFrom(this.http.post<any>(API + 'hooks/', { url: this.hookUrl }, this.p())); this.ok(`Webhook added – signing secret ${r.secret}`); this.hookUrl = ''; this.loadClients(); }
+    try { const r = await firstValueFrom(this.http.post<any>(API + 'hooks/', { url: this.hookUrl, branches: this.hookBranch ? [this.hookBranch] : [] }, this.p())); this.ok(`Webhook added – signing secret ${r.secret}`); this.hookUrl = ''; this.loadClients(); }
     catch (e) { this.fail(e); }
   }
   async delHook(id: number) { await firstValueFrom(this.http.delete(API + `hooks/${id}/`, this.p())); this.loadClients(); }
+  // v1.67.28 optional by-branch connections
+  resetBc() { this.bf = { branch: null, connector: 'odoo', active: true, odoo_api: 'json2', journal_code: '' }; }
+  async loadBc() { try { this.bc = await firstValueFrom(this.http.get<any>(API + 'branch-connections/', this.p())); if (!this.bf.connector) { this.resetBc(); } } catch { this.bc = null; } this.cd.markForCheck(); }
+  branchNames(ids: number[]) { return (ids || []).map(i => (this.bc?.branches || []).find((b: any) => b.id === i)?.name || '#' + i).join(', '); }
+  editBc(r: any) { this.bf = { ...r }; this.cd.markForCheck(); }
+  async saveBc() {
+    this.busy = true;
+    try { await firstValueFrom(this.http.post<any>(API + 'branch-connections/', this.bf, this.p())); this.ok('Saved.'); this.resetBc(); await this.loadBc(); }
+    catch (e) { this.fail(e); }
+    this.busy = false; this.cd.markForCheck();
+  }
+  async testBc(r: any) {
+    this.busy = true;
+    try { const x = await firstValueFrom(this.http.post<any>(API + `branch-connections/${r.id}/`, {}, this.p())); if (x.ok) { this.ok(x.detail || 'Connected.'); } else { this.msg = x.detail || 'Not connected.'; this.bad = true; } await this.loadBc(); }
+    catch (e) { this.fail(e); }
+    this.busy = false; this.cd.markForCheck();
+  }
+  async delBc(r: any) {
+    if (!(await zConfirm(`Remove the connection of ${r.branch_name}? Its journals go through the company connection again.`))) { return; }
+    try { await firstValueFrom(this.http.delete(API + `branch-connections/${r.id}/`, this.p())); this.ok('Removed.'); await this.loadBc(); } catch (e) { this.fail(e); }
+  }
 }

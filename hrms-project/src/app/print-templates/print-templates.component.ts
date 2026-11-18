@@ -29,7 +29,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
   <div class="lp-head">
     <div>
       <h1 class="page-title">{{ 'Print templates' | t }}</h1>
-      <p class="lp-desc">{{ 'Choose how the payslip and every other printed document looks. Each document has ready-made designs; set one as the default, or make a copy and change it – blocks, colours, fonts or the full HTML.' | t }}</p>
+      <p class="lp-desc">{{ 'Choose how every printed document of your apps looks. Each document has ready-made designs; set one as the default, or make a copy and change it – blocks, colours, fonts or the full HTML.' | t }}</p>
     </div>
   </div>
   <div class="lp-tabs" role="tablist">

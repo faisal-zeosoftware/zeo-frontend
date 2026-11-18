@@ -21,6 +21,7 @@
  *       the treatment and the day counts.
  * Permissions: change_employeerejoining / view_employeerejoining (backend checks them too).
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -42,7 +43,7 @@ function dmy(s: any): string { return s ? String(s).slice(0, 10).split('-').reve
 @Component({
   selector: 'app-rejoining',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './hr-actions.css'],
   template: `
 <div class="container ha-wrap">

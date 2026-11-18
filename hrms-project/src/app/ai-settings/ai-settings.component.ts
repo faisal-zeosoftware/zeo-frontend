@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,7 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
 @Component({
   selector: 'app-ai-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', '../org-structure/org-structure.css', './ai-settings.css'],
   template: `
 <div class="container os-wrap ai-wrap">
@@ -46,6 +47,8 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
             <small>{{ s.ocr_available ? 'Photos and scanned PDFs can be read.' : 'Only PDFs with text can be read. Ask the server administrator to install tesseract-ocr.' }}</small></div>
           <div><span>External calls this month</span><b>{{ s.used_this_month }} of {{ s.monthly_limit }}</b>
             <small>When the limit is reached, the built-in AI answers until the next month.</small></div>
+          <div *ngIf="$any(s).askzeo"><span>Ask ZEO tokens this month</span><b>{{ $any(s).askzeo.tokens_in | number }} / {{ $any(s).askzeo.tokens_out | number }}</b>
+            <small>in / out · estimated USD {{ $any(s).askzeo.cost_usd }}{{ +$any(s).askzeo.budget_usd > 0 ? ' of a budget of USD ' + $any(s).askzeo.budget_usd : '' }} – Settings › Ask ZEO</small></div>
         </div>
 
         <div class="os-sec">Which AI to use</div>
@@ -58,7 +61,7 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
           <label class="ai-mode" [class.on]="f.mode === 'external'" [class.off]="!s.server_external_allowed">
             <input type="radio" name="ai-mode" value="external" [(ngModel)]="f.mode" [disabled]="!s.server_external_allowed">
             <span><b>External AI</b>
-              <small *ngIf="s.server_external_allowed">Connect your own account with an AI provider (Anthropic, OpenAI or a compatible service, Azure OpenAI). The provider may charge for each call.</small>
+              <small *ngIf="s.server_external_allowed">Connect your own account with an AI provider: Claude, ChatGPT (or an OpenAI-compatible service), Gemini or Azure OpenAI. The provider may charge for each call.</small>
               <small *ngIf="!s.server_external_allowed"><span class="os-tag warn">Unavailable</span> Switched off by the server administrator. External AI can only be used when the server allows it (setting ZEO_AI_EXTERNAL on the server).</small></span>
           </label>
         </div>
@@ -70,7 +73,8 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
               <li *ngIf="f.use_ask">{{ s.data_sent.ask }}</li>
               <li *ngIf="f.use_documents">{{ s.data_sent.documents }}</li>
               <li *ngIf="f.use_tickets">{{ s.data_sent.tickets }}</li>
-              <li *ngIf="!f.use_ask && !f.use_documents && !f.use_tickets">Nothing – the features below are switched off, so the built-in AI is used.</li>
+              <li *ngIf="f.use_crm">{{ s.data_sent.crm }}</li>
+              <li *ngIf="!f.use_ask && !f.use_documents && !f.use_tickets && !f.use_crm">Nothing – the features below are switched off, so the built-in AI is used.</li>
             </ul>
             <p>{{ s.data_sent.general }} Every external call is logged (who, when, feature and size – never the content). If the provider cannot be reached, the built-in AI answers instead.</p>
           </div>
@@ -130,6 +134,12 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
               </h3>
               <p>Suggests the category and priority of new HR tickets from the subject and the question. Off: the built-in rules (category keywords) suggest them.</p>
             </div>
+            <div class="os-card" [class.on]="f.use_crm" data-use-crm>   <!-- v1.67.30 -->
+              <h3>CRM assistant
+                <label class="os-switch"><input type="checkbox" [(ngModel)]="f.use_crm" aria-label="Use the external AI for the CRM assistant"><span class="tr"></span>{{ f.use_crm ? 'On' : 'Off' }}</label>
+              </h3>
+              <p>E-mail drafts, meeting and conversation summaries, lead qualification, sentiment and lost-deal analysis in CRM. Off: ZEO's built-in models (scoring, forecasts, churn, upselling) and text rules are used.</p>
+            </div>
           </div>
           <label class="ai-ack" *ngIf="f.mode === 'external' && s.mode !== 'external'">
             <input type="checkbox" [(ngModel)]="ack"> I have read what is sent to the external provider and my company allows it.
@@ -164,7 +174,7 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
 })
 export class AiSettingsComponent implements OnInit {
   s: AiSettings | null = null;
-  f = { mode: 'builtin', provider: 'anthropic', api_url: '', model: '', api_key: '', clear_key: false, use_ask: true, use_documents: false, use_tickets: false, monthly_limit: 500 };
+  f = { mode: 'builtin', provider: 'anthropic', api_url: '', model: '', api_key: '', clear_key: false, use_ask: true, use_documents: false, use_tickets: false, use_crm: false, monthly_limit: 500 };
   tested: AiTestResult | null = null;
   ack = false;
   busy = false; saving = false; testing = false; msg = ''; err = false;
@@ -186,7 +196,7 @@ export class AiSettingsComponent implements OnInit {
   private fill(s: AiSettings): void {
     this.s = s;
     this.f = { mode: s.mode, provider: s.provider, api_url: s.api_url, model: s.model, api_key: '', clear_key: false,
-      use_ask: s.use_ask, use_documents: s.use_documents, use_tickets: !!s.use_tickets, monthly_limit: s.monthly_limit };
+      use_ask: s.use_ask, use_documents: s.use_documents, use_tickets: !!s.use_tickets, use_crm: !!s.use_crm, monthly_limit: s.monthly_limit };
     this.saved = this.snapshot();
     this.ack = false;
   }
@@ -208,7 +218,7 @@ export class AiSettingsComponent implements OnInit {
     if (!Number.isInteger(n) || n < 1 || n > 1000000) {
       this.err = true; this.msg = 'Enter a monthly limit between 1 and 1,000,000 calls.'; return;
     }
-    const body: AiSettingsPatch = { use_ask: this.f.use_ask, use_documents: this.f.use_documents, use_tickets: this.f.use_tickets, monthly_limit: n };
+    const body: AiSettingsPatch = { use_ask: this.f.use_ask, use_documents: this.f.use_documents, use_tickets: this.f.use_tickets, use_crm: this.f.use_crm, monthly_limit: n };
     // a server without external AI keeps a company's earlier "external" choice unused – only "built-in" can be chosen
     if (this.f.mode === 'builtin' || this.s.server_external_allowed) { body.mode = this.f.mode; }
     if (this.s.server_external_allowed) {

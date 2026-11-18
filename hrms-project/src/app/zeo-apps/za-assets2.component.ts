@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +15,7 @@ const APP = 'zeo-assets';
 @Component({
   selector: 'app-za-maint-calendar',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -79,7 +81,7 @@ const QKEY = 'zeo-assets-field-queue';
 @Component({
   selector: 'app-za-field',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, ZaCameraComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, ZaCameraComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="zas-field">
@@ -200,7 +202,7 @@ export class ZaFieldComponent implements OnInit, OnDestroy {
 
   startTicket(): void { this.t = { kind: 'breakdown', priority: 'normal' }; this.pic = null; this.useGps = false; this.view = 'ticket'; this.msg = ''; }
   async startAsset(): Promise<void> {
-    this.a = { purchase_date: new Date().toISOString().slice(0, 10), location: null, category: null }; this.pic = null; this.view = 'asset'; this.msg = '';
+    this.a = { purchase_date: zLocalIso(), location: null, category: null }; this.pic = null; this.view = 'asset'; this.msg = '';
     try { [this.cats, this.locs] = await Promise.all([this.api.options('categories'), this.api.options('locations')]); } catch { /* offline: lists from cache */ }
   }
   gps(): void {
@@ -270,7 +272,7 @@ export class ZaFieldComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'app-za-asset-import',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">

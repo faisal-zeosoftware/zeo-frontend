@@ -18,7 +18,7 @@ import { moved } from './not-found/moved';   // v1.15.1 moved pages keep their q
 // v1.62.0 people: registers with stage / waiting for me (resignations, leave, overtime, late in / early out) and the leave balance grid
 import { CrudPageComponent } from './hr-modules/crud-page/crud-page.component';
 import { LeaveBalanceGridComponent } from './people62/leave-balance-grid.component';
-import { LATE_EARLY_APPROVALS_PAGE, LATE_EARLY_PAGE, LEAVE_APPROVALS62_PAGE, LEAVE_CANCEL_PAGE, LEAVE_REQUEST_PAGE, OVERTIME_PAGE,
+import { LATE_EARLY_APPROVALS_PAGE, LATE_EARLY_PAGE, LEAVE_APPROVALS62_PAGE, COMP_REQUESTS_PAGE, LEAVE_CANCEL_PAGE, LEAVE_REQUEST_PAGE, OVERTIME_PAGE,
   RESIGNATION_APPROVALS_PAGE, RESIGNATION_PAGE, GENERAL_REQUEST_PAGE, DOCUMENT_REQUEST_PAGE, GENERAL_APPROVALS62_PAGE, DOCUMENT_APPROVALS62_PAGE, SHIFT_OVERRIDE_PAGE, COMPANY_POLICY_PAGE, ANNOUNCEMENT_PAGE, GEOFENCE_PAGE } from './people62/people62.config';
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
@@ -151,6 +151,10 @@ import { LoansComponent, ProvisionsComponent } from './payroll-plus/pp-v149.comp
 import { CostAllocationComponent, WhatIfComponent } from './payroll-plus/pp-v150.component';   // v1.50.0
 import { StatutorySchemesComponent } from './payroll-plus/statutory-schemes.component';   // v1.31.0
 import { AccountingComponent } from './payroll-plus/accounting.component';   // v1.35.0
+import { LeaveStatementComponent } from './hr169/leave-statement.component';   // v1.69.0
+import { PunchMapComponent } from './hr169/punch-map.component';   // v1.69.0
+import { DocumentCenterComponent } from './hr1701/document-center.component';   // v1.70.1
+import { PayrollExtrasComponent } from './hr168/payroll-extras.component';   // v1.68.0 UAE payroll extras
 import { GratuityComponent } from './gratuity/gratuity.component';
 import { DocumentRequestEmailTemplateComponent } from './document-request-email-template/document-request-email-template.component';
 import { AdvanceSalaryEmailtemplateComponent } from './advance-salary-emailtemplate/advance-salary-emailtemplate.component';
@@ -253,6 +257,7 @@ const routes: Routes = [
   { path: 'group/:key', canActivate: [AuthGuard], loadComponent: () => import('./zeo-group/group.component').then(m => m.GroupComponent) },
   { path: 'signup', component: CloudSignupComponent },                       // v1.23.0 ZEO Cloud – sign-up (14-day trial)
   { path: 'careers', loadChildren: () => import('./careers/careers-public.component').then(m => m.CAREERS_ROUTES) },   // v1.57.0 public careers page (no login)
+  { path: 'welcome/:company/:token', loadComponent: () => import('./hr26/preonboarding.component').then(m => m.WelcomePublicComponent) },   // v1.67.26 (item 233) pre-onboarding (no login)
   { path: 'set-password', loadComponent: () => import('./shared-ui/z-set-password.component').then(m => m.ZSetPasswordComponent) },   // v1.56.0 sign-in link
   { path: 'activate', loadComponent: () => import('./shared-ui/z-security62.component').then(m => m.ZActivateComponent) },   // v1.62.0 activation without e-mail
   { path: 'm', loadChildren: () => import('./zeo-mobile/m.routes').then(m => m.MOBILE_ROUTES) },   // v1.25.0 mobile app
@@ -271,11 +276,13 @@ const routes: Routes = [
       ...PRINT_VIEW_ROUTE,   // v1.62.0 print: a document printed with the company's design
       // v1.17.0: one Home menu entry – the right view per role, tabs for several; the old dashboard addresses open their tab
       { path: 'home', component: DashboardHomeComponent },
+      { path: 'documents', component: DocumentCenterComponent },   // v1.70.1 Document Center (central folders, rights, versions, approvals)
       { path: 'ceo-dashboard', redirectTo: '/main-sidebar/home?tab=management', pathMatch: 'full' },
       { path: 'manager-dashboard', redirectTo: '/main-sidebar/home?tab=team', pathMatch: 'full' },
       { path: 'my-dashboard', redirectTo: '/main-sidebar/home?tab=my', pathMatch: 'full' },
       // v1.7.0: My To-do (activities on every screen) and the organisation chart
       { path: 'todo', component: ZTodoComponent },
+      { path: 'ask-zeo', loadComponent: () => import('./ask-zeo/ask-zeo.component').then(m => m.AskZeoComponent), data: { title: 'Ask ZEO' } },   // v1.71.0 Ask ZEO
       { path: 'inbox', component: ZInboxComponent },   // v1.45.0 Discuss inbox
       { path: 'my-team', component: ZMyTeamComponent },   // v1.47.0 the manager's hub
       { path: 'wall', component: ZWallComponent },   // v1.47.0 company wall
@@ -284,6 +291,9 @@ const routes: Routes = [
       { path: 'my-air-ticket', redirectTo: '/main-sidebar/self-service/air-ticket', pathMatch: 'full' },   // v1.62.0 air ticket
       { path: 'my-final-settlement', component: LeaverCaseComponent, data: { mine: true } },   // v1.62.0 EOS: the leaver's own statement
       { path: 'org-chart', component: ZOrgChartComponent },
+      { path: 'custom', loadComponent: () => import('./hr26/custom26.component').then(m => m.CustomRecordsComponent) },   // v1.67.26 (item 237) custom modules
+      { path: 'custom/:key', loadComponent: () => import('./hr26/custom26.component').then(m => m.CustomRecordsComponent) },
+      { path: 'custom/:key/:id', loadComponent: () => import('./hr26/custom26.component').then(m => m.CustomRecordsComponent) },
 
       // Performance, Recruitment and Learning Management (hr-modules)
       ...HR_MODULE_ROUTES,
@@ -357,6 +367,7 @@ const routes: Routes = [
           ...CLOUD_SETTINGS_ROUTES,   // v1.23.0 ZEO Cloud: Subscription and Security (account owner)
           { path: 'licence', loadComponent: () => import('./zeo-licence/licence.component').then(m => m.LicenceComponent), data: { title: 'Licence' } },   // v1.28.0 Enterprise licence
           ...AI_SETTINGS_ROUTES,   // v1.16.0: Settings → AI settings
+          { path: 'ask-zeo', loadComponent: () => import('./ask-zeo/ask-zeo-settings.component').then(m => m.AskZeoSettingsComponent), data: { title: 'Ask ZEO' } },   // v1.71.0 Settings › Ask ZEO
           ...PRINT_TEMPLATES_ROUTES,   // v1.62.0 print: Settings → Print templates (gallery, editor)
           ...COUNTRY_PACK_ROUTES,   // v1.20.1: Settings → Country settings (was /main-sidebar/country-settings)
           ...LANGUAGE_PACK_ROUTES,   // v1.20.1: Settings → Languages (was /main-sidebar/languages)
@@ -492,6 +503,12 @@ const routes: Routes = [
           { path: 'api-keys-webhooks', component: ZIntegrationsComponent },
           { path: 'import-history', component: ZImportHistoryComponent },
           { path: 'data-workbook', loadComponent: () => import('./shared-ui/z-data-workbook.component').then(m => m.ZDataWorkbookComponent) },   // v1.62.0 workbook
+          { path: 'teams-slack', loadComponent: () => import('./hr26/people26.component').then(m => m.ChatWebhooksComponent) },   // v1.67.26 (item 237)
+          { path: 'custom-domain', loadComponent: () => import('./hr26/people26.component').then(m => m.CustomDomainComponent) },   // v1.67.26 (item 237)
+          { path: 'custom-modules', loadComponent: () => import('./hr26/custom26.component').then(m => m.CustomModulesComponent) },   // v1.67.26 (item 237)
+          { path: 'developer-mode', loadComponent: () => import('./zeo-developer/developer.component').then(m => m.ZdDevModeComponent) },   // v1.74.0 ZEO Developer
+          { path: 'developer', loadComponent: () => import('./zeo-developer/developer.component').then(m => m.ZdDeveloperComponent) },
+          { path: 'developer/script/:id', loadComponent: () => import('./zeo-developer/script-editor.component').then(m => m.ZdScriptEditorComponent) },
           { path: 'system-health', component: ZHealthComponent },
           { path: 'data-retention', component: ZPrivacyComponent },   // v1.53.0
           { path: 'security-dashboard', loadComponent: () => import('./shared-ui/z-security62.component').then(m => m.ZSecurityDashboardComponent) },   // v1.62.0
@@ -562,6 +579,9 @@ const routes: Routes = [
           { path: 'leave-planner', component: LeavePlannerComponent },            // v1.10.0
           { path: 'leave-conflicts', component: LeaveConflictsComponent },        // v1.51.0
           { path: 'leave-rules', component: LeaveRulesComponent },                // v1.65.0 (items 82–97)
+          { path: 'leave-categories', loadComponent: () => import('./categories/z-categories.component').then(m => m.ZCategoriesComponent), data: { kind: 'leave' } },   // v1.73.7
+          { path: 'leave-setup', loadComponent: () => import('./leave-setup/leave-setup.component').then(m => m.LeaveSetupComponent) },   // v1.73.8
+          { path: 'leave-grants', loadComponent: () => import('./leave-setup/leave-grants.component').then(m => m.LeaveGrantsComponent) },   // v1.73.8
           { path: 'encashment-approvals', component: EncashmentApprovalsComponent }, // v1.10.0
           { path: 'rejoining', component: RejoiningComponent },                  // v1.11.0
           moved('leave-type', '/main-sidebar/leave-options/leave-master'),   // v1.62.10 (item 179) old leave type page → Leave types (was LeaveTypeComponent)
@@ -586,6 +606,7 @@ const routes: Routes = [
             path: 'compensatory-leave',
             component: CompensatoryLeaveComponent,
           },
+          { path: 'compensatory-requests', component: CrudPageComponent, data: { config: COMP_REQUESTS_PAGE } },   // v1.73.4
 
           {
             path: 'compensatory-transaction',
@@ -663,6 +684,8 @@ const routes: Routes = [
           { path: 'branch-pension-schemes', loadComponent: () => import('./payroll-plus/branch-schemes.component').then(m => m.BranchSchemesComponent) },   // v1.62.11 (item 229)
           { path: 'eos-settings', loadComponent: () => import('./leavers/eos-settings.component').then(m => m.EosSettingsComponent) },   // v1.62.11 (EOS settings)
           { path: 'loan-settings', loadComponent: () => import('./payroll-plus/loan-settings.component').then(m => m.LoanSettingsComponent) },   // v1.67.11 (loans)
+          { path: 'payroll-categories', loadComponent: () => import('./categories/z-categories.component').then(m => m.ZCategoriesComponent), data: { kind: 'payroll' } },   // v1.73.7
+          { path: 'payroll-health', loadComponent: () => import('./categories/payroll-health.component').then(m => m.PayrollHealthComponent) },   // v1.73.7
           { path: 'accrue-pay-later', loadComponent: () => import('./payroll-plus/accrue-pay-later.component').then(m => m.AccruePayLaterComponent) },   // v1.62.7 (item 18)
           { path: 'monthly-inputs', loadComponent: () => import('./payroll-plus/monthly-inputs.component').then(m => m.MonthlyInputsComponent) },   // v1.62.11 (item 18b)
           { path: 'bank-files', loadComponent: () => import('./payroll-plus/bank-files.component').then(m => m.BankFilesComponent) },   // v1.62.11 (item 227)
@@ -673,6 +696,7 @@ const routes: Routes = [
           ...[['recoveries', 'recoveries'], ['recoveries-import', 'rec-import'], ['pay-splits', 'splits'], ['pay-splits-import', 'split-import']].map(([path, tab]) => ({ path, data: { tab },   // v1.63.0 (items 27, 28)
             loadComponent: () => import('./pay163/pay163.component').then(m => m.Pay163Component) })),
           { path: 'accounting', component: AccountingComponent },   // v1.35.0 accounting integration
+          { path: 'payroll-extras', component: PayrollExtrasComponent },   // v1.68.0 commission, retention bonus, service charge, ILOE, Emiratisation …
 
           {
             path: 'advance-salary-approval-level',
@@ -788,6 +812,7 @@ const routes: Routes = [
           moved('employee-punching-list', '/main-sidebar/attendance-plus/punches'),   // v1.62.0 people
 
           { path: 'geofence', component: CrudPageComponent, data: { config: GEOFENCE_PAGE } },   // v1.62.0 people: site list with radius
+          { path: 'punch-map', component: PunchMapComponent },   // v1.69.0 geofences and the punches of a day on a map
 
           {
             path: 'employee-face-register',
@@ -1007,6 +1032,7 @@ const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'home' },   // v1.62.0 reports: the report home
           { path: 'home', component: ZReportHomeComponent },   // v1.62.0 reports
           { path: 'r/:key', component: ZReportComponent },   // v1.8.0 report centre
+          { path: 'employee-leave-statement', component: LeaveStatementComponent },   // v1.69.0 one employee's leave statement
           { path: 'scheduled', component: ZScheduledReportsComponent },   // v1.52.0
           { path: 'builder', component: ZReportBuilderComponent },   // v1.53.0
           { path: 'dashboards', component: ZDashboardsComponent },
@@ -1031,21 +1057,8 @@ const routes: Routes = [
 
       },
 
-      {
-        path: 'document-folders',
-        component: DocumentFoldersComponent,
-        children: [
-
-          {
-            path: 'document-folder-files/:id',
-            component: DocumentFolderFilesComponent,
-          },
-
-
-
-        ]
-
-      },
+      // v1.70.1: the old Document library moved into the Document Center (its folders are under General)
+      { path: 'document-folders', redirectTo: '/main-sidebar/documents', pathMatch: 'prefix' },
 
 
       // v1.17.0: the old Company dashboard address (also where the login lands) opens Home on the view of the user's role

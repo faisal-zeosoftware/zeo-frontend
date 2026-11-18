@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnInit } from '@angular/core';
 import { ZListDirective } from '../../shared-ui/z-list.directive';
 import { CommonModule } from '@angular/common';
@@ -12,7 +13,7 @@ const CYCLES = '/performance/api/cycles/';
 @Component({
   selector: 'app-hr-calibration',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, ZListDirective],
   templateUrl: './calibration.component.html',
   styleUrls: ['../hr-shared.css', './calibration.component.css'],
 })

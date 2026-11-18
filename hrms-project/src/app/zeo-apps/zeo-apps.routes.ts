@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ZaActivateComponent, ZaHomeComponent, ZaSetupComponent, ZaShellComponent } from './za-pages.component';
 import { ZaRegisterComponent } from './za-register.component';
+import { ZaIndustryReportsComponent } from './za-industry.component';   // v1.67.27 CRM industry reports
 import { ZaAssetLabelsComponent, ZaAssetScanComponent, ZaAuditCountComponent, ZaFloorPlanComponent } from './za-assets.component';
 import { ZaAssetImportComponent, ZaFieldComponent, ZaMaintCalendarComponent } from './za-assets2.component';   // v1.34.0
 import { ZmStatementComponent, ZmValuationComponent } from './zm-pages.component';   // v1.44.0
@@ -15,6 +16,7 @@ const pages: Routes = [
   { path: 'setup/:tab', component: ZaSetupComponent },
   { path: 'r/:kind', component: ZaRegisterComponent },
   { path: 'r/:kind/:id', component: ZaRegisterComponent },
+  { path: 'industry-reports', component: ZaIndustryReportsComponent },   // v1.67.27 (CRM)
 ];
 
 /** v1.44.0 Masters: the kit pages plus the statement of account of a partner and the stock valuation of the items. */
@@ -48,6 +50,7 @@ const peoplePages: Routes = [
   { path: 'chat', component: ZpChatComponent },
   { path: 'review/:id', component: ZpReviewComponent },
   { path: 'insurer-file', component: ZpInsurerFileComponent },   // v1.61.0
+  { path: 'okr-tree', loadComponent: () => import('../hr26/people26.component').then(m => m.OkrTreeComponent) },   // v1.67.26 (item 235)
 ];
 export const ZEO_PEOPLE_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: peoplePages }];
 

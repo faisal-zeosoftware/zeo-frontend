@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +35,7 @@ const FIELD_CSS = `
 @Component({
   selector: 'zp-service-report',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   styles: [FIELD_CSS],
   template: `
@@ -192,7 +194,7 @@ export class ZpServiceReportComponent implements OnChanges, AfterViewInit {
 @Component({
   selector: 'zp-ticket-field',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   styles: [FIELD_CSS],
   template: `
@@ -246,7 +248,7 @@ export class ZpTicketFieldComponent implements OnChanges {
 @Component({
   selector: 'app-zp-van-stock',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   styles: [FIELD_CSS],
   template: `
@@ -305,7 +307,7 @@ export class ZpVanStockComponent implements OnInit {
 @Component({
   selector: 'app-zp-service-kpi',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   styles: [FIELD_CSS],
   template: `
@@ -362,7 +364,7 @@ export class ZpVanStockComponent implements OnInit {
 })
 export class ZpServiceKpiComponent implements OnInit {
   d: any = null; k: any = {}; err = ''; info = ''; rep: any = null; ppm: any = null;
-  to = today(); from = (() => { const x = new Date(); x.setDate(x.getDate() - 89); return x.toISOString().slice(0, 10); })();
+  to = today(); from = (() => { const x = new Date(); x.setDate(x.getDate() - 89); return zLocalIso(x); })();
   constructor(private api: ZpApiService) {}
   async ngOnInit(): Promise<void> { await this.load(); }
   async load(): Promise<void> {

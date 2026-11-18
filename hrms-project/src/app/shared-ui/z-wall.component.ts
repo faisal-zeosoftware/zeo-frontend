@@ -21,7 +21,7 @@ const KIND_ICON: Record<string, string> = { bday: 'cake', anniv: 'workspace_prem
   imports: [CommonModule, FormsModule, MatIconModule, ...I18N_UI],
   encapsulation: ViewEncapsulation.None,
   template: `
-  <div [class]="compact ? 'zw zw-compact' : 'zt zw'">
+  <div [class]="compact ? 'zw zw-compact' : 'zt zw'" *ngIf="!compact || items.length || error">   <!-- v1.73.6 no empty strip on the home page -->
     <header class="zt-h" *ngIf="!compact">
       <div><h2>{{ 'Company wall' | t }}</h2><p class="zr-muted">{{ 'Birthdays, work anniversaries, new joiners and announcements. React or write a wish.' | t }}</p></div>
       <span class="zr-grow"></span>

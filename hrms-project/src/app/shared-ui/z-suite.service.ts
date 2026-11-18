@@ -36,8 +36,8 @@ export class ZSuiteService {
     try { schema = localStorage.getItem('selectedSchema') || ''; } catch { schema = ''; }
     if (!schema || (!force && this.loadedFor === schema && this.active$.value)) { return; }
     this.loadedFor = schema;
-    this.http.get<{ active: string[]; pay_cycles?: string[]; bare_login?: boolean }>(`${environment.apiBaseUrl}/zeo-apps/api/apps/?lite=1&schema=${encodeURIComponent(schema)}`).subscribe({
-      next: r => { ZEO_FLAGS.apps = [...(r.active || [])]; ZEO_FLAGS.payCycles = [...(r.pay_cycles || [])]; ZEO_FLAGS.bareLogin = !!r.bare_login; this.active$.next([...(r.active || []), 'settings']); },
+    this.http.get<{ active: string[]; pay_cycles?: string[]; bare_login?: boolean; developer_mode?: boolean }>(`${environment.apiBaseUrl}/zeo-apps/api/apps/?lite=1&schema=${encodeURIComponent(schema)}`).subscribe({
+      next: r => { ZEO_FLAGS.apps = [...(r.active || [])]; ZEO_FLAGS.payCycles = [...(r.pay_cycles || [])]; ZEO_FLAGS.bareLogin = !!r.bare_login; ZEO_FLAGS.devMode = !!r.developer_mode; this.active$.next([...(r.active || []), 'settings']); },
       error: () => this.active$.next(null),
     });
   }

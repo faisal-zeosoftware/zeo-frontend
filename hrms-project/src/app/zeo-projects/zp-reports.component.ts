@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +15,7 @@ const GREEN = ['On track', 'Renewed', 'Done', 'Active', 'Met', 'Accepted', 'Won'
 @Component({
   selector: 'app-zp-reports',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -208,7 +210,7 @@ export class ZpReportsComponent implements OnInit {
         if (g && !this.f.group) this.f.group = g.split(':')[1].split(',')[0];
         if (this.f.from || this.f.to) {
           this.quick = '';
-          if (!this.f.to) this.f.to = new Date().toISOString().slice(0, 10);
+          if (!this.f.to) this.f.to = zLocalIso();
         } else { this.quick = '30'; this.setQuick(false); }
         this.r = def ? { title: def.title, description: def.description, filters: def.filters } : null;
         await this.load();
@@ -241,7 +243,7 @@ export class ZpReportsComponent implements OnInit {
   }
 
   setQuick(reload = true): void {
-    const t = new Date(); const iso = (d: Date) => d.toISOString().slice(0, 10);
+    const t = new Date(); const iso = (d: Date) => zLocalIso(d);
     if (!this.quick) return;
     this.f.to = iso(t);
     if (this.quick === 'month') this.f.from = iso(new Date(t.getFullYear(), t.getMonth(), 1, 12));

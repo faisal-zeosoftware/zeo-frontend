@@ -18,7 +18,7 @@ export interface Tour { id: string; title: string; match: RegExp; steps: TourSte
 const R = /^\/main-sidebar\//;
 export const TOURS: Tour[] = [
   { id: 'home', title: 'Welcome to ZEO', match: /^\/main-sidebar\/home(\?|$)/, steps: [
-    { sel: 'z-app-launcher .zal-btn', title: 'Your apps', text: 'Switch between HRMS, CRM, Property, Projects and the other apps of your company. The launcher also lists your starred and recent records.' },
+    { sel: 'z-app-launcher .zal-btn', title: 'Your apps', text: 'Switch between the apps you use in your company. The launcher also lists your starred and recent records.' },   // v1.73.1 (ESS test B17) not a list of apps the user may not have
     { sel: '[data-cmd=search]', title: 'Search everything', text: 'Find an employee, a record of any app, a page or a report. Press Ctrl+K from anywhere.' },
     { sel: '[data-cmd=quick]', title: 'Create from anywhere', text: 'Add a to-do, request leave or start a new record of any app without leaving the page. Shortcut: N.' },
     { sel: '[routerLink="/main-sidebar/inbox"], button[aria-label="Inbox"]', title: 'Your inbox', text: 'Messages on the records you follow, @mentions, e-mail replies and approvals waiting for you.' },

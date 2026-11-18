@@ -205,3 +205,18 @@
 .zc-more-menu .zc-del { color: #c4314b; }
 .zc-dialog.zc-busy { text-align: center; }
 .zc-spin.big { display: inline-block; width: 28px; height: 28px; border-width: 3px; margin: 8px auto 4px; }
+/* v1.73.15 demo data */
+.zc-demo { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #e7f1ff; color: #1d4f91; }
+.zc-demo-box { border: 1px solid #cfe0f5; background: #f5f9ff; border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; }
+.zc-demo-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.zc-demo-acts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.zc-demo-old { color: #8a5a00; font-style: normal; }
+.zc-demo-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.zc-demo-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 6px 8px; border-radius: 6px; background: #fff; border: 1px solid #e3ecf7; }
+.zc-demo-list li small { color: #5b6b80; }
+.zc-demo-list li.st-done small { color: #1f7a3f; }
+.zc-demo-list li.st-failed small { color: #b42318; }
+.zc-demo-msg { margin: 8px 0 0; font-size: 12.5px; }
+.zc-demo-acts .zc-dbtn.danger { background: #fff; color: #b42318; border: 1px solid #f1b8b3; }
+.zc-demo-acts .zc-dbtn.danger:hover:not(:disabled) { background: #fdecea; }
+.zc-demo-err { color: #b42318; }

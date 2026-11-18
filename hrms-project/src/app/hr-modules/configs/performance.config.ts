@@ -70,6 +70,7 @@ export const CYCLE_PAGE: PageConfig = {
   title: 'Appraisal cycles',
   itemName: 'Appraisal cycle',
   endpoint: API + 'cycles/',
+  importMore: [{ endpoint: API + 'increment-bands/', title: 'Increment bands of the cycles' }],   // v1.73.4
   model: 'appraisalcycle',
   intro: 'Create a cycle, check who is eligible, then Launch to create a goal sheet for every eligible employee.',
   columns: [

@@ -7,6 +7,7 @@
  *
  *   const saved = await openZForm(DEPARTMENT_FORM, record?)   // record → edit (PATCH), none → create (POST)
  */
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ApplicationRef, ChangeDetectorRef, Component, ComponentRef, ElementRef, EnvironmentInjector, OnDestroy, OnInit, createComponent } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -96,7 +97,7 @@ export function zTitle(s: string): string { return s ? s.charAt(0).toUpperCase()
 @Component({
   selector: 'z-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   template: `
 <div class="zf-veil" (click)="close()"></div>
 <div class="zf-box" role="dialog" aria-modal="true" [attr.aria-label]="title" (keydown.escape)="close()" data-zform>
@@ -432,7 +433,7 @@ export class ZFormComponent implements OnInit, OnDestroy {
     if (d && typeof d === 'object' && !Array.isArray(d)) {
       for (const [k, val] of Object.entries(d)) {
         const msg = Array.isArray(val) ? val.join(' ') : typeof val === 'string' ? val : JSON.stringify(val);
-        if (this.cfg.sections.some(s => s.fields.some(f => f.key === k && this.visible(f)))) { this.err[k] = msg; } else if ((k === 'detail' || k === 'error') && ((this.err['_'] || '').includes(msg) || Object.entries(d).some(([q, x]) => q !== k && this.cfg.sections.some(s => s.fields.some(f => f.key === q && this.visible(f))) && (Array.isArray(x) ? x.join(' ') : x) === msg))) { continue; /* v1.62.10 (item 171): the same text once (an answer with emp_code + detail) */ } else { this.err['_'] =(this.err['_'] ? this.err['_'] + ' ' : '') + (k === 'detail' || k === 'non_field_errors' || k === 'error' ? '' : k + ': ') + msg; }
+        if (this.cfg.sections.some(s => s.fields.some(f => f.key === k && this.visible(f)))) { this.err[k] = msg; } else if ((k === 'detail' || k === 'error') && ((this.err['_'] || '').includes(msg) || Object.entries(d).some(([q, x]) => q !== k && this.cfg.sections.some(s => s.fields.some(f => f.key === q && this.visible(f))) && (Array.isArray(x) ? x.join(' ') : x) === msg))) { continue; /* v1.62.10 (item 171): the same text once (an answer with emp_code + detail) */ } else { this.err['_'] =(this.err['_'] ? this.err['_'] + ' ' : '') + (k === 'detail' || k === 'non_field_errors' || k === 'error' ? '' : this.errLabel(k, msg)) + msg; }
       }
     } else {
       // v1.62.10 (item 166): a plain list of messages (DRF ValidationError('…')) is shown as it is
@@ -464,4 +465,14 @@ export class ZFormComponent implements OnInit, OnDestroy {
       return { ok: false, status: 0, data: String(e?.message || e) };
     }
   }
+
+  /** v1.67.24: the field named in a refusal as the user knows it – its label, or nothing when the message is a whole sentence */
+  private errLabel(k: string, msg: string): string {
+    const f = this.cfg?.sections?.flatMap((x: any) => x.fields || []).find((x: any) => x.key === k);
+    if (f?.label) { return f.label + ': '; }
+    if (/^[A-Z0-9"“(]/.test(msg || '') && String(msg).trim().split(/\s+/).length >= 4) { return ''; }
+    const h = k.replace(/_id$/, '').replace(/_/g, ' ').trim();
+    return h ? h.charAt(0).toUpperCase() + h.slice(1) + ': ' : '';
+  }
+
 }

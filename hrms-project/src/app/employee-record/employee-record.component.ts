@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso, zLocalMonth } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ApplicationRef, EnvironmentInjector, inject } from '@angular/core';   // v1.67.6 (setup)
 import { openUserEmployee } from '../settings-apps/user-employee.component';   // v1.67.6 (setup) item 9
 /**
@@ -82,7 +84,7 @@ import { ZEmpPaySplitComponent } from '../employee-profile/z-emp-pay-split.compo
 @Component({
   selector: 'app-employee-record',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZRecordPanelComponent, ZWorkingDaysComponent, ZEmpPaySplitComponent],   // v1.63.0 (item 27) salary split   // v1.38.0 record footer; v1.62.6 (item 22) working days
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZRecordPanelComponent, ZWorkingDaysComponent, ZEmpPaySplitComponent],   // v1.63.0 (item 27) salary split   // v1.38.0 record footer; v1.62.6 (item 22) working days
   styleUrls: ['./er.css'],
   templateUrl: './employee-record.component.html',
 })
@@ -110,7 +112,7 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
   jShown(): any[] { return (this.journey || []).filter(e => this.jPick.has(e.type)); }
   jToggle(k: string): void { this.jPick.has(k) ? this.jPick.delete(k) : this.jPick.add(k); this.cd.markForCheck(); }
   jYear(e: any, i: number): string | null { const y = String(e.date || e.at || '').slice(0, 4); const prev = i > 0 ? String(this.jShown()[i - 1].date || '').slice(0, 4) : ''; return y !== prev ? y : null; }
-  newWarning(): void { this.warn = { date: new Date().toISOString().slice(0, 10), level: 'written', subject: '', details: '' }; this.warnErr = ''; this.cd.markForCheck(); }
+  newWarning(): void { this.warn = { date: zLocalIso(), level: 'written', subject: '', details: '' }; this.warnErr = ''; this.cd.markForCheck(); }
   async saveWarning(): Promise<void> {
     try { await this.api.post('hr-actions/api/warnings/', { employee: this.id, ...this.warn }); this.warn = null; zToast(i18nT('Warning recorded'), 'ok'); this.journey = null; await this.loadJourney(); }
     catch (e) { this.warnErr = ErService.error(e, i18nT('The warning could not be saved.')); }
@@ -206,7 +208,11 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
     return only ? only.map(k => f.find(x => x.key === k)).filter(x => !!x) as ErField[] : f;
   }
   optionsOf(f: ErField): { value: any; label: string }[] {
-    if (f.type === 'look') { return (this.look && f.source && this.look[f.source]) || []; }
+    if (f.type === 'look') {
+      const o = (this.look && f.source && this.look[f.source]) || [];
+      // v1.67.24 (L-BUG-17): nobody reports to themself – the employee's own login is not offered as reporting manager
+      return f.source === 'managers' ? o.filter((x: any) => !x.employee_id || Number(x.employee_id) !== Number(this.id)) : o;
+    }
     if (f.key === 'emp_relation' || f.key === 'relation') { return RELATIONS.map(r => ({ value: r, label: r })); }
     return this.api.options(f, this.look);
   }
@@ -550,7 +556,7 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
   }
 
   async loadAtt(month?: string): Promise<void> {
-    const m = month || this.attMonth || new Date().toISOString().slice(0, 7);
+    const m = month || this.attMonth || zLocalMonth();
     this.attMonth = m;
     try { this.att = await this.api.get(`employee-profile/api/record/${this.id}/attendance/`, { month: m }); } catch { this.att = { days: [], totals: {} }; }
     this.cd.markForCheck();
@@ -573,7 +579,7 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
   tk(en: string, key: string): string { return packLang() === 'en' ? en : i18nT(key); }
   hasOpenSteps(r: any): boolean { return (r.next_steps || []).some((s: any) => !s.done); }
   isNum(v: any): boolean { return v !== null && v !== '' && !isNaN(Number(v)); }
-  today(): string { return new Date().toISOString().slice(0, 10); }
+  today(): string { return zLocalIso(); }
   monthOf(v: any): string { if (!v) { return '–'; } const [y, m] = String(v).split('-').map(Number); return new Date(y, m - 1, 1).toLocaleString('en-GB', { month: 'short', year: 'numeric' }); }
   pdf(p: any): void { this.api.open(p.pdf, `payslip-${this.d.header.code}-${String(p.month).slice(0, 7)}.pdf`).catch(e => zToast(ErService.error(e, 'The payslip could not be opened.'), 'err')); }
   attKeys(): string[] { return Object.keys(this.att?.totals || {}).filter(k => k !== 'future' && this.att.totals[k]); }

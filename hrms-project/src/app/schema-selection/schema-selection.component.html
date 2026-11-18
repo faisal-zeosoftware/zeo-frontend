@@ -34,6 +34,28 @@
       <ul class="zc-list" role="list"><ng-container *ngTemplateOutlet="rows; context: { $implicit: quick() }"></ng-container></ul>
       <h2 class="zc-all-h">{{ 'All companies' | t }}</h2>
     </section>
+    <!-- v1.73.15 demo data: progress of the demo companies being made; refresh with new dates or remove them -->
+    <section class="zc-demo-box" *ngIf="demoInfo && (demoJob || demoCompanies().length)" data-demo-box>
+      <div class="zc-demo-head">
+        <b>{{ 'Demo data' | t }}</b>
+        <span *ngIf="demoJob?.state === 'running'" data-demo-running>
+          {{ 'Making demo companies – {0} of {1} ready' | t: [demoJob.done || 0, demoJob.total] }}
+          <ng-container *ngIf="demoJob.seconds_left"> · {{ 'about {0} min left' | t: [demoMinLeft()] }}</ng-container></span>
+        <span *ngIf="demoJob?.state !== 'running' && demoCompanies().length">{{ '{0} demo companies' | t: [demoCompanies().length] }}<ng-container *ngIf="demoStale()"> · <em class="zc-demo-old">{{ 'the data is more than a month old – refresh it' | t }}</em></ng-container></span>
+        <span class="zc-demo-acts" *ngIf="demoJob?.state !== 'running'">
+          <button type="button" class="zc-dbtn" (click)="demoRefresh()" [disabled]="demoBusy" data-demo-refresh>{{ 'Refresh demo data' | t }}</button>
+          <button type="button" class="zc-dbtn danger" (click)="demoRemove()" [disabled]="demoBusy" data-demo-remove>{{ 'Remove demo companies' | t }}</button></span>
+      </div>
+      <ul class="zc-demo-list" *ngIf="demoJob?.state === 'running'">
+        <li *ngFor="let d of demoJob.companies" [class]="'st-' + d.state">
+          <span>{{ d.country | t }} – {{ d.industry | t }}</span>
+          <small>{{ demoStateLabel(d) }}</small></li>
+      </ul>
+      <p class="zc-demo-msg zc-demo-err" *ngIf="demoJob?.state === 'failed' && demoJob?.error" role="alert" data-demo-error>{{ demoJob.error | t }}</p>
+      <p class="zc-demo-msg zc-demo-err" *ngIf="demoJob?.state === 'done_with_errors'" role="alert" data-demo-partial>
+        {{ 'Some demo companies could not be made: {0}. Refresh demo data to try again.' | t: [demoFailedNames()] }}</p>
+      <p class="zc-demo-msg" *ngIf="demoMsg" role="status">{{ demoMsg }}</p>
+    </section>
     <div class="zc-msg" *ngIf="error" role="alert">{{ error }}</div>
     <!-- v1.67.1 (companies) result of Make inactive / active / Delete -->
     <div class="zc-notice ok" *ngIf="lifeMsg" role="status" data-life-msg>{{ lifeMsg }}
@@ -107,7 +129,15 @@
           <span class="zc-open zc-act" *ngIf="!c.inactive_db">
             <button type="button" class="zc-dbtn" (click)="makeActive(c)" [disabled]="!!busyLife" data-make-active>{{ 'Make active' | t }}</button></span>
         </div>
-        <button type="button" class="zc-row" *ngIf="c.state !== 'inactive'" (click)="open(c)" [disabled]="opening || c.moving" [attr.aria-label]="('Open company' | t) + ' ' + c.name">
+        <!-- v1.73.4: a company still being made in the background is listed with its progress – it opens when it is ready -->
+        <div class="zc-row zc-row-off" *ngIf="c.state === 'creating'" data-creating-row>
+          <span class="zc-mark" [ngClass]="'t' + tint(c.name)">{{ initials(c.name) }}</span>
+          <span class="zc-info">
+            <span class="zc-name">{{ c.name }}<em class="zc-mv" data-creating-mark>{{ 'Being created' | t }}{{ c.creating?.percent != null ? ' – ' + c.creating.percent + ' %' : '' }}</em></span>
+            <span class="zc-meta">{{ (c.creating?.step || 'Creating the company') | t }} · {{ 'It can be opened when it is ready – this list refreshes by itself.' | t }}</span>
+          </span>
+        </div>
+        <button type="button" class="zc-row" *ngIf="c.state !== 'inactive' && c.state !== 'creating'" (click)="open(c)" [disabled]="opening || c.moving" [attr.aria-label]="('Open company' | t) + ' ' + c.name">
           <span class="zc-mark" [ngClass]="'t' + tint(c.name)">
             <img *ngIf="c.logo" [src]="c.logo" alt="">
             <ng-container *ngIf="!c.logo">{{ initials(c.name) }}</ng-container>
@@ -118,7 +148,8 @@
               <em class="zc-mv" *ngIf="c.moving">{{ 'Being moved – back in a few minutes' | t }}</em>
               <em class="zc-xc" *ngIf="c.extra">{{ 'extra company' | t }}</em>
               <em class="zc-wh" [class.own]="c.where === 'Own database'" *ngIf="c.where">{{ c.where | t }}</em>
-              <em class="zc-test" *ngIf="c.neutralized" [title]="'E-mails are not sent from this company' | t">{{ 'Test copy – no e-mails' | t }}</em></span>
+              <em class="zc-demo" *ngIf="c.demo" data-demo-badge [title]="'Invented data – no e-mails are sent from this company' | t">{{ 'Demo' | t }} · {{ demoRange(c) }}</em>
+              <em class="zc-test" *ngIf="c.neutralized && !c.demo" [title]="'E-mails are not sent from this company' | t">{{ 'Test copy – no e-mails' | t }}</em></span>
             <span class="zc-copyof" *ngIf="c.copy_of">{{ 'Copy of {0}' | t:c.copy_of }}</span>
             <span class="zc-meta">{{ meta(c) }}</span>
             <span class="zc-apps" *ngIf="c.apps?.length"><span *ngFor="let a of c.apps">{{ a | t }}</span></span>

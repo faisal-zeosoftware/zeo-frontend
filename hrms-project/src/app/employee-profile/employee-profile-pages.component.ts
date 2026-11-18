@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,7 +16,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-emp-code-settings',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="container ep">
@@ -124,7 +125,7 @@ export class EmpCodeSettingsComponent implements OnInit {
 @Component({
   selector: 'app-probation-due',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="container ep">
@@ -173,7 +174,7 @@ export class ProbationDueComponent implements OnInit {
 @Component({
   selector: 'app-identity-import',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="container ep">

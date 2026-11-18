@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
@@ -15,7 +17,7 @@ import { CountryPackService } from '../shared-ui/country-pack.service';   // v1.
 @Component({
   selector: 'app-ess-letters',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./ess.css'],
   template: `
 <div class="container">
@@ -51,7 +53,8 @@ import { CountryPackService } from '../shared-ui/country-pack.service';   // v1.
           <div class="r">
             <span class="es-tag" [ngClass]="l.status">{{ l.status_label }}</span>
             <button type="button" class="es-btn sm" *ngIf="l.status === 'issued'" (click)="pdf(l)">Download PDF</button>
-            <button type="button" class="es-btn sm danger" *ngIf="!hr && l.status === 'pending'" (click)="act(l, 'withdraw')">Withdraw</button>
+            <button type="button" class="es-btn sm danger" *ngIf="!hr && l.status === 'pending' && !l.source" (click)="act(l, 'withdraw')">Withdraw</button>
+            <span class="es-muted" *ngIf="l.source === 'document_request'">My requests</span><!-- v1.73.1 (ESS test B14) asked in My requests › Document or letter -->
             <ng-container *ngIf="hr && l.status === 'pending'">
               <button type="button" class="es-btn sm primary" [disabled]="busy" (click)="act(l, 'approve')">Approve and create PDF</button>
               <button type="button" class="es-btn sm danger" [disabled]="busy" (click)="reject(l)">Reject</button>
@@ -170,8 +173,8 @@ export class EssLettersComponent implements OnInit {
     this.busy = false; this.cd.detectChanges();
   }
 
-  reject(l: any): void {
-    const note = window.prompt('Reason for rejecting (the employee will see it):', '');
+  async reject(l: any): Promise<void> {
+    const note = (await zAsk('Reason for rejecting (the employee will see it):', ''));
     if (note === null) return;
     if (!note.trim()) { this.msg = 'Write the reason for rejecting.'; return; }
     this.act(l, 'reject', note);

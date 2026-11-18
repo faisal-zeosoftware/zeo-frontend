@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
 import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -16,7 +18,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-my-attendance',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZNoEmployeeComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZNoEmployeeComponent],
   styleUrls: ['./attendance-plus.css'],
   template: `
 <div class="ap-wrap">
@@ -265,7 +267,7 @@ export class MyAttendanceComponent implements OnInit, OnDestroy {
   stopScan(): void { try { this.controls?.stop(); } catch { /* already stopped */ } this.controls = undefined; this.scanning = false; this.cdr.markForCheck(); }
 
   canCorrect(d: any): boolean {
-    const past = d.date <= new Date().toISOString().slice(0, 10);
+    const past = d.date <= zLocalIso();
     return past && ['absent', 'missing_punch', 'half_day', 'present'].includes(d.status);
   }
 

@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ChangeDetectorRef, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -16,7 +18,7 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'z-emp-employment',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="ep" *ngIf="d">
@@ -82,9 +84,11 @@ import { environment } from '../../environments/environment';
 
   <!-- v1.67.12 (effective, item 249): GPSSA first-insured date – old / new pension law -->
   <div class="ep-sec" style="margin-top:14px" *ngIf="pen && (pen.is_national || pen.first_insured)" data-ep-pension>
-    <h3>Pension (GPSSA)</h3>
+    <h3>{{ pen.authority === 'GOSI' ? 'Social insurance (GOSI)' : 'Pension (GPSSA)' }}</h3>
     <div class="ep-kpis">
-      <div class="ep-kpi"><small>Pension law</small><b data-ep-pension-law>{{ pen.law === 'old' ? 'Old law (Federal Law 7/1999)' : 'New law (Decree-Law 57/2023)' }}</b>
+      <div class="ep-kpi" *ngIf="pen.authority === 'GOSI'"><small>Annuities rate</small><b data-ep-pension-law>{{ pen.law === 'old' ? 'Insured before 03/07/2024 – 9 % + 9 %' : 'Insured from 03/07/2024 – ' + pen.rate_now?.employee + ' % + ' + pen.rate_now?.employer + ' % (rising to 11 % in 2028)' }}</b>
+        <div class="lp-muted">{{ pen.law_basis === 'joined' ? 'Decided by the joining date ' + fmt(pen.law_from) : 'Decided by the date first insured ' + fmt(pen.law_from) }}</div></div>
+      <div class="ep-kpi" *ngIf="pen.authority !== 'GOSI'"><small>Pension law</small><b data-ep-pension-law>{{ pen.law === 'old' ? 'Old law (Federal Law 7/1999)' : 'New law (Decree-Law 57/2023)' }}</b>
         <div class="lp-muted">{{ pen.law_basis === 'joined' ? 'Decided by the joining date ' + fmt(pen.law_from) : 'Decided by the date first insured ' + fmt(pen.law_from) }} (cut-off {{ fmt(pen.cut_off) }})</div></div>
     </div>
     <div class="ep-grid" *ngIf="canPen && !readonly">
@@ -92,7 +96,7 @@ import { environment } from '../../environments/environment';
         <small class="hint">With GPSSA (or the Abu Dhabi Pension Fund / another GCC scheme) at any employer. Empty = the joining date decides.</small>
         <small class="err" *ngIf="pferr['first_insured']">{{ pferr['first_insured'] }}</small></label>
       <label class="ep-f"><span>Scheme</span><select [(ngModel)]="pf.scheme" data-ep-pension-scheme>
-        <option value="gpssa">GPSSA</option><option value="adpf">Abu Dhabi Pension Fund</option><option value="gcc">Another GCC pension scheme</option></select>
+        <option value="gpssa">GPSSA</option><option value="adpf">Abu Dhabi Pension Fund</option><option value="gcc">Another GCC pension scheme</option><option value="gosi">GOSI (Saudi Arabia)</option></select>
         <small class="hint" *ngIf="pf.scheme === 'gcc'">{{ pen.settings?.gcc_counts ? 'The company counts insurance in another GCC scheme (legal rule to confirm).' : 'Not counted by the company setting (legal rule to confirm): the joining date decides.' }}</small></label>
       <label class="ep-f"><span>Note (optional)</span><input type="text" [(ngModel)]="pf.note" maxlength="255"></label>
     </div>
@@ -188,7 +192,7 @@ export class ZEmpEmploymentComponent implements OnChanges {
     this.ferr = {};
     this.error = '';
     this.warning = '';
-    const today = new Date().toISOString().slice(0, 10);
+    const today = zLocalIso();
     this.f = m === 'confirm' ? { date: today, note: '' } : m === 'extend' ? { to_date: '', reason: '' } : m === 'fail' ? { last_day: '', reason: '' }
       : { status: this.d.status, date_of_leaving: this.d.date_of_leaving || '', leaving_reason: this.d.leaving_reason || '', unpaid_days_before_golive: +this.d.unpaid_days_before_golive || 0 };
   }

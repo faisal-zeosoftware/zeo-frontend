@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, Injectable, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -66,7 +67,7 @@ export class PropPortalApi {
 @Component({
   selector: 'app-prop-portal-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-login"><form class="box" (ngSubmit)="go()">
@@ -100,7 +101,7 @@ const TAG: Record<string, string> = { Paid: 'done', 'Part paid': 'wait', Issued:
 @Component({
   selector: 'app-prop-portal',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule],
   styleUrls: ['./portal.css'],
   template: `
 <div class="pt-top" *ngIf="api.me"><div class="in">

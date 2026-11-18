@@ -1,3 +1,5 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { zToast } from '../shared-ui/z-toast';   // v1.26.0
 import { environment } from '../../environments/environment';   // v1.13.1
 import { HttpClient } from '@angular/common/http';
@@ -431,7 +433,7 @@ if (this.userId !== null) {
   //   }
 
 
-  exportDetailedPayslips(): void {
+  async exportDetailedPayslips(): Promise<void> {
     const selectedSchema = this.authService.getSelectedSchema();
   
     if (!selectedSchema) {
@@ -445,7 +447,7 @@ if (this.userId !== null) {
       .map((p: any) => [p.payroll_run.id, p.payroll_run])).values()).sort((a: any, b: any) => b.id - a.id) as any[];
     let payrollRunId = runs[0]?.id;
     if (runs.length > 1) {
-      const pick = prompt('Export which payroll run?\n' + runs.map((r, i) => `${i + 1}. ${r.name || ''} (${r.month}/${r.year})`).join('\n'), '1');
+      const pick = (await zAsk('Export which payroll run?\n' + runs.map((r, i) => `${i + 1}. ${r.name || ''} (${r.month}/${r.year})`).join('\n'), '1'));
       if (pick === null) { return; }
       payrollRunId = runs[Math.max(0, Math.min(runs.length - 1, (parseInt(pick, 10) || 1) - 1))]?.id;
     }
@@ -606,7 +608,7 @@ if (this.userId !== null) {
     const blob = new Blob([excelBuffer], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    const fileName = `Detailed_Payslips_${payrollRunId}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const fileName = `Detailed_Payslips_${payrollRunId}_${zLocalIso()}.xlsx`;
     FileSaver.saveAs(blob, fileName);
   }
   
@@ -688,7 +690,7 @@ if (this.userId !== null) {
     });
   
     const suffix = exportAll ? 'All' : 'Filtered';
-    FileSaver.saveAs(blobData, `Payslips_${suffix}_${new Date().toISOString().slice(0,10)}.xlsx`);
+    FileSaver.saveAs(blobData, `Payslips_${suffix}_${zLocalIso()}.xlsx`);
   }
     
 
@@ -1329,7 +1331,7 @@ loadEmp(callback?: Function): void {
       if (!(await zConfirm(question))) return;
       const body: any = { status };
       if (status === 'paid') {   // v1.18.0: the bank / WPS reference of the salary transfer is kept with the run
-        const ref = prompt('Payment reference (bank transfer / WPS file)', '');
+        const ref = (await zAsk('Payment reference (bank transfer / WPS file)', ''));
         if (ref === null) return;
         body.payment_ref = ref;
       }

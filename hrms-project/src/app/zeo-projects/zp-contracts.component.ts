@@ -1,4 +1,9 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk, zConfirm } from '../shared-ui/z-confirm';   // v1.67.24 (zConfirm v1.73.0)
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
+import { TPipe } from '../shared-ui/i18n.service';   // v1.67.23
 import { inject, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +18,7 @@ const STATUS_CLASS: Record<string, string> = { draft: 'draft', active: 'approved
 @Component({
   selector: 'app-zp-contract-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -33,6 +38,10 @@ const STATUS_CLASS: Record<string, string> = { draft: 'draft', active: 'approved
         <label>Billing<select [(ngModel)]="f.billing_frequency"><option *ngFor="let x of lk.billing_frequencies" [value]="x.value">{{ x.label }}</option></select></label>
         <label class="ck"><input type="checkbox" [(ngModel)]="f.unlimited_hours"> Unlimited support hours</label>
         <label *ngIf="!f.unlimited_hours">Included hours<input type="number" min="0" [(ngModel)]="f.included_hours"></label>
+        <!-- v1.67.23 (pending 270) -->
+        <label *ngIf="!f.unlimited_hours">Included hours are for<select [(ngModel)]="f.hours_period" data-zp-hours-period>
+          <option value="term">The whole contract term</option><option value="month">Each month (monthly allowance)</option></select>
+          <small class="zp-muted" *ngIf="f.hours_period === 'month'">The hours over a month's allowance are billed after the month at the rate for work outside the AMC.</small></label>
         <label *ngIf="!f.unlimited_hours">Of which onsite (0 = any)<input type="number" min="0" [(ngModel)]="f.onsite_hours"></label>
         <label>Rate for work outside the AMC (per hour)<input type="number" min="0" [(ngModel)]="f.hourly_rate_outside"></label>
         <label>SLA policy<select [(ngModel)]="f.sla_policy"><option [ngValue]="null">Customer / company default</option>
@@ -66,13 +75,13 @@ export class ZpContractFormComponent implements OnInit {
     this.lk = await this.api.lookups().catch(() => this.lk);
     const c = this.c;
     const start = today();
-    const end = new Date(new Date(start).setFullYear(new Date(start).getFullYear() + 1) - 86400000).toISOString().slice(0, 10);
+    const end = zLocalIso(new Date(new Date(start).setFullYear(new Date(start).getFullYear() + 1) - 86400000));
     this.f = c ? { customer: c.customer, title: c.title, contract_type: c.contract_type, support_timing: c.support_timing, start_date: c.start_date,
                    end_date: c.end_date, value: c.value, billing_frequency: c.billing_frequency, unlimited_hours: c.unlimited_hours,
-                   included_hours: c.included_hours, onsite_hours: c.onsite_hours, hourly_rate_outside: c.hourly_rate_outside, sla_policy: c.sla_policy,
+                   included_hours: c.included_hours, hours_period: c.hours_period || 'term', onsite_hours: c.onsite_hours, hourly_rate_outside: c.hourly_rate_outside, sla_policy: c.sla_policy,
                    account_manager: c.account_manager?.id || null, products: c.products.map((p: any) => p.id), exclusions: c.exclusions, notes: c.notes }
       : { customer: this.customerId ? Number(this.customerId) : null, title: '', contract_type: 'comprehensive', support_timing: 'business', start_date: start,
-          end_date: end, value: 0, billing_frequency: 'annual', unlimited_hours: false, included_hours: 0, onsite_hours: 0, hourly_rate_outside: 0,
+          end_date: end, value: 0, billing_frequency: 'annual', unlimited_hours: false, included_hours: 0, hours_period: 'term', onsite_hours: 0, hourly_rate_outside: 0,
           sla_policy: null, account_manager: null, products: [], exclusions: 'New development, new implementations, hardware replacement, third-party services',
           notes: '', activate: true };
   }
@@ -89,7 +98,7 @@ export class ZpContractFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpContractFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpContractFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -115,7 +124,7 @@ export class ZpContractFormComponent implements OnInit {
     <div class="com_list mt-4">
       <p class="zp-note err" *ngIf="msg">{{ msg }}</p>
       <div class="zp-scroll"><table class="zp-table zl-zp">
-        <tr><th>Contract</th><th>Customer</th><th>Branch</th><th>Period</th><th class="r">Value</th><th>Hours used</th><th>Status</th><th>Renewal</th><th></th></tr>
+        <tr><th>Contract</th><th>Customer</th><th>Branch</th><th>Period</th><th class="r">Value</th><th>Hours used</th><th>Status</th><th>Renewal</th><th>Action</th></tr>
         <tr class="click" *ngFor="let c of rows" (click)="open(c.id)">
           <td><span class="zp-code">{{ c.number }}</span><div>{{ c.title }}</div><div class="zp-muted">{{ c.contract_type_label }} · v{{ c.version }}</div></td>
           <td>{{ c.customer_name }}</td><td>{{ c.branch_name }}</td>
@@ -127,16 +136,21 @@ export class ZpContractFormComponent implements OnInit {
             <ng-template #unl><span class="zp-muted">Unlimited · {{ n(c.usage.used_hours) }} h</span></ng-template></ng-container></td>
           <td><span class="ex-tag" [ngClass]="cls[c.status]">{{ c.status_label }}</span></td>
           <td>{{ c.renewal_status_label }}<div class="zp-muted">{{ c.renewal_owner?.name }}</div></td>
-          <td><button type="button" class="ex-btn sm" *ngIf="canPrint.has('amc_contract')" (click)="zprint.open('amc_contract', c.id, $event)" data-print-row>Print</button></td>   <!-- v1.67.7 (admin) -->
+          <td><div class="zp-acts" style="flex-wrap:nowrap">
+            <button type="button" class="ex-btn sm" *ngIf="rights.amc_change && c.status !== 'cancelled'" (click)="edit(c, $event)" data-zp-row-edit>Edit</button>   <!-- v1.73.0 same screen rules -->
+            <button type="button" class="ex-btn sm danger" *ngIf="rights.amc_delete" (click)="remove(c, $event)" data-z-row-delete>Delete</button>
+            <button type="button" class="ex-btn sm" *ngIf="canPrint.has('amc_contract')" (click)="zprint.open('amc_contract', c.id, $event)" data-print-row>Print</button></div></td>   <!-- v1.67.7 (admin) -->
         </tr>
       </table></div>
       <p class="zp-empty" *ngIf="!rows.length">No contracts match.</p>
     </div>
   </div>
 </div>
-<app-zp-contract-form *ngIf="creating" [customerId]="newFor" (closed)="creating = false" (saved)="creating = false; open($event.id)"></app-zp-contract-form>`,
+<app-zp-contract-form *ngIf="creating" [customerId]="newFor" (closed)="creating = false" (saved)="creating = false; open($event.id)"></app-zp-contract-form>
+<app-zp-contract-form *ngIf="editRow" [c]="editRow" (closed)="editRow = null" (saved)="editRow = null; load()"></app-zp-contract-form>`,
 })
 export class ZpContractsComponent implements OnInit {
+  editRow: any = null;   // v1.73.0 (same screen rules): Edit on the row
   // v1.67.7 (admin): the Print button (company design) – only for documents the user may print here
   zprint = inject(ZPrintService);
   canPrint = new Set<string>();
@@ -173,6 +187,17 @@ export class ZpContractsComponent implements OnInit {
     } catch (e) { this.msg = ZpApiService.error(e); }
   }
   open(id: number): void { this.router.navigate([ZP_BASE, 'contracts', id]); }
+  /** v1.73.0 (same screen rules): Edit / Delete on each row (a contract already used – tickets, billing, renewals – is not deleted) */
+  async edit(c: any, ev: Event): Promise<void> {
+    ev.stopPropagation();
+    try { this.editRow = await this.api.get(`contracts/${c.id}/`); } catch (e) { this.msg = ZpApiService.error(e); }
+  }
+  async remove(c: any, ev: Event): Promise<void> {
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the contract {0}?', [c.number])))) { return; }
+    try { await this.api.delete(`contracts/${c.id}/`); this.msg = ''; await this.load(); }
+    catch (e) { this.msg = ZpApiService.error(e); }
+  }
   d(v: any): string { return day(v); }
   m(v: any, c?: string): string { return money(v, c); }
   n(v: any): string { return num(v); }
@@ -187,7 +212,7 @@ export class ZpContractsComponent implements OnInit {
 @Component({
   selector: 'app-zp-contract',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpContractFormComponent, ZpAmcServiceComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpContractFormComponent, ZpAmcServiceComponent, TPipe],   // v1.67.23 TPipe
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -211,7 +236,7 @@ export class ZpContractsComponent implements OnInit {
       <p class="zp-note err" *ngIf="msg">{{ msg }}</p>
       <ng-container *ngIf="c">
         <div class="ex-tiles">
-          <div class="ex-tile"><div class="lbl">Hours used</div><div class="num">{{ n(c.usage.used_hours) }}</div>
+          <div class="ex-tile"><div class="lbl">{{ c.usage.month ? ('Hours used – {0}' | t:c.usage.month) : ('Hours used' | t) }}</div><div class="num">{{ n(c.usage.used_hours) }}</div>
             <div class="amt">{{ c.unlimited_hours ? 'unlimited' : 'of ' + n(c.usage.included_hours) + ' h · ' + n(c.usage.remaining_hours) + ' left' }}</div></div>
           <div class="ex-tile t3"><div class="lbl">Remote / onsite</div><div class="num">{{ n(c.usage.remote_hours) }} / {{ n(c.usage.onsite_hours) }}</div>
             <div class="amt">{{ c.usage.open_tickets }} open of {{ c.usage.tickets }} tickets</div></div>
@@ -225,7 +250,22 @@ export class ZpContractsComponent implements OnInit {
             <div class="zp-card" *ngIf="!c.unlimited_hours">
               <h3>Entitlement</h3>
               <div class="zp-meter" [ngClass]="(c.usage.used_pct || 0) > 100 ? 'bad' : (c.usage.used_pct || 0) > 80 ? 'warn' : 'ok'"><div [style.width.%]="min(c.usage.used_pct)"></div></div>
-              <p class="zp-muted" style="margin:6px 0 0">{{ c.usage.used_pct ?? 0 }}% of the included hours used. Work outside the coverage is chargeable at {{ m(c.hourly_rate_outside, c.currency) }} / h.</p>
+              <p class="zp-muted" style="margin:6px 0 0" *ngIf="!c.usage.month">{{ c.usage.used_pct ?? 0 }}% of the included hours used. Work outside the coverage is chargeable at {{ m(c.hourly_rate_outside, c.currency) }} / h.</p>
+              <!-- v1.67.23 (pending 270): a monthly allowance -->
+              <p class="zp-muted" style="margin:6px 0 0" *ngIf="c.usage.month" data-zp-month-usage>{{ '{0} h a month. {1}: {2} h used ({3}%). The hours over the allowance are billed after the month at {4} / h.' | t:n(c.usage.included_hours):c.usage.month:n(c.usage.used_hours):(c.usage.used_pct ?? 0):m(c.hourly_rate_outside, c.currency) }}</p>
+            </div>
+            <div class="zp-card" *ngIf="c.overage?.length" data-zp-overage>
+              <h3>{{ 'Extra hours by month' | t }}</h3>
+              <div class="zp-scroll"><table class="zp-table" zPlain>
+                <tr><th>{{ 'Month' | t }}</th><th class="r">{{ 'Used' | t }}</th><th class="r">{{ 'Included' | t }}</th><th class="r">{{ 'Extra' | t }}</th><th class="r">{{ 'Amount' | t }}</th><th></th></tr>
+                <tr *ngFor="let o of c.overage" [attr.data-zp-ov]="o.month">
+                  <td>{{ o.label }}</td><td class="r">{{ n(o.used) }}</td><td class="r">{{ n(o.included) }}</td><td class="r"><b *ngIf="o.over > 0">{{ n(o.over) }}</b><span *ngIf="!(o.over > 0)">–</span></td>
+                  <td class="r">{{ o.amount > 0 ? m(o.amount, c.currency) : '–' }}</td>
+                  <td class="r"><span class="ex-tag st-to_invoice" *ngIf="o.billing">{{ 'Billed' | t }}</span>
+                    <button type="button" class="ex-btn sm" *ngIf="!o.billing && o.over > 0 && c.can_bill_overage && past(o.month)" (click)="billOverage(o)" data-zp-bill-ov>{{ 'Bill extra hours' | t }}</button></td>
+                </tr>
+              </table></div>
+              <p class="zp-muted" style="margin:6px 0 0">{{ 'Bill extra hours makes a billing line "Invoice to create" – invoice it from Billing and collections like any AMC line.' | t }}</p>
             </div>
             <div class="zp-card" *ngIf="c.billing.length">
               <h3>Billing · {{ c.billing_frequency_label }} <a href="javascript:void(0)" style="font-size:12.5px;font-weight:500;margin-left:8px" (click)="go(['billing'], { contract: c.id })">PI, invoices and follow-ups</a></h3>
@@ -342,17 +382,20 @@ export class ZpContractComponent implements OnInit {
     try { const r = await fn(); await this.load(); return r; } catch (e) { this.msg = ZpApiService.error(e); return null; }
   }
   act(a: string): Promise<any> { return this.do(() => this.api.post(`contracts/${this.c.id}/${a}/`, {})); }
-  cancel(): void { const reason = prompt('Why is the contract cancelled?'); if (reason !== null) this.do(() => this.api.post(`contracts/${this.c.id}/cancel/`, { reason })); }
+  async cancel(): Promise<void> { const reason = (await zAsk('Why is the contract cancelled?')); if (reason !== null) this.do(() => this.api.post(`contracts/${this.c.id}/cancel/`, { reason })); }
   followUp(): Promise<any> { return this.do(() => this.api.post(`contracts/${this.c.id}/renewal/`, this.fu)); }
   async renew(): Promise<void> {
     const r = await this.do(() => this.api.post(`contracts/${this.c.id}/renew/`, this.rn));
     if (r?.id) { this.renewing = false; this.go(['contracts', r.id]); }
   }
-  invoice(b: any): void {
-    const no = prompt('Invoice number'); if (!no) return;
+  async invoice(b: any): Promise<void> {
+    const no = (await zAsk('Invoice number')); if (!no) return;
     this.do(() => this.api.patch(`billing/${b.id}/`, { status: 'invoiced', invoice_no: no, invoice_date: today() }));
   }
   paid(b: any): Promise<any> { return this.do(() => this.api.patch(`billing/${b.id}/`, { status: 'paid', paid_date: today() })); }
+  // v1.67.23 (pending 270)
+  past(month: string): boolean { return month < today().slice(0, 7); }
+  billOverage(o: any): Promise<any> { return this.do(() => this.api.post(`contracts/${this.c.id}/bill-overage/`, { month: o.month })); }
   productNames(): string { return (this.c.products || []).map((p: any) => p.name).join(', '); }
   go(path: any[], q: any = null): void { this.router.navigate([ZP_BASE, ...path], q ? { queryParams: q } : {}); }
   sla(t: any): string { return slaText(t); }

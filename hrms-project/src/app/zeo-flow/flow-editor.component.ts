@@ -1,4 +1,5 @@
 /** v1.29.0 – Workflow rule editor: a five-step wizard (basics → trigger → conditions → actions → review & test). */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ type Cond = { field?: string; operator?: string; value?: any; value2?: any; op?:
 @Component({
   selector: 'z-flow-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [FLOW_CSS],
   template: `
 <div class="fw" *ngIf="w">
@@ -234,7 +235,7 @@ type Cond = { field?: string; operator?: string; value?: any; value2?: any; op?:
           </ng-container>
           <ng-container *ngIf="a.type === 'submit_approval'">
             <div class="fw-f"><label>{{ 'Approval flow' | t }} *</label><select [(ngModel)]="a.flow"><option [ngValue]="null">{{ 'Choose…' | t }}</option><option *ngFor="let f of flowsForModel()" [ngValue]="f.id">{{ f.name }}</option></select>
-              <div class="hint"><a class="fw-link" routerLink="/main-sidebar/automation/approval-flows">{{ 'Manage approval flows' | t }}</a></div></div>
+              <div class="hint"><a class="fw-link" routerLink="/main-sidebar/automation/approval-rules">{{ 'Manage approval flows' | t }}</a></div></div>
             <div class="fw-f"><label>{{ 'Note to the approvers' | t }}</label><input [(ngModel)]="a.note"></div>
             <div class="fw-f full"><label>{{ 'When approved, do' | t }}</label><ng-container *ngTemplateOutlet="actList; context: { list: a.on_approved, depth: depth + 1 }"></ng-container></div>
             <div class="fw-f full"><label>{{ 'When rejected, do' | t }}</label><ng-container *ngTemplateOutlet="actList; context: { list: a.on_rejected, depth: depth + 1 }"></ng-container></div>

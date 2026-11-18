@@ -5,6 +5,7 @@
  * is created and calculated by the existing API (payroll/api/PayrollRun/) exactly as before.
  * API: payroll-plus/api/workspace/runs/?year=   (read-only summary)
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,7 +17,7 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
 @Component({
   selector: 'app-payroll-runs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, PayStepsComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './pay162.css'],
   template: `
 <div class="container">
@@ -31,10 +32,8 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
           <select class="py-sel" [(ngModel)]="year" (ngModelChange)="load()" aria-label="Year" data-py-year>
             <option *ngFor="let y of years" [ngValue]="y">{{ y }}</option>
           </select>
-          <select class="py-sel" [(ngModel)]="branch" aria-label="Branch">
-            <option value="">All branches</option>
-            <option *ngFor="let b of branchNames()" [value]="b">{{ b }}</option>
-          </select>
+          <!-- v1.73.2 (one branch filter): the runs follow the branches ticked in the top bar (the server narrows the list) – no
+               Branch drop-down of its own -->
           <button type="button" class="py-btn primary" *ngIf="canAdd" (click)="openNew()" data-py-new>+ New payroll run</button>
         </div>
       </div>
@@ -71,7 +70,7 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
         </ng-container>
       </div>
       <div class="py-empty" *ngIf="!loading && !shown().length">
-        <b>No payroll runs for {{ year }}{{ branch ? ' – ' + branch : '' }}</b>
+        <b>No payroll runs for {{ year }}</b>
         <p>Start the month with “New payroll run”: ZEO calculates every payslip from the salaries, attendance, leave, loans and overtime.</p>
       </div>
       <!-- v1.62.10 (item 173): the "Classic pay sheets" link is retired – its address opens this page -->
@@ -152,7 +151,7 @@ export class PayrollRunsComponent implements OnInit {
   }
 
   branchNames(): string[] { return Array.from(new Set(this.runs.flatMap(r => r.branches || []))).sort(); }
-  shown(): any[] { return this.branch ? this.runs.filter(r => (r.branches || []).includes(this.branch)) : this.runs; }
+  shown(): any[] { return this.runs; }   // v1.73.2: the top-bar branches apply on the server
   short(n: string): string { return (n || '').split(' (')[0]; }
   open(r: any): void { this.router.navigate(['/main-sidebar/salary-options/payroll-run', r.id]); }
 

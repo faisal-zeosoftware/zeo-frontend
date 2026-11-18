@@ -3,6 +3,7 @@
  * v1.51.0 – Leave conflicts: when a leave request shows a warning (colleagues of the same role away, too few of the
  * department at work) and the blackout periods (warn or block). API: /leave-policy/api/conflicts/[<id>/]
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
@@ -16,7 +17,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-leave-conflicts',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent],
   styleUrls: ['./leave-policy.css'],
   styles: [`.lc-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
     .lc-card h2 { font-size: 15px; margin: 0 0 10px; } .lc-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }

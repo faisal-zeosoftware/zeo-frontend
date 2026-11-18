@@ -1,4 +1,5 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +18,7 @@ import { EssPunchSettingsComponent } from './ess-punch.component';   // v1.67.5 
 @Component({
   selector: 'app-ess-settings',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, CommonModule, FormsModule, EssPunchSettingsComponent],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, EssPunchSettingsComponent],
   styleUrls: ['./ess.css'],
   template: `
 <div class="container">

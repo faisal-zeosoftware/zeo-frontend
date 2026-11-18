@@ -1,3 +1,7 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZListService } from '../shared-ui/z-list.service';
+import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6
+import { RouterModule } from '@angular/router';   // v1.73.6
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +13,7 @@ import { HSE_BASE, HseApiService, day, localDT, stClass, today, when } from './h
 @Component({
   selector: 'hse-incident-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -30,7 +34,7 @@ import { HSE_BASE, HseApiService, day, localDT, stClass, today, when } from './h
         <label class="wide">Description *<textarea [(ngModel)]="f.description" rows="4" placeholder="What happened, who was involved, what could have happened"></textarea></label>
         <label>Was anyone hurt?<select [(ngModel)]="f.treatment"><option *ngFor="let x of lk.treatments" [value]="x.value">{{ x.label }}</option></select></label>
         <label>How bad could it have been?<select [(ngModel)]="f.potential_severity">
-          <option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.severity?.[s - 1] }}</option></select></label>
+          <option *ngFor="let s of [1,2,3,4,5]" [ngValue]="s">{{ s }} – {{ lk.matrix?.size && lk.matrix.size !== 5 ? ['Negligible', 'Minor', 'Moderate', 'Major', 'Catastrophic'][s - 1] : lk.matrix?.severity?.[s - 1] }}</option></select></label>
         <ng-container *ngIf="f.treatment !== 'none'">
           <label>Injured employee<select [(ngModel)]="f.injured_employee"><option [ngValue]="null">– (contractor / visitor)</option>
             <option *ngFor="let e of lk.employees" [ngValue]="e.id">{{ e.name }} ({{ e.code }})</option></select></label>
@@ -101,7 +105,7 @@ export class HseIncidentFormComponent implements OnInit {
 @Component({
   selector: 'hse-observation-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -158,18 +162,19 @@ export class HseObservationFormComponent implements OnInit {
 @Component({
   selector: 'app-hse-home',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseIncidentFormComponent, HseObservationFormComponent, ZPeriodBarComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, HseIncidentFormComponent, HseObservationFormComponent, ZPeriodBarComponent],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
   <div class="comapny_section">
-    <div class="header_section">
+    <div class="header_section zx-banner zx-sunset">
       <div class="ex-head">
         <div><h1 class="page-title">{{ dash ? 'HSE home' : 'My safety' }}</h1>
           <p class="ex-desc">{{ lk.industry_label ? lk.industry_label + ' · ' : '' }}Report hazards and incidents, follow your permits and actions{{ dash ? ', and see how the company is doing' : '' }}.</p></div>
         <div class="ex-actions" *ngIf="dash">
           <!-- v1.22.0: HRMS period presets and branch; every figure opens its records for the same period and branch -->
           <z-period-bar name="hse" (changed)="period($event)"></z-period-bar>
+          <a class="zx-dash" *ngIf="dashOk" routerLink="/main-sidebar/report-options/dashboards" [queryParams]="{ app: 'hse' }" data-view-dashboard>View dashboard</a>
           <select class="ex-btn" *ngIf="projects.length" [(ngModel)]="project" (ngModelChange)="loadDash()" aria-label="Project"><option value="">All projects</option>
             <option *ngFor="let p of projects" [value]="p.id">{{ p.label }}</option></select>
         </div>
@@ -276,6 +281,7 @@ export class HseObservationFormComponent implements OnInit {
 <hse-observation-form *ngIf="reporting === 'observation'" (closed)="reporting = ''" (saved)="sent('Observation ' + $event.number + ' sent. Thank you!')"></hse-observation-form>`,
 })
 export class HseHomeComponent implements OnInit {
+  dashOk = false;   // v1.73.6 may open Reports › Dashboards
   lk: any = { rights: {} };
   my: any = null;
   dash: any = null;
@@ -290,7 +296,7 @@ export class HseHomeComponent implements OnInit {
   d = day;
   cls = stClass;
 
-  constructor(private api: HseApiService, private router: Router, private route: ActivatedRoute) {}
+  constructor(private api: HseApiService, private router: Router, private route: ActivatedRoute, private zlist6: ZListService) { dashboardsAllowed(this.zlist6).then(ok => { this.dashOk = ok; }); }
 
   async ngOnInit(): Promise<void> {
     const r = this.route.snapshot.paramMap.get('report') || this.route.snapshot.queryParamMap.get('report');

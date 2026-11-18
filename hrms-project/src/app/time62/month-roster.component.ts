@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.67.0 (item 21)
 /**
  * v1.67.0 (item 21, roster part) – Shift planner › Roster grid: employees × days of a month for a branch (and department).
@@ -10,7 +13,7 @@
  * Only a published roster counts (roster > shift override > pattern > weekend calendar, 1.62.6).
  * API /shift-planner/api/month-roster/… (ShiftPlanner/month_views.py) and periods/<id>/<action>/ for the approval steps.
  */
-import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit , ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ZPortalDirective } from '../shared-ui/z-portal.directive';   // v1.67.8 (fixes) item 13
 import { FormsModule } from '@angular/forms';
@@ -25,7 +28,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
 @Component({
   selector: 'app-t62-month-roster',
   standalone: true,
-  imports: [CommonModule, ZPortalDirective, FormsModule, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, MatIconModule, ZOrgFiltersComponent],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   styles: [`
     .mr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
@@ -87,6 +90,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
           <option *ngFor="let b of meta?.branches" [ngValue]="b.id">{{ b.branch_name }}</option></select></label>
         <label>Department<select [(ngModel)]="department" (change)="load()" data-mr-dept><option [ngValue]="null">All departments</option>
           <option *ngFor="let d of meta?.departments" [ngValue]="d.id">{{ d.dept_name }}</option></select></label>
+        <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="0"></z-org-filters>   <!-- v1.73.7 -->
       </div>
       <p class="t62-msg" *ngIf="failed" style="margin:0 0 10px">{{ failed }}</p>
       <p class="hr-empty" *ngIf="!g && !failed">Choose the month and the branch.</p>
@@ -129,7 +133,7 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
               <th *ngFor="let d of g.days" [class.rest]="d.weekday === 'Sat' || d.weekday === 'Sun'">{{ t(d.weekday) }}<br>{{ d.day }}</th>
               <th>{{ t('Hours') }}</th></tr></thead>
             <tbody>
-              <tr *ngFor="let r of g.rows" [attr.data-mr-row]="r.employee_id">
+              <tr *ngFor="let r of orgRows(g.rows)" [attr.data-mr-row]="r.employee_id">
                 <td class="who"><input type="checkbox" *ngIf="g.can.edit" [checked]="ticked.has(r.employee_id)" (change)="tick(r.employee_id)" [attr.aria-label]="r.name">
                   <b [title]="r.name">{{ r.name }}</b><small>{{ r.department }}{{ r.designation ? ' · ' + r.designation : '' }}</small></td>
                 <td *ngFor="let d of g.days" class="mr-c" [class.rest]="cell(r, d.date).rest_day" [class.hol]="cell(r, d.date).holiday" [class.locked]="cell(r, d.date).locked"
@@ -233,6 +237,8 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
 </div>`,
 })
 export class T62MonthRosterComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
+  orgRows(rows: any[]): any[] { return (rows || []).filter(r => !this.orgf || this.orgf.ok(r.employee_id ?? r.employee ?? r.id)); }
   meta: SpMeta | null = null;
   month = ''; branch: number | null = null; department: number | null = null;
   g: any = null; failed = ''; busy = false;
@@ -364,7 +370,7 @@ export class T62MonthRosterComponent implements OnInit {
     } catch (e) { zToast(SpApiService.error(e), 'err'); }
   }
   async sendBack(): Promise<void> {
-    const note = prompt(T('Why is the roster sent back? The planner sees this note.'));
+    const note = (await zAsk(T('Why is the roster sent back? The planner sees this note.')));
     if (!note) { return; }
     try { await this.api.post(`periods/${this.g.period.id}/reject/`, { note }); zToast(T('Sent back.'), 'ok'); await this.load(); }
     catch (e) { zToast(SpApiService.error(e), 'err'); }

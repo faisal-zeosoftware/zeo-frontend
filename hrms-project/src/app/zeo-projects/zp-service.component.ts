@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +19,7 @@ const WCLASS: Record<string, string> = { in_warranty: 'sla-ok', expiring: 'sla-a
 @Component({
   selector: 'app-zp-site-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -100,7 +101,7 @@ export class ZpSiteFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-sites',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpSiteFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpSiteFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -181,7 +182,7 @@ export class ZpSitesComponent implements OnInit {
 @Component({
   selector: 'app-zp-equipment-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -307,7 +308,7 @@ export async function printQrLabels(rows: any[]): Promise<void> {
 @Component({
   selector: 'app-zp-equipment',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpEquipmentFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpEquipmentFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -445,7 +446,7 @@ export class ZpEquipmentComponent implements OnInit {
 @Component({
   selector: 'app-zp-equipment-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpEquipmentFormComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpEquipmentFormComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -536,7 +537,7 @@ export class ZpEquipmentPageComponent implements OnInit {
 @Component({
   selector: 'app-zp-service-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZImportButtonComponent],   // v1.67.17
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZImportButtonComponent],   // v1.67.17
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -585,11 +586,11 @@ export class ZpEquipmentPageComponent implements OnInit {
       </ng-container>
 
       <div class="zp-scroll" *ngIf="tab === 'categories'"><table class="zp-table zl-zp">
-        <thead><tr><th>Category</th><th>Code</th><th>Pack</th><th>Parent</th><th class="r">Preventive every (months)</th><th>Extra fields</th><th>Status</th><th>Action</th></tr></thead>
+        <thead><tr><th>Category</th><th>Code</th><th>Pack</th><th>Parent</th><th class="r">Preventive every (months)</th><th>Extra fields</th><th class="r">Checklist lines</th><th>Status</th><th>Action</th></tr></thead>
         <tbody><tr *ngFor="let c of cats">
           <td><b data-translate>{{ c.name }}</b> <span class="zp-b sla-at_risk" *ngIf="c.to_review" data-translate>To review</span></td><td><span class="zp-code">{{ c.code }}</span></td>
           <td><span data-translate>{{ packName(c.industry) }}</span></td><td><span data-translate>{{ c.parent_name }}</span></td><td class="r">{{ c.pm_months || '–' }}</td>
-          <td>{{ fieldsText(c.extra_fields) }}</td><td><span data-translate>{{ c.is_active ? 'Active' : 'Inactive' }}</span></td>
+          <td>{{ fieldsText(c.extra_fields) }}</td><td class="r">{{ (c.checklist || []).length || '–' }}</td><td><span data-translate>{{ c.is_active ? 'Active' : 'Inactive' }}</span></td>
           <td><div class="zp-acts" *ngIf="canSetup"><button type="button" class="ex-btn sm" (click)="edit(c)">Edit</button>
             <button type="button" class="ex-btn sm danger" *ngIf="!c.in_use" (click)="remove(c)">Delete</button>
             <button type="button" class="ex-btn sm" *ngIf="c.in_use && c.is_active" (click)="remove(c)" data-zl="inact">Make inactive</button></div></td>
@@ -634,6 +635,20 @@ export class ZpEquipmentPageComponent implements OnInit {
           <button type="button" class="ex-btn sm danger" (click)="f.extra_fields.splice(i, 1)" aria-label="Remove field">×</button>
         </div>
         <div class="wide"><button type="button" class="ex-btn sm" (click)="f.extra_fields.push({ label: '', type: 'text', optionsText: '' })">+ Field</button></div>
+        <!-- v1.67.23 (pending 271): the service checklist of this kind of equipment, editable on screen -->
+        <div class="zp-section wide">Service checklist <span class="zp-muted" style="font-weight:400">– the technician ticks each line (OK, issue, not applicable) on every visit</span></div>
+        <div class="wide" *ngFor="let it of f.checklist; let i = index; trackBy: trackIdx" style="display:flex;gap:6px;align-items:center" data-zp-cl-row>
+          <span class="zp-muted" style="width:22px;text-align:right">{{ i + 1 }}.</span>
+          <input [(ngModel)]="f.checklist[i]" [name]="'cl' + i" maxlength="120" aria-label="Checklist line" style="flex:1 1 auto" data-zp-cl-item>
+          <button type="button" class="ex-btn sm" (click)="moveItem(i, -1)" [disabled]="i === 0" aria-label="Move up">↑</button>
+          <button type="button" class="ex-btn sm" (click)="moveItem(i, 1)" [disabled]="i === f.checklist.length - 1" aria-label="Move down">↓</button>
+          <button type="button" class="ex-btn sm danger" (click)="f.checklist.splice(i, 1)" aria-label="Remove line">×</button>
+        </div>
+        <div class="wide" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="ex-btn sm" (click)="f.checklist.push('')" data-zp-cl-add>+ Line</button>
+          <button type="button" class="ex-btn sm" *ngIf="f.pack_checklist?.length" (click)="f.checklist = f.pack_checklist.slice()" data-zp-cl-pack>Use the industry pack's list</button>
+          <span class="zp-muted" *ngIf="!f.checklist.length">No checklist – the technician's job page has none for this kind of equipment.</span>
+        </div>
       </div>
       <div class="ex-form" *ngIf="tab === 'types'">
         <label>Name *<input [(ngModel)]="f.name" name="name"></label>
@@ -705,11 +720,13 @@ export class ZpServiceSetupComponent implements OnInit {
     if (!(await zConfirm(`Remove ${r.label}? Its lists stay, so records that use them keep them.`))) return;
     try { this.ind = await this.api.delete(`industries/?code=${encodeURIComponent(r.code)}`); } catch (e) { this.msg = ZpApiService.error(e); }
   }
+  trackIdx(i: number): number { return i; }   // v1.67.23 (271): typing in a line keeps its input
+  moveItem(i: number, d: number): void { const l = this.f.checklist; const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
   edit(x: any): void {
     this.ferr = '';
     if (this.tab === 'categories') {
-      this.f = x ? { ...x, extra_fields: (x.extra_fields || []).map((e: any) => ({ ...e, optionsText: (e.options || []).join(', ') })) }
-                 : { name: '', code: '', parent: null, pm_months: null, default_team: null, is_active: true, extra_fields: [] };
+      this.f = x ? { ...x, extra_fields: (x.extra_fields || []).map((e: any) => ({ ...e, optionsText: (e.options || []).join(', ') })), checklist: (x.checklist || []).slice() }
+                 : { name: '', code: '', parent: null, pm_months: null, default_team: null, is_active: true, extra_fields: [], checklist: [], pack_checklist: (this.cats.find((c: any) => c.industry === 'general') || {}).pack_checklist || [] };
     } else {
       this.f = x ? { ...x } : { name: '', code: '', parts: 'included', labour_included: true, visits_per_year: 4, callouts_per_year: null, sla_policy: null, terms: '', is_active: true };
     }
@@ -718,7 +735,8 @@ export class ZpServiceSetupComponent implements OnInit {
     this.busy = true; this.ferr = '';
     try {
       if (this.tab === 'categories') {
-        const body = { ...this.f, extra_fields: this.f.extra_fields.filter((e: any) => (e.label || '').trim())
+        const body = { ...this.f, checklist: (this.f.checklist || []).map((t: string) => String(t || '').trim()).filter(Boolean), pack_checklist: undefined,   // v1.67.23 (271)
+          extra_fields: this.f.extra_fields.filter((e: any) => (e.label || '').trim())
           .map((e: any) => ({ key: e.key || '', label: e.label, type: e.type, options: e.type === 'choice' ? String(e.optionsText || '').split(',').map((s: string) => s.trim()).filter(Boolean) : [] })) };
         if (this.f.id) await this.api.patch(`equipment-categories/${this.f.id}/`, body); else await this.api.post('equipment-categories/', body);
       } else {
@@ -743,7 +761,7 @@ export class ZpServiceSetupComponent implements OnInit {
 @Component({
   selector: 'app-zp-amc-service',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="zp-card" *ngIf="k" data-zp-amc-coverage>

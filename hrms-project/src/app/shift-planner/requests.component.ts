@@ -7,6 +7,7 @@
  * API: requests/?scope&status, requests/<id>/<approve|reject>/, open-shifts/, open-shifts/<id>/cancel/, claims/<id>/<approve|reject>/,
  *      shift-master/?active=1, meta/, team-schedule/ (employee list for HR)
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
@@ -19,7 +20,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-sp-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">

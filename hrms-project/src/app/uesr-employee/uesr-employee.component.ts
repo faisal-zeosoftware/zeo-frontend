@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component , Inject, OnInit, inject} from '@angular/core';
 import { OrgSettingsService } from '../org-structure/org-settings.service';   // v1.12.0
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -269,7 +270,7 @@ export class UesrEmployeeComponent implements OnInit {
     if (this.emp_date_of_confirmation && this.emp_date_of_confirmation !== '') {
       const selectedDate = new Date(this.emp_date_of_confirmation);
       if (!isNaN(selectedDate.getTime())) {
-        formattedDate = selectedDate.toISOString().split('T')[0];
+        formattedDate = zLocalIso(selectedDate);
       }
     }
 
@@ -277,7 +278,7 @@ export class UesrEmployeeComponent implements OnInit {
     if (this.emp_joined_date && this.emp_joined_date !== '') {
       const joinedDate = new Date(this.emp_joined_date);
       if (!isNaN(joinedDate.getTime())) {
-        formattedJoinedDate = joinedDate.toISOString().split('T')[0];
+        formattedJoinedDate = zLocalIso(joinedDate);
       }
     }
 

@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalMonth } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
  * v1.49.0 – Payroll: monthly provisions (gratuity, leave salary, air tickets per employee, the change on the month before,
  * CSV, post to accounting) and loans (balance, instalment, schedule of paid and planned months; top-up, new instalment,
@@ -33,7 +35,7 @@ const KINDS = [['gratuity', 'Gratuity'], ['leave', 'Leave salary'], ['air_ticket
 @Component({
   selector: 'app-provisions',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [`.pv-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (max-width: 900px) { .pv-grid { grid-template-columns: 1fr; } }
@@ -72,7 +74,7 @@ const KINDS = [['gratuity', 'Gratuity'], ['leave', 'Leave salary'], ['air_ticket
 })
 export class ProvisionsComponent implements OnInit {
   api: Api; runs: any[] = []; d: any = null; msg = ''; err = false; busy = false; kinds = KINDS;
-  month = (() => { const t = new Date(); t.setDate(0); return t.toISOString().slice(0, 7); })();
+  month = (() => { const t = new Date(); t.setDate(0); return zLocalMonth(t); })();
   // v1.62.0 talent-ops: the month as "September 2026" (a native month field showed 2026-09)
   monthOpts: string[][] = (() => { const o: string[][] = []; const t = new Date(); t.setDate(1);
     for (let i = 0; i < 18; i++) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1);
@@ -103,7 +105,7 @@ export class ProvisionsComponent implements OnInit {
 @Component({
   selector: 'app-loans',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],   // v1.62.0 talent-ops
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterLink],   // v1.62.0 talent-ops
   styleUrls: ['../leave-policy/leave-policy.css', './pp-card.css'],   // v1.62.0 talent-ops: card header
   styles: [`.ln-grid { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (max-width: 900px) { .ln-grid { grid-template-columns: 1fr; } }
@@ -218,7 +220,7 @@ export class LoansComponent implements OnInit {
   schedState(s: string): string { return ({ paid: 'Paid in payroll', 'paid outside payroll': 'Paid outside payroll', planned: 'Planned', paused: 'Paused',
     skipped: 'Skipped', 'written off': 'Written off' } as any)[s] || s; }   // v1.67.11 (loans)
   woNote = '';
-  thisMonth = new Date().toISOString().slice(0, 7);   // v1.67.11 (loans): a skip of a past month cannot be undone
+  thisMonth = zLocalMonth();   // v1.67.11 (loans): a skip of a past month cannot be undone
   String = String;
   /** v1.67.11 (loans, item 112): another person approves or rejects the write-off */
   async woDecide(yes: boolean): Promise<void> {

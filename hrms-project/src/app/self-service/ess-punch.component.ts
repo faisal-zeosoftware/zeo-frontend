@@ -23,7 +23,7 @@ import { I18N_UI, i18nT } from '../shared-ui/i18n.service';
 import { ApApi, currentPosition } from '../attendance-plus/ap-api';
 import { zConfirm } from '../shared-ui/z-confirm';
 
-import { loadFace, faceDescriptor } from '../shared-ui/face-lib';   // v1.67.16: shared with HR's Face register
+import { loadFace, faceDescriptor, blinkCheck } from '../shared-ui/face-lib';   // v1.67.16: shared with HR's Face register
 
 type Mode = '' | 'scan' | 'register' | 'face';
 
@@ -183,6 +183,15 @@ export class EssPunchComponent implements OnInit, OnDestroy {
   }
   async facePunch(): Promise<void> {
     this.busy = true; this.cd.markForCheck();
+    if (this.st?.liveness) {   // v1.67.24: blink once – a photo held to the camera does not pass
+      this.say(i18nT('Look at the camera and blink once.'));
+      let r: any = null;
+      try { r = await blinkCheck(this.video?.nativeElement, 6000); } catch { r = null; }
+      if (!r?.descriptor) { this.busy = false; this.say(i18nT('No face was found. Look straight at the camera in good light.'), true); return; }
+      if (!r.ok) { this.busy = false; this.say(i18nT('No blink was seen. Press Punch again and blink once while looking at the camera.'), true); return; }
+      await this.send({ method: 'face', descriptor: r.descriptor, liveness: { ears: r.ears.slice(-60) } }, this.frame());
+      return;
+    }
     let d: number[] | null = null;
     try { d = await this.descriptor(); } catch { d = null; }
     if (!d) { this.busy = false; this.say(i18nT('No face was found. Look straight at the camera in good light.'), true); return; }
@@ -230,7 +239,8 @@ export class EssPunchComponent implements OnInit, OnDestroy {
     <label><input type="checkbox" [(ngModel)]="s.face" data-eps-face> <b>{{ 'Face' | t }}</b> – {{ 'employees register their face once (with consent) and punch with it; only a numeric description of the face is kept, no photo' | t }}</label>
     <label class="sub">{{ 'Face match threshold (lower is stricter)' | t }}
       <input type="number" min="0.3" max="0.7" step="0.05" [(ngModel)]="s.threshold" [disabled]="!s.face" class="es-input" style="max-width:110px" data-eps-threshold></label>
-    <p class="es-muted">{{ 'Faces registered:' | t }} {{ s.faces_registered || 0 }}. {{ 'The face check has no liveness test – use it together with the location (geofence) or IP rules of the attendance rule.' | t }}</p>
+    <label class="sub"><input type="checkbox" [(ngModel)]="s.liveness" [disabled]="!s.face" data-eps-liveness> {{ 'Liveness check: the employee blinks once before the punch (a photo held to the camera is refused)' | t }}</label>
+    <p class="es-muted">{{ 'Faces registered:' | t }} {{ s.faces_registered || 0 }}. {{ 'A recorded video could still pass the face check – use it together with the location (geofence) or IP rules of the attendance rule.' | t }} {{ 'Switch it on once every phone has the updated ZEO app – an older app cannot send the blink and its face punches would be refused.' | t }}</p>
     <div><button type="button" class="es-btn primary" (click)="save()" [disabled]="busy" data-eps-save>{{ 'Save' | t }}</button></div>
   </div>
 </div>`,

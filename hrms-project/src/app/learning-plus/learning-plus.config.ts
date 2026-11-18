@@ -99,6 +99,18 @@ export const SKILL_PAGE: PageConfig = {
   canDelete: true,
 };
 
+/** v1.73.4: the names of the skill levels (1 Awareness … 5 Expert) – the API was there, the screen was not */
+export const SKILL_LEVEL_PAGE: PageConfig = {
+  title: 'Skill levels', itemName: 'Skill level', endpoint: LP_API + 'skill-levels/', model: 'course',
+  intro: 'The names of the levels 1–5 used by skills, role skills and the skill matrix.',
+  columns: [{ key: 'level', label: 'Level' }, { key: 'label', label: 'Name' }, { key: 'description', label: 'Description' }],
+  fields: [
+    { key: 'level', label: 'Level', type: 'number', required: true, width: 3 }, { key: 'label', label: 'Name', type: 'text', required: true, width: 9 },
+    { key: 'description', label: 'Description', type: 'textarea', width: 12 },
+  ],
+  canDelete: true,
+};
+
 export const ROLE_SKILL_PAGE: PageConfig = {
   title: 'Role skills', itemName: 'Role skill', endpoint: LP_API + 'role-skills/', model: 'course',
   intro: 'Required level of each skill per designation. The skill matrix shows the gap between an employee\'s level and this requirement.',

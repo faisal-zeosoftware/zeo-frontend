@@ -113,3 +113,6 @@
 /* v1.67.3 (apps) what an app brings with it */
 .sc-app small.sc-needs { color: #5b4ff5; font-weight: 600; margin-top: 2px; }
 .sc-brings { color: #3c2fd0; font-weight: 600; }
+/* v1.73.15 demo data */
+.sc-demo .sc-start-grid + .sc-start-grid { margin-top: 10px; }
+.sc-demo-time { display: block; margin-top: 4px; font-weight: 600; color: #1d4f91; }

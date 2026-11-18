@@ -169,6 +169,10 @@ export interface DesignerAdapter {
   subtitle?: string;
   /** Extra columns this designer can store (false: no list / default / active switches). */
   rich: boolean;
+  /** v1.70.7: offer the file and employee types too (stores that keep them, e.g. the Document Center) */
+  allTypes?: boolean;
+  /** v1.70.7: the field's "Hidden" and "Read-only" switches */
+  flags?: boolean;
   load(): Promise<any[]>;
   add(f: any): Promise<any>;
   save(f: any): Promise<any>;

@@ -8,6 +8,7 @@
  * New: one "+ New field" (shared form), Edit / Delete on each row, the built-in fields as one table with one Save,
  * "Open form designer" (order, sections, help text, rules) as before, no page reloads, no browser pop-ups.
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -107,7 +108,7 @@ interface Tab { key: string; title: string; path: string; nameKey: string; built
 @Component({
   selector: 'z-form-designer-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, ZFieldDesignerComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, MatIconModule, ZFieldDesignerComponent, ZListDirective],
   styles: [`
   .zfd { padding: 18px 22px 28px; color: #1d2033; font-size: 13.5px; }
   .zfd-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }

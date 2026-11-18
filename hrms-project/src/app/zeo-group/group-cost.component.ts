@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { ZChartComponent } from '../hr-modules/dashboards/z-chart.component';
 @Component({
   selector: 'z-group-cost',
   standalone: true,
-  imports: [CommonModule, FormsModule, TPipe, ZChartComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, TPipe, ZChartComponent],
   template: `
 <div class="zg-head"><h1>{{ 'Payroll in one currency' | t }}</h1></div>
 <p class="zg-muted">{{ 'The payroll of each company in its own currency and converted to the reporting currency of the group with the rate of the month. Rates you enter come first; the dirham, riyals, Omani rial, Bahraini dinar and Jordanian dinar follow their US dollar pegs; the Kuwaiti dinar and the rupee need a rate.' | t }}</p>

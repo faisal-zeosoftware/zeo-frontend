@@ -41,6 +41,8 @@
             <td class="nw"><span data-translate>{{ a.eligible_now ? at.t('Now') : at.dmy(a.next_eligible) }}</span><span class="at-sub" data-translate>{{ a.expiry ? at.t('expires {0}', [at.dmy(a.expiry)]) : at.t('no expiry') }}</span></td>
             <td><span class="at-st" [ngClass]="at.allocClass(a.state)" data-translate>{{ at.allocStatus(a.state) }}</span></td>
             <td class="at-acts" *ngIf="hasEditPermission || hasDeletePermission">
+              <button type="button" class="at-btn sm primary" *ngIf="hasEditPermission && a.state === 'pending'" (click)="atDecide(a, 'approve')">Approve</button>
+              <button type="button" class="at-btn sm danger" *ngIf="hasEditPermission && a.state === 'pending'" (click)="atDecide(a, 'reject')">Reject</button>
               <button type="button" class="at-btn sm" *ngIf="hasEditPermission" (click)="atEdit(a.id)">Edit</button>
               <button type="button" class="at-btn sm danger" *ngIf="hasDeletePermission" (click)="atDelete(a)">Delete</button>
             </td>

@@ -22,7 +22,7 @@ import { EMPLOYEE_PROFILE_ROUTES } from '../employee-profile/employee-profile.ro
 import { SELF_SERVICE_ROUTES } from '../self-service/self-service.routes';   // v1.13.0
 import { CeoDashboardComponent } from '../ceo-dashboard/ceo-dashboard.component';
 import { UnifiedCalendarComponent } from '../unified-calendar/unified-calendar.component';
-import { BUDGET_PAGE, CATEGORY_PAGE, EMPLOYEE_SKILL_PAGE, PROVIDER_PAGE, ROLE_SKILL_PAGE, SESSION_COST_PAGE, SKILL_PAGE, TRAINER_PAGE, VENUE_PAGE } from '../learning-plus/learning-plus.config';
+import { BUDGET_PAGE, CATEGORY_PAGE, EMPLOYEE_SKILL_PAGE, PROVIDER_PAGE, ROLE_SKILL_PAGE, SESSION_COST_PAGE, SKILL_LEVEL_PAGE, SKILL_PAGE, TRAINER_PAGE, VENUE_PAGE } from '../learning-plus/learning-plus.config';
 import { MyLearningComponent } from '../learning-plus/my-learning.component';
 import { TrainingHistoryComponent } from '../learning-plus/training-history.component';
 import { SkillMatrixComponent } from '../learning-plus/skill-matrix.component';
@@ -42,6 +42,8 @@ const PERFORMANCE_MENU: ModuleMenuItem[] = [
   { path: 'calibration', label: 'Calibration', icon: 'balance', model: 'calibrationlog' },
   { path: 'outcomes', label: 'Appraisal outcome', icon: 'trending_up', model: 'appraisaloutcome' },
   { path: 'pip', label: 'PIP', icon: 'warning', model: 'performanceimprovementplan' },
+  { path: 'compensation', label: 'Compensation cycles', icon: 'payments', model: 'appraisaloutcome' },   // v1.67.26 (item 234)
+  { path: 'nine-box', label: 'Nine-box grid', icon: 'grid_view', model: 'goalsheet' },   // v1.67.27 (item 241)
 ];
 
 const RECRUITMENT_MENU: ModuleMenuItem[] = [
@@ -71,12 +73,13 @@ const LEARNING_MENU: ModuleMenuItem[] = [
   { path: 'month', label: 'Calendar (month)', icon: 'event', selfService: true },
   { path: 'attendance-sheet', label: 'Attendance sheet', icon: 'fact_check', model: 'participantresult' },
   { path: 'history', label: 'Training history', icon: 'history', selfService: true },
-  { path: 'skill-matrix', label: 'Skill matrix', icon: 'grid_on', selfService: true },
+  { path: 'skill-matrix', label: 'Skill matrix', icon: 'grid_on', model: 'course' },   // v1.73.1 (ESS test B16) HR page: its department / designation filters are refused to employees (their own skills: Employee skills)
   { path: 'employee-skills', label: 'Employee skills', icon: 'stars', selfService: true },
   { path: 'budget-vs-actual', label: 'Budget vs Actual', icon: 'bar_chart', model: 'trainingsession' },
   { path: 'budgets', label: 'Training budgets', icon: 'account_balance', model: 'trainingsession' },
   { path: 'session-costs', label: 'Session costs', icon: 'receipt_long', model: 'trainingsession' },
   { path: 'skills', label: 'Skills', icon: 'psychology_alt', model: 'course' },
+  { path: 'skill-levels', label: 'Skill levels', icon: 'stairs', model: 'course' },   // v1.73.4
   { path: 'role-skills', label: 'Role skills', icon: 'assignment_ind', model: 'course' },
   { path: 'categories', label: 'Training categories', icon: 'category', model: 'course' },
   { path: 'providers', label: 'Training providers', icon: 'apartment', model: 'course' },
@@ -131,6 +134,9 @@ export const HR_MODULE_ROUTES: Routes = [
       { path: 'calibration', component: CalibrationComponent },
       page('outcomes', OUTCOME_PAGE),
       page('pip', PIP_PAGE),
+      { path: 'compensation', loadComponent: () => import('../hr26/comp26.component').then(m => m.CompensationComponent) },   // v1.67.26 (item 234)
+      { path: 'compensation/:id', loadComponent: () => import('../hr26/comp26.component').then(m => m.CompensationComponent) },
+      { path: 'nine-box', loadComponent: () => import('../hr27/ninebox.component').then(m => m.NineBoxComponent) },   // v1.67.27 (item 241)
     ],
   },
   {
@@ -148,6 +154,7 @@ export const HR_MODULE_ROUTES: Routes = [
       page('interviews', INTERVIEW_PAGE),
       page('offers', OFFER_PAGE),
       page('onboarding', ONBOARDING_PAGE),
+      { path: 'preonboarding/:id', loadComponent: () => import('../hr26/preonboarding.component').then(m => m.PreOnboardingComponent) },   // v1.67.26 (item 233)
       page('approval-levels', APPROVAL_LEVEL_PAGE),
     ],
   },
@@ -174,6 +181,7 @@ export const HR_MODULE_ROUTES: Routes = [
       { path: 'budget-vs-actual', component: LearningBudgetComponent },
       page('employee-skills', EMPLOYEE_SKILL_PAGE),
       page('skills', SKILL_PAGE),
+      page('skill-levels', SKILL_LEVEL_PAGE),   // v1.73.4
       page('role-skills', ROLE_SKILL_PAGE),
       page('categories', CATEGORY_PAGE),
       page('providers', PROVIDER_PAGE),

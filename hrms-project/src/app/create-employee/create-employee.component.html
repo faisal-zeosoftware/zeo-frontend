@@ -314,6 +314,8 @@
 
 <!-- v1.12.0: organisation fields switched on in Organisation settings (location, division, section, cost centre, grade, position, employment type) -->
 <z-emp-org-fields #orgFields [departmentId]="emp_dept_id" [designationId]="emp_desgntn_id" [branchId]="emp_branch_id"></z-emp-org-fields>
+<!-- v1.73.8: the salary with the employee (template, amounts, gross) -->
+<z-emp-salary-fields #salaryFields *ngIf="!editingId()"></z-emp-salary-fields>
 
 
 

@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.73.4
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { CommonModule } from '@angular/common';
@@ -38,13 +41,15 @@ const DEFS: Record<string, QueueDef> = {
 @Component({
   selector: 'app-asset-queue',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZImportButtonComponent],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="container">
   <div class="comapny_section">
     <div class="header_section">
-      <div class="ex-head"><div><h1 class="page-title">{{ d.title }}</h1><p class="ex-desc">{{ d.intro }}</p></div></div>
+      <div class="ex-head"><div><h1 class="page-title">{{ d.title }}</h1><p class="ex-desc">{{ d.intro }}</p></div>
+        <z-import-button *ngIf="kind === 'allocations'" endpoint="/organisation/api/asset-allocations/" title="Asset allocations"></z-import-button><!-- v1.73.4 allocations from a file -->
+      </div>
       <div class="ex-tabs"><button type="button" *ngFor="let t of d.tabs" [class.on]="tab === t.key" (click)="setTab(t.key)" [attr.data-tab]="t.key || 'all'">{{ t.label }}<span class="ap-n" *ngIf="counts[t.key] !== undefined"> {{ counts[t.key] }}</span></button></div>
     </div>
     <div class="com_list mt-4">
@@ -278,11 +283,11 @@ export class AssetQueueComponent implements OnInit {
   async decide(x: any, action: string): Promise<void> {
     let body: any = {};
     if (action === 'reject') {
-      const note = prompt('Why is it rejected? (the requester sees this)');
+      const note = (await zAsk('Why is it rejected? (the requester sees this)'));
       if (!note) return;
       body = { note };
     } else if (action === 'found') {
-      const note = prompt('Where was it found? (optional)') ?? null;
+      const note = (await zAsk('Where was it found? (optional)')) ?? null;
       if (note === null) return;
       body = { note };
     } else if (!(await zConfirm(`${action === 'cash-received' ? 'Record that the rest was paid in cash' : action[0].toUpperCase() + action.slice(1)} ${x.number}?`))) {
@@ -299,7 +304,7 @@ export class AssetQueueComponent implements OnInit {
   }
 
   async investigate(x: any): Promise<void> {
-    const notes = prompt('Investigation update (what happened so far):');
+    const notes = (await zAsk('Investigation update (what happened so far):'));
     if (notes === null) return;
     const closed = (await zConfirm('Close the investigation as “not found”? (Cancel = keep it open)'));
     try {

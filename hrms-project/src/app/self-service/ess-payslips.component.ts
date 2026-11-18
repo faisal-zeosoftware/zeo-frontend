@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { OtBreakdownComponent } from '../attendance-plus/ap-v149.component';   // v1.49.0
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -9,7 +10,7 @@ import { TPipe } from '../shared-ui/i18n.service';   // v1.62.11 (item 230)
 @Component({
   selector: 'app-ess-payslips',
   standalone: true,
-  imports: [CommonModule, FormsModule, OtBreakdownComponent, TPipe],   // v1.62.11 (item 230) TPipe
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, OtBreakdownComponent, TPipe],   // v1.62.11 (item 230) TPipe
   styleUrls: ['./ess.css'],
   template: `
 <div class="container">

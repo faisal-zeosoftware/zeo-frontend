@@ -1,4 +1,5 @@
 // v1.40.1
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, ElementRef, EventEmitter, HostListener, Input, OnDestroy, Output, ViewChild, ViewEncapsulation, forwardRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -19,7 +20,7 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'z-emp-pick',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZQuickCreateDirective, CommonModule],
   encapsulation: ViewEncapsulation.None,
   providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ZEmpPickComponent), multi: true }],
   template: `

@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -16,7 +18,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
 @Component({
   selector: 'app-expense-list',
   standalone: true,
-  imports: [ZImportButtonComponent, CommonModule, FormsModule, ZListDirective, ZPartnerSuggestDirective],
+  imports: [ZQuickCreateDirective, ZImportButtonComponent, CommonModule, FormsModule, ZListDirective, ZPartnerSuggestDirective],
   styleUrls: ['./expense.css'],
   template: `
 <div class="container">
@@ -216,7 +218,7 @@ export class ExpenseListComponent implements OnInit, OnDestroy {
 
   // ---------------- form
   openNew(): void {
-    this.form = { category: null, date: new Date().toISOString().slice(0, 10), amount: null, currency: 'AED', exchange_rate: null, merchant: '',
+    this.form = { category: null, date: zLocalIso(), amount: null, currency: 'AED', exchange_rate: null, merchant: '',
       description: '', cost_center: null, report: null, billable: false, mileage_km: null, mileage_from: '', mileage_to: '', per_diem_days: null };
     this.resetFile(); this.formErr = ''; this.check = null;
   }

@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Injectable } from '@angular/core';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { HttpClient } from '@angular/common/http';
@@ -127,7 +128,7 @@ export function day(v: any): string {
   return dmy(d);   // v1.62.0 ui
 }
 
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => zLocalIso();
 
 export const STAGE_CLASS: Record<string, string> = {
   new: 'st-new', assigned: 'st-new', in_progress: 'st-work', waiting_customer: 'st-wait', waiting_internal: 'st-wait',

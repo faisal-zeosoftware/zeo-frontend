@@ -303,6 +303,10 @@ export class MAttendanceComponent implements OnInit, OnDestroy {
     <label class="check"><input type="checkbox" name="h" [(ngModel)]="f.dis_half_day"> {{ 'Half day' | t }}</label>
     <div class="seg" *ngIf="f.dis_half_day"><button type="button" [class.on]="f.half_day_period === 'first_half'" (click)="f.half_day_period = 'first_half'">{{ 'First half' | t }}</button>
       <button type="button" [class.on]="f.half_day_period === 'second_half'" (click)="f.half_day_period = 'second_half'">{{ 'Second half' | t }}</button></div>
+    <!-- v1.67.22 (pending C13): an approver chooses who approves for them while away (as Self service › My leave) -->
+    <label class="mfield" *ngIf="oooAsk()" data-m-ooo>{{ 'Approvals go to' | t }}<select name="ooo" [(ngModel)]="f.ooo_delegate">
+      <option [ngValue]="null">{{ "Not chosen – the company's rule decides" | t }}</option>
+      <option *ngFor="let u of choice.users" [ngValue]="u.id">{{ u.name }}</option></select></label>
     <label class="mfield">{{ 'Reason' | t }}<textarea name="r" [(ngModel)]="f.reason" maxlength="500"></textarea></label>
     <div class="mmsg" *ngIf="ferr">{{ ferr }}</div>
     <button type="submit" class="mbtn" [disabled]="busy"><span class="spin" *ngIf="busy"></span>{{ 'Send for approval' | t }}</button>
@@ -338,7 +342,20 @@ export class MLeaveComponent implements OnInit {
   d(v: string): string { return day(v); }
   key(s: string): string { return stKey(s); }
   lbl(s: string): string { return stLabel(s); }
-  openNew(): void { this.ok = ''; this.ferr = ''; this.f = { leave_type: null, start_date: '', end_date: '', reason: '', dis_half_day: false, half_day_period: 'first_half' }; }
+  openNew(): void {
+    this.ok = ''; this.ferr = ''; this.f = { leave_type: null, start_date: '', end_date: '', reason: '', dis_half_day: false, half_day_period: 'first_half', ooo_delegate: this.choice?.default_id || null };
+    if (!this.choice) {   // v1.67.22 (pending C13)
+      this.m.get('/zeo-admin/api/out-of-office/leave-choice/').then((c: any) => { this.choice = c; if (this.f && !this.f.ooo_delegate) { this.f.ooo_delegate = c?.default_id || null; } this.cd.detectChanges(); }).catch(() => { this.choice = null; });
+    }
+  }
+  choice: any = null;
+  oooAsk(): boolean {   // v1.67.22 (pending C13): the same rule as Self service › My leave
+    const c = this.choice; const f = this.f;
+    if (!c || !c.auto || !c.approver || !f) return false;
+    if (c.types === 'all') return true;
+    if (c.types === 'some') return (c.type_ids || []).includes(f.leave_type);
+    return !f.dis_half_day;
+  }
   async save(): Promise<void> {
     const f = this.f;
     if (!f.leave_type) { this.ferr = T('Choose the leave type.'); return; }
@@ -347,6 +364,7 @@ export class MLeaveComponent implements OnInit {
     if (!String(f.reason || '').trim()) { this.ferr = T('Give the reason for the leave.'); return; }
     const body: any = { employee: this.empId, leave_type: f.leave_type, start_date: f.start_date, end_date: f.end_date, reason: f.reason || '', dis_half_day: !!f.dis_half_day };
     if (f.dis_half_day) { body.half_day_period = f.half_day_period; }
+    if (f.ooo_delegate && this.oooAsk()) { body.ooo_delegate_id = f.ooo_delegate; }   // v1.67.22 (pending C13)
     this.busy = true; this.ferr = '';
     try { await this.m.post('/calendars/api/emp-leave-request/', body); this.f = null; this.ok = T('Your leave request was sent for approval.'); await this.load(); }
     catch (e) { this.ferr = errText(e, 'The leave request could not be saved.'); }

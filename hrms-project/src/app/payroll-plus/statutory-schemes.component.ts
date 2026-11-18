@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -50,7 +52,7 @@ function err(e: any): string {
 @Component({
   selector: 'app-statutory-schemes',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="ss-wrap">
@@ -211,7 +213,7 @@ function err(e: any): string {
 })
 export class StatutorySchemesComponent implements OnInit {
   d: any = null; edit: any = null; busy = false; msg = ''; bad = false; empId = ''; pv: any = null;
-  hist: any = null; nv: any = null; pvDate = ''; todayIso = new Date().toISOString().slice(0, 10);   // v1.59.0 rates by date
+  hist: any = null; nv: any = null; pvDate = ''; todayIso = zLocalIso();   // v1.59.0 rates by date
   constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
   ngOnInit(): void { this.load(); this.loadEmps(); }
   // v1.62.0 talent-ops

@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { style } from '@angular/animations';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { Component, OnInit, AfterViewInit, ViewChild, ElementRef, OnDestroy } from '@angular/core';
@@ -191,7 +192,7 @@ todayDate: string = '';
     
 
       const today = new Date();
-  this.todayDate = today.toISOString().split('T')[0];
+  this.todayDate = zLocalIso(today);
       // ✅ Get schema first
   this.selectedSchema = this.authService.getSelectedSchema() || '';
 
@@ -4772,7 +4773,7 @@ ngAfterViewInit() {
    */
 determineNextAlternatingPunchAction() {
   const schema = localStorage.getItem('selectedSchema') || '';
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = zLocalIso();
   
   // Call existing attendance layout service to check if employee checked in today
   this.employeeService.getAttendanceCalendarAllemployee(schema, 1, todayStr, todayStr).subscribe({

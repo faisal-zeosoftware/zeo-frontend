@@ -818,7 +818,7 @@ registerSalarystructure(): void {
     this.employeeService
       .updateSalarySrt(this.editingId, companyData)
       .subscribe(
-        () => handleSuccess(true),
+        () => { this.saveDefaults(this.editingId); handleSuccess(true); },
         (error) => handleError(error)
       );
   } else {
@@ -826,7 +826,7 @@ registerSalarystructure(): void {
     this.employeeService
       .registerSalarySrt(companyData)
       .subscribe(
-        () => handleSuccess(false),
+        (r: any) => { if (r?.id) { this.saveDefaults(r.id); } handleSuccess(false); },
         (error) => handleError(error)
       );
   }
@@ -1282,7 +1282,27 @@ filterBranches(): any[] {
 editingId: number | null = null;
 
 // ---------- EDIT ----------
+// ---------------------------------------------------------------- v1.73.7 default amount or % of Basic per item
+defaults: Record<number, { mode: string; value: any }> = {};
+private extrasUrl(id: any): string { return `${environment.apiBaseUrl}/payroll-plus/extras/api/templates/${id}/defaults/?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}`; }
+compName(id: number): string { const c = (this.Salarycomponent || []).find((x: any) => x.id === id); return c ? c.name : String(id); }
+defOf(id: number): { mode: string; value: any } { return this.defaults[id] || (this.defaults[id] = { mode: 'amount', value: null }); }
+loadDefaults(id: any): void {
+  this.defaults = {};
+  if (!id) { return; }
+  this.http.get<any>(this.extrasUrl(id)).subscribe({ next: d => {
+    for (const x of d?.defaults || []) { this.defaults[x.component] = x.percent !== null && x.percent !== undefined ? { mode: 'percent', value: x.percent } : { mode: 'amount', value: x.amount }; }
+  }, error: () => { /* none yet */ } });
+}
+saveDefaults(id: any): void {
+  if (!id) { return; }
+  const defaults = (this.components || []).map((c: number) => { const d = this.defaults[c]; if (!d || d.value === null || d.value === '' || d.value === undefined) { return null; }
+    return d.mode === 'percent' ? { component: c, percent: d.value, of_category: 'basic' } : { component: c, amount: d.value }; }).filter((x: any) => x);
+  this.http.put<any>(this.extrasUrl(id), { defaults }).subscribe({ error: (e) => console.error('template defaults', e) });
+}
+
 editSalaryStructure(doc: any): void {
+  this.loadDefaults(doc.id);
   this.editingId = doc.id;
   this.iscreateLoanApp = true;
 

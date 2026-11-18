@@ -4,6 +4,7 @@
  * same steps as on its own case page (segregation of duties kept: a step one person may not do is refused on that row only).
  * API (PayrollPlus): GET leavers/bulk/?from=&to=&branch=&stage=   POST leavers/bulk/calculate|submit|validate|approve|pay/ {ids, …}
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -22,7 +23,7 @@ const STEP_OF: Record<string, string> = { draft: 'submit', submitted: 'validate'
 @Component({
   selector: 'app-bulk-settlement',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe],
   styles: [LV_STYLES + `
 .lv .kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:16px 0}
 @media (max-width:1100px){.lv .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -76,8 +77,7 @@ const STEP_OF: Record<string, string> = { draft: 'submit', submitted: 'validate'
     <div class="bar">
       <label class="fl">{{ 'Last working day from' | t }}<input class="f" type="date" [(ngModel)]="from" data-bs-from></label>
       <label class="fl">{{ 'to' | t }}<input class="f" type="date" [(ngModel)]="to" data-bs-to></label>
-      <label class="fl" *ngIf="branches.length > 1">{{ 'Branch' | t }}<select class="f" [(ngModel)]="branch">
-        <option value="">{{ 'All branches' | t }}</option><option *ngFor="let b of branches" [value]="b.id">{{ b.name }}</option></select></label>
+      <!-- v1.73.2 (one branch filter): the leavers follow the branches ticked in the top bar (narrowed on the server) -->
       <label class="fl">{{ 'Stage' | t }}<select class="f" [(ngModel)]="stage">
         <option value="">{{ 'All stages' | t }}</option><option *ngFor="let s of stages" [value]="s.key">{{ s.label }}</option></select></label>
       <button type="button" class="lv-btn" (click)="load()" data-bs-show><span class="material-icons">filter_alt</span>{{ 'Show' | t }}</button>

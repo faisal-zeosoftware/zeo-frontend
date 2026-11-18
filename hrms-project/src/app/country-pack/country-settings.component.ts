@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ interface FeatureRow { key: string; title: string; help: string; on: boolean; de
 @Component({
   selector: 'app-country-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule],
   styleUrls: ['../leave-policy/leave-policy.css', '../org-structure/org-structure.css', './country-settings.css'],
   template: `
 <div class="container os-wrap cp-wrap">

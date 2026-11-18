@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -7,12 +8,14 @@ import { Subscription } from 'rxjs';
 import { HSE_BASE, HseApiService, csv, day, stClass, today, when } from './hse-api.service';
 import { HseObservationFormComponent } from './hse-home.component';
 import { HseNewActionComponent } from './hse-actions.component';
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.73.0
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 
 /** Inspections and checklists: start from an approved checklist, answer on site, "No" answers raise actions automatically. */
 @Component({
   selector: 'app-hse-inspections',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -135,7 +138,7 @@ export class HseInspectionsComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'app-hse-observations',
   standalone: true,
-  imports: [CommonModule, FormsModule, HseObservationFormComponent, HseNewActionComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, HseObservationFormComponent, HseNewActionComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -169,7 +172,8 @@ export class HseInspectionsComponent implements OnInit, OnDestroy {
           <td *ngIf="lk.rights?.staff"><div class="hs-acts">
             <button type="button" class="ex-btn sm" *ngIf="o.status !== 'closed'" (click)="raise = o">Action</button>
             <button type="button" class="ex-btn sm" *ngIf="!o.escalated_incident && o.kind !== 'safe_act'" (click)="escalate(o)">To incident</button>
-            <button type="button" class="ex-btn sm" *ngIf="o.status !== 'closed'" (click)="setStatus(o, 'closed')">Close</button></div></td></tr></table></div>
+            <button type="button" class="ex-btn sm" *ngIf="o.status !== 'closed'" (click)="setStatus(o, 'closed')">Close</button>
+            <button type="button" class="ex-btn sm danger" (click)="remove(o)" data-z-row-delete>Delete</button></div></td></tr></table></div>   <!-- v1.73.0: only an open observation nothing was done on -->
       <p class="hs-empty" *ngIf="!rows.length">No observations.</p>
     </div>
   </div>
@@ -215,13 +219,18 @@ export class HseObservationsComponent implements OnInit {
   async setStatus(o: any, s: string): Promise<void> {
     try { await this.api.patch(`observations/${o.id}/`, { status: s }); await this.load(); } catch (e) { this.msg = HseApiService.error(e); }
   }
+
+  async remove(o: any): Promise<void> {   // v1.73.0 (same screen rules)
+    if (!(await zConfirm(T('Delete the observation {0}?', [o.number])))) { return; }
+    try { await this.api.delete(`observations/${o.id}/`); this.msg = ''; await this.load(); } catch (e) { this.msg = HseApiService.error(e); }
+  }
 }
 
 /** Toolbox talks with attendance. */
 @Component({
   selector: 'app-hse-toolbox',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">

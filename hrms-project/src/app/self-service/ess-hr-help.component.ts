@@ -38,7 +38,9 @@ import { EssApiService } from './ess-api.service';
       <b>{{ c.name }}</b><small>{{ c.redirect === 'complaint' ? 'Confidential – opens the complaint form' : c.redirect === 'letter' ? 'Opens the letter request' : (c.description || '') }}</small>
       <small *ngIf="!c.redirect">Answer within {{ c.response_hours }} h</small></button></div>
     <div class="es-form" *ngIf="f.category">
-      <div class="wide"><label>Subject</label><input [(ngModel)]="f.subject" maxlength="150" data-subject></div>
+      <div class="wide"><label>Subject</label><input [(ngModel)]="f.subject" maxlength="150" data-subject (ngModelChange)="suggest($event)"></div>
+      <div class="wide" *ngIf="kb.length" data-kb-suggest><b>These articles may answer it:</b>
+        <div *ngFor="let a of kb"><a class="es-link" (click)="router.navigate(['/main-sidebar/self-service/knowledge-base', a.id])">{{ a.title }}</a></div></div>
       <div class="wide"><label>Your question</label><textarea [(ngModel)]="f.description" rows="4" data-question></textarea></div>
     </div>
     <div class="foot" style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
@@ -54,7 +56,7 @@ import { EssApiService } from './ess-api.service';
     </div>
     <div class="es-panel" *ngIf="sel">
       <div class="es-h">{{ sel.subject }} <span class="es-tag" [ngClass]="sel.status">{{ sel.status_label }}</span></div>
-      <div class="hh-due">{{ sel.number }} · {{ sel.category }}{{ sel.assigned_to ? ' · with ' + sel.assigned_to : '' }}{{ sel.status !== 'resolved' && sel.status !== 'closed' ? ' · solution due ' + (sel.resolve_due | date:'dd/MM/yyyy HH:mm') : '' }}</div>
+      <div class="hh-due"><!-- v1.73.1 (ESS test B18) each word its own text, so the page translator finds it -->{{ sel.number }} · <span>{{ sel.category }}</span><ng-container *ngIf="sel.assigned_to"> · <span>with</span> {{ sel.assigned_to }}</ng-container><ng-container *ngIf="sel.status !== 'resolved' && sel.status !== 'closed'"> · <span>solution due</span> {{ sel.resolve_due | date:'dd/MM/yyyy HH:mm' }}</ng-container></div>
       <div class="hh-msg me"><small>You · {{ sel.created_at | date:'dd/MM/yyyy HH:mm' }}</small>{{ sel.description }}</div>
       <div class="hh-msg" *ngFor="let m of sel.messages" [class.me]="m.from_employee" [class.hr]="!m.from_employee">
         <small>{{ m.from_employee ? 'You' : (m.by || 'HR') }}{{ m.kind === 'resolved' ? ' – solution' : '' }} · {{ m.at | date:'dd/MM/yyyy HH:mm' }}</small>{{ m.text }}</div>
@@ -76,7 +78,13 @@ import { EssApiService } from './ess-api.service';
 export class EssHrHelpComponent implements OnInit {
   tickets: any[] = []; cats: any[] = []; sel: any = null; f: any = null; reply = ''; stars = 0; comment = '';
   loaded = false; busy = false; err = ''; ok = '';
-  constructor(private api: EssApiService, private router: Router, private cd: ChangeDetectorRef) {}
+  constructor(private api: EssApiService, public router: Router, private cd: ChangeDetectorRef) {}
+  kb: any[] = []; private kbT: any = null;   // v1.67.26 (item 236) knowledge base articles that match the question
+  suggest(q: string): void {
+    clearTimeout(this.kbT);
+    if (!q || q.trim().length < 4) { this.kb = []; return; }
+    this.kbT = setTimeout(async () => { try { const r: any = await this.api.get('/zeo-hr/api/kb/', { q }); this.kb = (r.articles || []).slice(0, 3); } catch { this.kb = []; } this.cd.markForCheck(); }, 400);
+  }
   async ngOnInit(): Promise<void> { await this.load(); }
   async load(keep?: number): Promise<void> {
     try {

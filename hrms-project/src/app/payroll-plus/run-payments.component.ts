@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.62.11 (item 227, scope addition 03/11/2026): new screen – Payroll run › Payments
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -26,7 +28,7 @@ const schema = () => localStorage.getItem('selectedSchema') || '';
 @Component({
   selector: 'app-run-payments',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe, ZListDirective],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [BF_CSS + `.rp-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.rp-tab{border:1px solid #dfe1ea;background:#fff;border-radius:16px;padding:4px 12px;font-size:13px;cursor:pointer}
 .rp-tab.on{background:#5b4ff5;border-color:#5b4ff5;color:#fff}.bf-num{text-align:end;white-space:nowrap}`],
@@ -142,7 +144,7 @@ export class RunPaymentsComponent implements OnInit {
   chqStart = ''; chqEnd = ''; paidOn = ''; ref = ''; sel = new Set<number>(); busy = false; msg = ''; bad = false;
   constructor(private http: HttpClient, private cd: ChangeDetectorRef, private i18n: I18nService, private route: ActivatedRoute, private router: Router) {}
   t(s: string, a?: any[]): string { return this.i18n.t(s, a || null); }
-  ngOnInit(): void { this.paidOn = new Date().toISOString().slice(0, 10); this.init(); }
+  ngOnInit(): void { this.paidOn = zLocalIso(); this.init(); }
   async init(): Promise<void> {
     let id = Number(this.route.snapshot.queryParamMap.get('run') || 0);
     if (!id) {
@@ -206,7 +208,10 @@ export class RunPaymentsComponent implements OnInit {
       if (this.method === 'wps' || this.method === 'bank_transfer') { b.account = this.account; }
       if (this.method === 'cash' && this.branch) { b.branch = this.branch; }
       const r: any = await firstValueFrom(this.http.post<any>(`${API}run-payments/${this.runId}/mark/`, b, { params: { schema: schema() } }));
-      this.msg = this.t(unmark ? '{0} marked not paid.' : '{0} marked paid.', [r.marked]); this.bad = false; this.sel.clear(); await this.load();
+      this.msg = this.t(unmark ? '{0} marked not paid.' : '{0} marked paid.', [r.marked])
+        // v1.67.22 (pending C3): the payment is posted to accounting – the journal number is shown
+        + (r.journal ? ' ' + this.t(unmark ? 'Journal {0} reverses the payment.' : 'Journal {0} posts the payment to accounting.', [r.journal.number]) : '');
+      this.bad = false; this.sel.clear(); await this.load();
     } catch (e) { this.msg = errText(e); this.bad = true; }
     this.busy = false; this.cd.detectChanges();
   }

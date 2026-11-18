@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -76,8 +77,8 @@ import { ExpenseApiService, money } from './expense-api.service';
 })
 export class ExpenseAnalyticsComponent implements OnInit {
   a: any = null; j: any = null; msg = '';
-  from = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
-  to = new Date().toISOString().slice(0, 10);
+  from = zLocalIso(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  to = zLocalIso();
   m = money; num = (v: any) => Number(v || 0);
 
   constructor(private api: ExpenseApiService, private cd: ChangeDetectorRef) {}

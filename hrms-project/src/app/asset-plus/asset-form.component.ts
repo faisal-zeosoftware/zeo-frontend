@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,7 @@ const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'OMR', 'BHD', 'KWD
 @Component({
   selector: 'app-asset-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZFieldInputComponent, ZPartnerSuggestDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZFieldInputComponent, ZPartnerSuggestDirective],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">

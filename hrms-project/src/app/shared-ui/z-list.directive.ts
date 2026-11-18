@@ -1,3 +1,4 @@
+import { zLocalIso } from './z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { AfterViewInit, Directive, ElementRef, NgZone, OnDestroy, inject } from '@angular/core';
 import { ORG_KEYS$, orgKeys } from './z-org-keys';
 import { OrgSettingsService } from '../org-structure/org-settings.service';
@@ -447,6 +448,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
 
   // value used by filters / groups for a facet key
   private facetValue(r: Row, key: string): string {
+    if (key === 'o:employee') { return r.emp ? (r.emp.code ? `${r.emp.name} (${r.emp.code})` : r.emp.name) : ''; }   // v1.73.7 Employee filter
     if (key.startsWith('o:')) {
       const org = key.slice(2) as OrgKey;
       const col = this.cols.find(c => c.org === org && !c.skip);
@@ -461,6 +463,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   }
 
   private facetLabel(key: string): string {
+    if (key === 'o:employee') { return 'Employee'; }   // v1.73.7
     if (key.startsWith('o:')) { return orgKeys().find(o => o.key === key.slice(2))?.label || key.slice(2); }
     const c = this.cols[+key.slice(2)];
     return key.startsWith('m:') ? `${c?.label} (month)` : (c?.label || '');
@@ -475,6 +478,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       const col = this.cols.find(c => c.org === o.key && !c.skip);
       if (col || this.hasEmp) { keys.push('o:' + o.key); }
     }
+    if (this.hasEmp) { keys.push('o:employee'); }   // v1.73.7: the Employee filter on every screen that lists employees
     for (const c of this.cols) { if (c.facet && !c.org) { keys.push('c:' + c.idx); } }
     return keys;
   }
@@ -837,6 +841,9 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     const td = document.createElement('td');
     td.className = 'zl-selcell'; td.dataset['zl'] = 'sel';
     td.innerHTML = `<input type="checkbox" aria-label="Select row" ${this.selected.has(tr) ? 'checked' : ''}>`;
+    // v1.73.0: ticking a row does not also open it (rows that open on click, e.g. Projects › Customers); the selection
+    // follows the checkbox's change event, so it still works
+    td.addEventListener('click', (e) => e.stopPropagation());
     tr.insertBefore(td, tr.firstChild);
   }
 
@@ -1654,6 +1661,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       if (b.closest('[data-zl]')) { continue; }
       const t = (i18nOriginalAttr(b, 'title') || i18nOriginalAttr(b, 'aria-label') || b.getAttribute('mattooltip') || '').trim();
       if (/^delete\b/i.test(t)) { return b; }
+      // v1.73.0: a plain "Delete" button (Projects › Sites, Equipment …) – its English original text, in any language
+      if (/^delete$/i.test(i18nOriginal(b).replace(/\s+/g, ' ').trim())) { return b; }
       const ic = b.querySelector('mat-icon');
       if (ic && /^(delete|delete_outline|delete_forever)$/.test((ic.textContent || '').trim()) && !/restore|undo/i.test(t)) { return b; }
     }
@@ -1711,15 +1720,17 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     const { ids, missing } = this.selectedIds();
     if (!ep || !ids.length) { this.toast('These rows cannot be deleted from the list – use Delete on each row.', true); return; }
     if (!(await zConfirm(T('Delete {0} selected records?', [ids.length])))) { return; }
-    let deleted = 0; const used: string[] = []; const other: Record<string, number> = {}; let field = '';
+    let deleted = 0, inact = 0; const used: string[] = []; const other: Record<string, number> = {}; let field = '';
     for (const id of ids) {
       const r = await this.req('DELETE', `${ep}${id}/`);
+      if (r.ok && r.data?.deactivated) { inact++; continue; }   // v1.73.0: screens that make a used record inactive themselves (Projects sites, equipment …)
       if (r.ok) { deleted++; continue; }
       if (r.status === 409 && r.data?.code === 'used') { used.push(id); field = field || r.data.active_field || ''; continue; }
       const why = String((r.data && (r.data.detail || r.data.error)) || `Error ${r.status}`).slice(0, 140);
       other[why] = (other[why] || 0) + 1;
     }
     const bits = [T('{0} deleted', [deleted])];
+    if (inact) { bits.push(T('{0} in use – made inactive', [inact])); }
     if (used.length) { bits.push(T('{0} skipped: used in transactions', [used.length])); }
     for (const [why, n] of Object.entries(other)) { bits.push(T('{0} skipped', [n]) + ': ' + esc(why)); }
     if (missing) { bits.push(T('{0} skipped', [missing]) + ': ' + T('use Delete on the row')); }
@@ -2484,7 +2495,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     const box = modal.querySelector('.zl-mass-f') as HTMLElement;
     const res = modal.querySelector('.zl-result') as HTMLElement;
     let users: any[] = [], tags: any[] = [];
-    const today = new Date().toISOString().slice(0, 10);
+    const today = zLocalIso();
     const input = (name: string, label: string, type = 'text', extra = '') => `<label class="zl-fl">${esc(label)}<input data-f="${name}" type="${type}" ${extra}></label>`;
     const paint = async () => {
       const v = what.value;

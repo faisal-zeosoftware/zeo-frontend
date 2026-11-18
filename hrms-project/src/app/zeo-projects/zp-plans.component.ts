@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { Component, OnInit } from '@angular/core';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { CommonModule } from '@angular/common';
@@ -12,7 +13,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-zp-plans',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <p class="zp-note err" *ngIf="msg">{{ msg }}</p>
@@ -202,7 +203,7 @@ export class ZpPlansComponent implements OnInit {
 @Component({
   selector: 'app-zp-plans-page',
   standalone: true,
-  imports: [ZpPlansComponent],
+  imports: [ZQuickCreateDirective, ZpPlansComponent],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">

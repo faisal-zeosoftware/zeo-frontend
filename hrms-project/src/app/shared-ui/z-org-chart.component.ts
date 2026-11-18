@@ -1,3 +1,4 @@
+import { zLocalIso } from './z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { ElementRef, ChangeDetectorRef, Component, OnInit, ViewEncapsulation, inject } from '@angular/core';
 import { ZListService } from './z-list.service';
 import { OrgSettingsService } from '../org-structure/org-settings.service';
@@ -154,7 +155,7 @@ export class ZOrgChartComponent implements OnInit {
     const emp = this.nodes.find(x => x.id === this.dragId);
     this.dragId = null;
     if (!emp || emp.id === n.id) { return; }
-    this.move = { emp, to: n, date: new Date().toISOString().slice(0, 10), reason: '', busy: false, err: '' };
+    this.move = { emp, to: n, date: zLocalIso(), reason: '', busy: false, err: '' };
   }
   private isUnder(n: Node, emp: Node): boolean {
     const ids = new Map(this.nodes.map(x => [x.id, x]));

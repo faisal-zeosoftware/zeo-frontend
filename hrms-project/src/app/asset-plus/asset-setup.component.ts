@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.16.0 lis
 @Component({
   selector: 'app-asset-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../expense/expense.css', './asset-plus.css'],
   template: `
 <div class="container">

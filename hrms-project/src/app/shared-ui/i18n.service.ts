@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injectable, Input, NgZone, OnDestroy, Pipe, PipeTransform, inject } from '@angular/core';
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5
 import { Direction, Directionality } from '@angular/cdk/bidi';
 import { setRtlMirror } from './z-rtl';
 import { CommonModule, formatDate } from '@angular/common';
@@ -246,7 +247,7 @@ export class ZDatePipe implements PipeTransform {
 @Component({
   selector: 'z-lang-picker',
   standalone: true,
-  imports: [CommonModule, TPipe],
+  imports: [CommonModule, TPipe, ZDatePipe],   // (no "+ Create new" in the language picker)
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
   <ng-container *ngIf="(svc.languages$ | async) as langs">
@@ -258,7 +259,7 @@ export class ZDatePipe implements PipeTransform {
         </select>
       </label>
       <span *ngIf="variant === 'menu'" class="zlp-menu" (keydown.escape)="open = false">
-        <button type="button" class="zlp-btn" (click)="open = !open" [attr.aria-expanded]="open" [attr.aria-label]="'Language' | t" [title]="'Language' | t">
+         <button type="button" class="zlp-btn" (click)="toggle()" [attr.aria-expanded]="open" [attr.aria-label]="'Language' | t" [title]="'Language' | t">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>
           <span class="zlp-code">{{ svc.lang | uppercase }}</span>
         </button>
@@ -267,6 +268,14 @@ export class ZDatePipe implements PipeTransform {
                   [class.on]="l.code === svc.lang" (click)="pick(l.code)" [disabled]="busy" [attr.lang]="l.code" [attr.dir]="l.dir">
             <span>{{ l.name }}</span><small *ngIf="l.name !== l.english_name">{{ l.english_name }}</small>
           </button>
+          <div class="zlp-tz" *ngIf="tz" data-tz-menu>   <!-- v1.73.16 the user's own time zone -->
+            <label>{{ 'Time zone' | t }}
+              <select [value]="tz.timezone" (change)="pickTz($any($event.target).value)" [disabled]="busy" data-tz-select>
+                <option value="">{{ 'Automatic' | t }} – {{ tz.source === 'branch' ? ('my branch' | t) : ('the company' | t) }}{{ tz.timezone ? '' : ' (' + tz.effective + ')' }}</option>
+                <option *ngFor="let z of tz.choices" [value]="z.value" [selected]="z.value === tz.timezone">{{ z.label | t }} – {{ z.value }}</option>
+              </select></label>
+            <small data-tz-today>{{ 'Today' | t }}: {{ tz.today | zdate }}</small>
+          </div>
         </div>
       </span>
     </ng-container>
@@ -288,6 +297,9 @@ export class ZDatePipe implements PipeTransform {
     .zlp-pop button:hover, .zlp-pop button:focus-visible { background: #f1f5f9; }
     .zlp-pop button.on { background: #eef2ff; color: #3730a3; font-weight: 600; }
     .zlp-pop small { color: #64748b; font-size: 11px; }
+    .zlp-tz { border-top: 1px solid #e2e8f0; margin-top: 4px; padding: 8px 10px 4px; display: grid; gap: 4px; font-size: 12px; color: #334155; }
+    .zlp-tz label { display: grid; gap: 4px; font-weight: 600; }
+    .zlp-tz select { font-weight: 400; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; max-width: 240px; }
   `],
 })
 export class ZLangPickerComponent implements OnDestroy {
@@ -300,8 +312,25 @@ export class ZLangPickerComponent implements OnDestroy {
   busy = false;
   private sub: Subscription;
 
+  tz: any = null;   // v1.73.16 {timezone, effective, source, choices, today}
+  private http = inject(HttpClient);
   constructor(public svc: I18nService, private cd: ChangeDetectorRef) {
     this.sub = svc.lang$.subscribe(() => this.cd.markForCheck());
+  }
+  private tzUrl(): string {
+    const sch = localStorage.getItem('selectedSchema') || '';
+    return `${environment.apiBaseUrl}/language/api/my-timezone/` + (sch ? `?schema=${encodeURIComponent(sch)}` : '');
+  }
+  toggle(): void {
+    this.open = !this.open;
+    if (this.open && this.variant === 'menu' && localStorage.getItem('selectedSchema')) {
+      firstValueFrom(this.http.get<any>(this.tzUrl())).then(r => { this.tz = r; this.cd.markForCheck(); }).catch(() => { this.tz = null; });
+    }
+  }
+  async pickTz(v: string): Promise<void> {
+    this.busy = true;
+    try { this.tz = await firstValueFrom(this.http.put<any>(this.tzUrl(), { timezone: v })); } catch { /* the menu keeps the old value */ }
+    this.busy = false; this.cd.markForCheck();
   }
 
   ngOnDestroy(): void { this.sub.unsubscribe(); }
@@ -319,4 +348,4 @@ export class ZLangPickerComponent implements OnDestroy {
 export function startI18n(svc: I18nService): () => void { return () => { svc.ensure(); }; }
 
 /** Everything a template needs: add to a standalone component's imports or to an NgModule's imports. */
-export const I18N_UI = [TPipe, ZDatePipe, ZLangPickerComponent];
+export const I18N_UI = [TPipe, ZDatePipe, ZLangPickerComponent, ZQuickCreateDirective];   // + v1.73.5 "+ Create new …" in every master drop-down

@@ -1,9 +1,11 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
 /**
  * v1.62.0 people – Leave balance as one grid: employees × leave types (types of the same name in several branches are one
  * column). A cell opens the history of that balance (opening, earned, taken, cancelled, encashed, carried, lapsed …, the
  * same ledger as "How my balances work" in self service). Adjusting balances stays in the balance list (link in the header).
  */
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit , ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -16,7 +18,7 @@ import { exportExcel } from '../shared-ui/z-export';
 @Component({
   selector: 'app-leave-balance-grid',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZOrgFiltersComponent],
   template: `
   <div class="lbg">
     <div class="lbg-head">
@@ -32,6 +34,7 @@ import { exportExcel } from '../shared-ui/z-export';
     <div class="lbg-bar">
       <input type="search" [(ngModel)]="q" (ngModelChange)="apply()" [placeholder]="'Search employee or code' | t">
       <select [(ngModel)]="dept" (ngModelChange)="apply()"><option value="">{{ 'All departments' | t }}</option><option *ngFor="let d of depts" [value]="d">{{ d }}</option></select>
+      <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="apply()"></z-org-filters>   <!-- v1.73.7 -->
       <label class="chk"><input type="checkbox" [(ngModel)]="all" (ngModelChange)="pickCols()"> {{ 'Show leave types nobody has days on' | t }}</label>
       <span class="mut">{{ shown.length }} {{ 'employees' | t }}</span>
     </div>
@@ -98,6 +101,7 @@ import { exportExcel } from '../shared-ui/z-export';
   .msg{font-size:13px;color:#15803d;margin:0 0 8px}.msg.err{color:#b91c1c}.led td,.led th{font-size:12px}`],
 })
 export class LeaveBalanceGridComponent implements OnInit {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
   loading = true; err = ''; q = ''; dept = ''; all = false;
   allCols: any[] = []; cols: any[] = []; rows: any[] = []; shown: any[] = []; depts: string[] = [];
   cell: any = null;
@@ -116,7 +120,7 @@ export class LeaveBalanceGridComponent implements OnInit {
   pickCols(): void { this.cols = this.all ? this.allCols : this.allCols.filter(c => c.main); }
   apply(): void {
     const q = this.q.trim().toLowerCase();
-    this.shown = this.rows.filter(r => (!q || r.employee.toLowerCase().includes(q)) && (!this.dept || r.department === this.dept));
+    this.shown = this.rows.filter(r => (!q || r.employee.toLowerCase().includes(q)) && (!this.dept || r.department === this.dept) && (!this.orgf || this.orgf.ok(r.employee_id ?? r.code)));
   }
   async open(r: any, c: any, x: any): Promise<void> {
     this.cell = { employee: r.employee, code: r.code, type: c.label, unit: c.unit, balance: x.balance, rows: [], loading: true, row: r, col: c, x };

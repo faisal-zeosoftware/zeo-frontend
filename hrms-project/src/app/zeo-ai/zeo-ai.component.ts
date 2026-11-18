@@ -1,3 +1,6 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -71,7 +74,7 @@ const EXAMPLES = ['Which departments have high turnover or absence?', 'Salary bu
 @Component({
   selector: 'app-zeo-ai',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="fw">
@@ -502,7 +505,7 @@ export class ZeoAiComponent implements OnInit, OnDestroy {
   runs: any[] = []; run: any = null; a: any = null; gate: [string, string] = ['ok', '']; showDone = false;
   // attendance
   af = { branch: '', department: '', days: 30 }; pat: any = null; cov: any = null;
-  rf = { employee: '', date: new Date().toISOString().slice(0, 10), shift: '' }; repl: any[] | null = null;
+  rf = { employee: '', date: zLocalIso(), shift: '' }; repl: any[] | null = null;
   ro = { branch: '', department: '', date_from: '', date_to: '', shift: '' }; ros: any = null;
   // recruitment
   rm: any = null; rc = { job: '' }; short: any = null; cand: any = null; jd: any = null; qs: any = null; slots: any = null; dr: any = null; drKind = 'invite'; drApp = 0;
@@ -520,7 +523,7 @@ export class ZeoAiComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.get('lookups/').then(d => { this.lk = d; this.cd.markForCheck(); }).catch(() => {});
     const t = new Date(); const t2 = new Date(t.getTime() + 13 * 864e5);
-    this.ro.date_from = t.toISOString().slice(0, 10); this.ro.date_to = t2.toISOString().slice(0, 10);
+    this.ro.date_from = zLocalIso(t); this.ro.date_to = zLocalIso(t2);
     this.sub = this.route.paramMap.subscribe(p => { const t = p.get('tab') || 'payroll'; this.tab = t === 'payroll-auditor' ? 'payroll' : t; this.load(); });   // payroll-auditor = the Payroll menu's entry (keeps the Payroll sidebar)
   }
   ngOnDestroy(): void { this.sub?.unsubscribe(); }
@@ -569,8 +572,8 @@ export class ZeoAiComponent implements OnInit, OnDestroy {
     this.busy = true; this.run = r; this.msg = '';
     this.post(`payroll/runs/${r.id}/audit/`, {}).then(d => { this.a = d.audit; this.gate = d.gate; this.busy = false; this.ok(d.audit.summary); this.loadRuns(); }).catch(e => this.fail(e));
   }
-  decide(f: any, status: string): void {
-    const note = status === 'open' ? '' : (prompt(status === 'dismissed' ? 'Why is this not an issue? (optional)' : 'Note (optional)') ?? null);
+  async decide(f: any, status: string): Promise<void> {
+    const note = status === 'open' ? '' : ((await zAsk(status === 'dismissed' ? 'Why is this not an issue? (optional)' : 'Note (optional)')) ?? null);
     if (note === null && status !== 'open') { return; }
     this.post(`payroll/findings/${f.id}/`, { status, note: note || '' }).then(d => {
       Object.assign(f, d);

@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../../shared-ui/z-confirm';   // v1.67.24
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +15,7 @@ import { ZImportButtonComponent } from '../../shared-ui/z-import-button.componen
 @Component({
   selector: 'app-hr-pipeline-board',
   standalone: true,
-  imports: [ZImportButtonComponent, ...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule, DragDropModule],
+  imports: [ZQuickCreateDirective, ZImportButtonComponent, ...COUNTRY_PACK_UI, CommonModule, FormsModule, MatIconModule, DragDropModule],
   templateUrl: './pipeline-board.component.html',
   styleUrls: ['../hr-shared.css', './pipeline-board.component.css'],
 })
@@ -61,10 +63,10 @@ export class PipelineBoardComponent implements OnInit {
     this.move(app, target.stage);
   }
 
-  move(app: any, stage: string): void {
+  async move(app: any, stage: string): Promise<void> {
     let note = '';
     if (stage === 'rejected' || stage === 'withdrawn') {
-      note = prompt(`Reason (${stage}):`) || '';
+      note = (await zAsk(`Reason (${stage}):`)) || '';
       if (!note) return;
     }
     this.api.action(APPS, app.id, 'move', { stage, note }).subscribe({

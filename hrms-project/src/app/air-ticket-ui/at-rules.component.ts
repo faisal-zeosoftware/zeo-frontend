@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.66.0 (items 118–123, decision 261): new screen – Air tickets › Setup › Air ticket settings
 /**
  * The air ticket rules that were missing after the air ticket audit, each a company or a policy setting that starts at today's rule:
@@ -20,12 +22,12 @@ import { cpMoney } from '../shared-ui/country-pack.service';
 import { LV_STYLES } from '../leavers/leavers.styles';
 
 interface Opt { v: string; label: string; hint: string; }
-type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel';
+type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel' | 'bought' | 'relations';
 
 @Component({
   selector: 'app-at-rules',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [LV_STYLES + `
 .lv .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:16px;border-bottom:1px solid var(--line)}
 .lv .tabs button{border:0;background:none;padding:10px 14px;font-weight:600;font-size:13px;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -97,6 +99,16 @@ type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel';
             <label class="fl">{{ 'Air ticket provision account' | t }}<input class="f num" [(ngModel)]="s.provision_account" name="pa" maxlength="40" [disabled]="!d.can_edit" style="width:150px"></label>
           </div>
           <p class="mut" style="font-size:12px;margin:8px 0 0">{{ 'A mapping “Air ticket (expense / provision)” in Accounting › Account mapping wins over these accounts.' | t }}</p>
+          <!-- v1.67.22 (pending C12): tickets bought outside payroll -->
+          <div class="es-row" style="margin-top:10px">
+            <label class="fl">{{ 'Travel agency payable account' | t }}<input class="f num" [(ngModel)]="s.agency_payable_account" name="apa" maxlength="40" [disabled]="!d.can_edit" style="width:150px" data-k="agency_payable_account"></label>
+            <label class="fl">{{ 'Company card account' | t }}<input class="f num" [(ngModel)]="s.card_account" name="cca" maxlength="40" [disabled]="!d.can_edit" style="width:150px" data-k="card_account"></label>
+          </div>
+          <div class="fl" style="margin-top:8px">{{ 'Expense claim categories that are air tickets' | t }}
+            <div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px" data-k="expense_category_ids">
+              <label *ngFor="let c of d.expense_categories || []" class="sw" style="margin:0"><input type="checkbox" [checked]="(s.expense_category_ids || []).includes(c.id)" (change)="tickCat(c.id)" [disabled]="!d.can_edit"> <span>{{ c.name }}</span></label>
+              <span class="mut" *ngIf="!(d.expense_categories || []).length">{{ 'No expense categories yet.' | t }}</span></div>
+            <small class="mut">{{ 'A claim of these categories is taken from the employee’s air ticket provision first (with the provision posted); a ticket bought by an agency or a company card is recorded on the tab “Tickets bought”.' | t }}</small></div>
         </div>
       </div>
 
@@ -308,6 +320,38 @@ type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel';
       <div class="empty" *ngIf="!trips.length"><span class="material-icons">family_restroom</span>{{ 'No ticket request of a policy with partial use.' | t }}</div>
     </div>
   </ng-container>
+
+  <!-- ================= v1.67.22 (pending C12): tickets bought outside payroll ================= -->
+  <ng-container *ngIf="tab === 'bought'">
+    <div class="card" style="margin-top:16px">
+      <p class="mut" style="padding:14px 18px 0;margin:0;font-size:12.5px">{{ 'Approved ticket requests whose ticket the company bought: a travel agency invoice, a company card or the employee’s expense claim. Recording it processes the request and posts the cost – from the air ticket provision first (with the provision posted), the rest as expense.' | t }}</p>
+      <div class="tblw">
+      <table class="lt" *ngIf="buys.length" data-buys>
+        <thead><tr><th>{{ 'Request' | t }}</th><th>{{ 'Employee' | t }}</th><th>{{ 'Policy' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'Bought' | t }}</th><th></th></tr></thead>
+        <tbody><tr *ngFor="let r of buys" [attr.data-buy]="r.id"><td class="num">{{ r.number }}</td><td>{{ r.code }} – {{ r.employee }}</td><td>{{ r.policy }}</td><td>{{ status(r.status) | t }}</td>
+          <td><ng-container *ngIf="r.bought">{{ money(r.bought.cost) }} · {{ paidBy(r.bought.paid_by) | t }} · {{ dmy(r.bought.date) }}<span *ngIf="r.bought.reference"> · {{ r.bought.reference }}</span></ng-container><span *ngIf="!r.bought">–</span></td>
+          <td class="end"><button type="button" class="lv-link" *ngIf="canBuy && !r.bought" (click)="openBuy(r)" data-buy-open>{{ 'Record the ticket' | t }}</button></td></tr></tbody>
+      </table></div>
+      <div class="empty" *ngIf="!buys.length"><span class="material-icons">flight</span>{{ 'No approved ticket request.' | t }}</div>
+    </div>
+  </ng-container>
+
+  <!-- ================= v1.67.22 (pending C12): family relations ================= -->
+  <ng-container *ngIf="tab === 'relations'">
+    <div class="card" style="margin-top:16px">
+      <p class="mut" style="padding:14px 18px 0;margin:0;font-size:12.5px">{{ 'Family tickets cover the spouse and the children. The relation of a family record is free text; ZEO reads spouse / child from the words (English and Arabic). Set it here when the words are not clear – your choice wins.' | t }}</p>
+      <label class="sw" style="padding:8px 18px 0"><input type="checkbox" [(ngModel)]="relOpen" (change)="loadRelations()" data-rel-open> <span>{{ 'Only the ones not recognised' | t }}</span></label>
+      <div class="tblw">
+      <table class="lt" *ngIf="rels.length" data-rels>
+        <thead><tr><th>{{ 'Employee' | t }}</th><th>{{ 'Family member' | t }}</th><th>{{ 'Relation (as written)' | t }}</th><th>{{ 'Born' | t }}</th><th>{{ 'Counts as' | t }}</th></tr></thead>
+        <tbody><tr *ngFor="let r of rels" [attr.data-rel]="r.id"><td>{{ r.emp_code }} – {{ r.employee }}</td><td>{{ r.name }}</td><td>{{ r.relation_text || '–' }}</td><td>{{ dmy(r.date_of_birth) }}</td>
+          <td><select class="f" style="min-width:150px" [ngModel]="r.set" (ngModelChange)="setRel(r, $event)" [disabled]="!relEdit" [attr.data-rel-kind]="r.id">
+            <option value="">{{ 'From the words' | t }}: {{ relWord(r.from_words) | t }}</option>
+            <option value="spouse">{{ 'Spouse' | t }}</option><option value="child">{{ 'Child' | t }}</option><option value="other">{{ 'Other (not covered)' | t }}</option></select></td></tr></tbody>
+      </table></div>
+      <div class="empty" *ngIf="!rels.length"><span class="material-icons">family_restroom</span>{{ (relOpen ? 'Every relation is recognised.' : 'No family records.') | t }}</div>
+    </div>
+  </ng-container>
 </div>
 <div class="lv" *ngIf="!d && msg"><p class="msg err">{{ msg }}</p></div>
 
@@ -345,15 +389,38 @@ type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel';
     <footer><button type="button" class="lv-btn" (click)="trip = null">{{ 'Cancel' | t }}</button>
       <button type="button" class="lv-btn primary" (click)="saveTrip()" [disabled]="busy || !tripSel.size" data-save-trip>{{ 'Save' | t }}</button></footer>
   </div>
+</div>
+
+<!-- v1.67.22 (pending C12): record a ticket bought outside payroll -->
+<div class="lv-dlg-back" *ngIf="buy" (click)="buy = null">
+  <div class="lv-dlg lv" style="padding:0;min-height:0;background:#fff" (click)="$event.stopPropagation()" role="dialog" data-buy-form>
+    <header><h2>{{ 'Ticket bought – {0}' | t:buy.number }}</h2><button type="button" class="lv-link" (click)="buy = null">✕</button></header>
+    <div class="body">
+      <div class="wide mut" style="font-size:12.5px">{{ buy.code }} – {{ buy.employee }} · {{ buy.policy }}</div>
+      <label class="fl">{{ 'Paid by' | t }}<select class="f" [(ngModel)]="buyF.paid_by" name="bp" data-buy-paidby>
+        <option value="agency">{{ 'Travel agency invoice' | t }}</option><option value="card">{{ 'Company card' | t }}</option><option value="expense_claim">{{ 'The employee’s expense claim' | t }}</option></select>
+        <span class="err-t" *ngIf="be.paid_by">{{ be.paid_by }}</span></label>
+      <label class="fl">{{ 'Cost of the ticket' | t }}<input class="f num" type="number" min="0" step="0.01" [(ngModel)]="buyF.cost" name="bc" data-buy-cost><span class="err-t" *ngIf="be.cost">{{ be.cost }}</span></label>
+      <label class="fl">{{ 'Date' | t }}<input class="f num" type="date" [(ngModel)]="buyF.date" name="bd"></label>
+      <label class="fl">{{ (buyF.paid_by === 'agency' ? 'Agency invoice number' : 'Reference') | t }}<input class="f" [(ngModel)]="buyF.reference" name="br" maxlength="60" data-buy-ref><span class="err-t" *ngIf="be.reference">{{ be.reference }}</span></label>
+      <p class="mut wide" style="margin:0;font-size:12px" *ngIf="buyF.paid_by === 'expense_claim'">{{ 'The claim is paid by its own expense journal – mark its category as an air ticket category on Company rules so it is taken from the provision.' | t }}</p>
+      <p class="msg err wide" *ngIf="fmsg" style="margin:0">{{ fmsg }}</p>
+    </div>
+    <footer><button type="button" class="lv-btn" (click)="buy = null">{{ 'Cancel' | t }}</button>
+      <button type="button" class="lv-btn primary" (click)="saveBuy()" [disabled]="busy" data-save-buy>{{ 'Save' | t }}</button></footer>
+  </div>
 </div>`,
 })
 export class AtRulesComponent implements OnInit {
   d: any = null; s: any = {}; pol: any = null; pr: any = {}; msg = ''; bad = false; busy = false; tab: Tab = 'company';
-  emps: any[] = []; chkEmp: number | null = null; chkOn = new Date().toISOString().slice(0, 10); chk: any = null;
-  provOn = new Date().toISOString().slice(0, 10); prov: any = null; trips: any[] = [];
+  emps: any[] = []; chkEmp: number | null = null; chkOn = zLocalIso(); chk: any = null;
+  provOn = zLocalIso(); prov: any = null; trips: any[] = [];
   fare: any = null; fe: any = {}; fmsg = ''; trip: any = null; tripSel = new Set<string>();
+  buys: any[] = []; canBuy = false; buy: any = null; buyF: any = {}; be: any = {};   // v1.67.22 (C12)
+  rels: any[] = []; relOpen = false; relEdit = false;
   tabs: { v: Tab; label: string }[] = [{ v: 'company', label: 'Company rules' }, { v: 'policy', label: 'Policy rules' }, { v: 'fares', label: 'Fares' },
-    { v: 'check', label: 'Check an employee' }, { v: 'provision', label: 'Provision report' }, { v: 'travel', label: 'Family travel' }];
+    { v: 'check', label: 'Check an employee' }, { v: 'provision', label: 'Provision report' }, { v: 'travel', label: 'Family travel' },
+    { v: 'bought', label: 'Tickets bought' }, { v: 'relations', label: 'Family relations' }];   // v1.67.22 (pending C12)
   policyQs: { k: string; title: string; opts: Opt[] }[] = [
     { k: 'probation', title: 'Probation', opts: [{ v: 'ignore', label: 'Not applied', hint: 'As today: allocations and requests during probation' },
       { v: 'enforce', label: 'Applied', hint: 'A policy not “usable during probation” gives no allocation, accrual or request until probation ends' }] },
@@ -401,6 +468,8 @@ export class AtRulesComponent implements OnInit {
     if (t === 'check' && !this.emps.length) { try { this.emps = (await firstValueFrom(this.http.get<any>(this.u('check/')))).employees || []; } catch (e: any) { this.say(this.err(e), true); } }
     if (t === 'provision' && !this.prov) { await this.loadProv(); }
     if (t === 'travel') { await this.loadTrips(); }
+    if (t === 'bought') { await this.loadBuys(); }
+    if (t === 'relations') { await this.loadRelations(); }
     this.cd.detectChanges();
   }
   pick(p: any): void { this.pol = p; this.pr = JSON.parse(JSON.stringify(p.rules || {})); }
@@ -431,7 +500,7 @@ export class AtRulesComponent implements OnInit {
     } catch (e: any) { this.say(this.err(e), true); }
     this.busy = false; this.cd.detectChanges();
   }
-  newFare(): void { this.fe = {}; this.fmsg = ''; this.fare = { route: '', country_id: this.d.policy_countries?.[0] || null, travel_class: 'ECONOMY', adult_fare: null, child_fare: null, valid_from: new Date().toISOString().slice(0, 10), note: '' }; }
+  newFare(): void { this.fe = {}; this.fmsg = ''; this.fare = { route: '', country_id: this.d.policy_countries?.[0] || null, travel_class: 'ECONOMY', adult_fare: null, child_fare: null, valid_from: zLocalIso(), note: '' }; }
   editFare(f: any): void { this.fe = {}; this.fmsg = ''; this.fare = { ...f }; }
   async saveFare(): Promise<void> {
     this.busy = true; this.fe = {}; this.fmsg = '';
@@ -472,6 +541,34 @@ export class AtRulesComponent implements OnInit {
       this.trip = await firstValueFrom(this.http.get<any>(this.u('travel/', `&request_id=${r.id}`)));
       this.tripSel = new Set<string>(this.trip.travel?.travellers || []);
     } catch (e: any) { this.say(this.err(e), true); }
+    this.cd.detectChanges();
+  }
+  // v1.67.22 (pending C12)
+  tickCat(id: number): void { const l: number[] = [...(this.s.expense_category_ids || [])]; const i = l.indexOf(id); if (i >= 0) { l.splice(i, 1); } else { l.push(id); } this.s.expense_category_ids = l; }
+  paidBy(k: string): string { return ({ agency: 'Travel agency invoice', card: 'Company card', expense_claim: 'Expense claim' } as any)[k] || k; }
+  relWord(k: string): string { return ({ spouse: 'Spouse', child: 'Child', other: 'Other' } as any)[k] || 'not recognised'; }
+  async loadBuys(): Promise<void> {
+    try { const r = await firstValueFrom(this.http.get<any>(this.u('bought/'))); this.buys = r.rows || []; this.canBuy = !!r.can_requests; }
+    catch (e: any) { this.say(this.err(e), true); }
+  }
+  openBuy(r: any): void { this.fmsg = ''; this.be = {}; this.buy = r; this.buyF = { paid_by: 'agency', cost: null, date: zLocalIso(), reference: '' }; }
+  async saveBuy(): Promise<void> {
+    this.busy = true; this.fmsg = ''; this.be = {};
+    try {
+      const r = await firstValueFrom(this.http.post<any>(this.u('bought/'), { request_id: this.buy.id, ...this.buyF }));
+      this.buy = null; await this.loadBuys();
+      this.say(r.journal ? i18nT('Ticket recorded – journal {0} posts the cost.', [r.journal.number]) : i18nT('Ticket recorded.'));
+    } catch (e: any) { this.be = e?.error?.errors || {}; this.fmsg = e?.error?.detail || this.err(e); }
+    this.busy = false; this.cd.detectChanges();
+  }
+  async loadRelations(): Promise<void> {
+    try { const r = await firstValueFrom(this.http.get<any>(this.u('relations/', this.relOpen ? '&open=1' : ''))); this.rels = r.rows || []; this.relEdit = !!r.can_edit; }
+    catch (e: any) { this.say(this.err(e), true); }
+    this.cd.detectChanges();
+  }
+  async setRel(r: any, kind: string): Promise<void> {
+    try { const x = await firstValueFrom(this.http.post<any>(this.u('relations/'), { id: r.id, kind })); r.set = x.set; r.counts_as = x.set || r.from_words || 'unknown'; this.say(i18nT('Saved.')); }
+    catch (e: any) { this.say(this.err(e), true); }
     this.cd.detectChanges();
   }
   tickTrip(k: string): void { if (this.tripSel.has(k)) { this.tripSel.delete(k); } else { this.tripSel.add(k); } }

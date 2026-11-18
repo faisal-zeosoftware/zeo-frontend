@@ -2,8 +2,6 @@ import { Component } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LeaveService } from '../leave-master/leave.service';
 import { environment } from '../../environments/environment';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import { ElementRef, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AuthenticationService } from '../login/authentication.service';
@@ -206,48 +204,42 @@ export class PayrollDetailsComponent {
   }
 
   // ... rest of methods (downloadPayslip, approvePayslip, etc.) stay the same
+  /** v1.67.24 (P-BUG-10 / 32): the PDF is made on the server – text you can search and copy, in the company's payslip design and
+   *  language (English, Arabic or both, Payroll controls › Payslip language) – no longer a screenshot of this page. */
+  private psdPdfUrl(id: number, action: 'pdf' | 'upload-pdf'): string {
+    return `${environment.apiBaseUrl}/payroll/api/payslip/${id}/${action}/?schema=${localStorage.getItem('selectedSchema') || ''}`;
+  }
+
   downloadPayslip() {
-    const element = this.payslipContent.nativeElement;
-    html2canvas(element, { scale: 2, useCORS: true }).then((canvas) => {
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      pdf.save(`Payslip-${this.payslipDetails.employee}.pdf`);
+    const id = this.payslipDetails?.id;
+    if (!id) { return; }
+    this.http.get(this.psdPdfUrl(id, 'pdf'), { responseType: 'blob' }).subscribe({
+      next: (b: Blob) => {
+        const a = document.createElement('a'); const u = URL.createObjectURL(b);
+        a.href = u; a.download = `Payslip-${this.payslipDetails.employee}.pdf`; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(u); a.remove(); }, 1000);
+      },
+      error: (e: any) => zToast(this.ln.err(e, this.ln.t('The PDF could not be made.')), 'err'),
     });
   }
 
   approvePayslip(): void {
     if (this.psdBusy) { return; }
     this.psdBusy = true; this.psdSaveError = '';   // v1.62.10 (item 165)
-    const element = this.payslipContent.nativeElement;
-    html2canvas(element, { scale: 2, useCORS: true }).then((canvas) => {
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const imgProps = pdf.getImageProperties(imgData);
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-      const pdfBlob = pdf.output('blob');
-      const file = new File([pdfBlob], `Payslip-${this.payslipDetails.employee}.pdf`, {
-        type: 'application/pdf',
-      });
-      const payslipId = this.payslipDetails.id;
-      this.employeeService.uploadPayslipPdf(payslipId, file, this.send_email).subscribe({
-        next: () => {
-          this.psdBusy = false;   // v1.62.10 (item 165): a short message instead of the pop-up
-          zToast(this.ln.t(this.send_email ? 'The PDF is saved on the payslip and will be e-mailed to the employee.' : 'The PDF is saved on the payslip.'), 'ok');
-          this.closeapplicationModal();
-        },
-        error: (error) => {
-          this.psdBusy = false;
-          this.psdSaveError = this.ln.err(error, this.ln.t('The PDF could not be saved.'));
-          console.error(error);
-        }
-      });
-    }).catch(() => { this.psdBusy = false; this.psdSaveError = this.ln.t('The PDF could not be made.'); });   // v1.62.10 (item 165)
+    const fd = new FormData();
+    fd.append('make', 'true');
+    fd.append('send_email', this.send_email ? 'true' : 'false');
+    this.http.post(this.psdPdfUrl(this.payslipDetails.id, 'upload-pdf'), fd).subscribe({
+      next: () => {
+        this.psdBusy = false;
+        zToast(this.ln.t(this.send_email ? 'The PDF is saved on the payslip and will be e-mailed to the employee.' : 'The PDF is saved on the payslip.'), 'ok');
+        this.closeapplicationModal();
+      },
+      error: (error: any) => {
+        this.psdBusy = false;
+        this.psdSaveError = this.ln.err(error, this.ln.t('The PDF could not be saved.'));
+      }
+    });
   }
 
 // Remove department and category from preferences, add designation

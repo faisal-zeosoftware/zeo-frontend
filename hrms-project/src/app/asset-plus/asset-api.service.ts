@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -102,5 +103,5 @@ export const EVENT_ICON: Record<string, string> = {
 };
 
 export const isImage = (url: string | null | undefined): boolean => !!url && /\.(png|jpe?g|gif|webp|bmp)(\?|$)/i.test(url);
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => zLocalIso();
 export const firstOfMonth = (): string => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };

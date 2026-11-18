@@ -150,6 +150,7 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
   favKeys: string[] = [];
   packIcon: Record<string, string> = { hr: 'badge', payroll: 'payments', finance: 'account_balance', management: 'insights' };
   private info: Record<string, { title: string; description: string }> = {};
+  private dynReports: any[] = [];   // v1.67.27
   private access: any = null;
   private subs: Subscription[] = [];
 
@@ -170,6 +171,7 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
       const s = localStorage.getItem('selectedSchema') || '';
       const d = await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/reports/?schema=${encodeURIComponent(s)}`));
       (d?.reports || []).forEach((r: any) => this.info[r.key] = { title: r.title, description: r.description });
+      this.dynReports = (d?.reports || []).filter((r: any) => String(r.key || '').startsWith('crmx-'));   // v1.67.27 CRM industry reports
       this.packs = d?.ui?.packs || [];
     } catch { /* the menu alone still lists the reports */ }
     this.build();
@@ -189,6 +191,15 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
         return { key, label: i.label, link: i.link, icon: i.icon || '', desc, section: i18nT(s.title), hay: (i.label + ' ' + desc + ' ' + s.title).toLowerCase() };
       }),
     }));
+    // v1.67.27: the CRM industry reports of the company (not in the menu – they come from Setup › Industry reports), one section per industry
+    const dyn = new Map<string, Item[]>();
+    for (const r of this.dynReports) {
+      const sec = String(r.section || 'CRM – industry');
+      if (!dyn.has(sec)) { dyn.set(sec, []); }
+      dyn.get(sec)!.push({ key: r.key, label: r.title, link: '/main-sidebar/report-options/r/' + r.key, icon: 'factory', desc: r.description || '', section: sec,
+                          hay: (r.title + ' ' + (r.description || '') + ' ' + sec).toLowerCase() });
+    }
+    dyn.forEach((items, title) => this.sections.push({ title, items }));
     const seen = new Set<string>();
     this.all = this.sections.flatMap(s => s.items).filter(i => !seen.has(i.key) && !!seen.add(i.key));
     this.packs = this.packs.map(p => ({ ...p, reports: p.reports.filter(k => this.all.some(i => i.key === k)) })).filter(p => p.reports.length);

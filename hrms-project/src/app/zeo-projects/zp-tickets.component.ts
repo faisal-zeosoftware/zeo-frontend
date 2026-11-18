@@ -1,4 +1,7 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ZPrintService } from '../shared-ui/z-print';   // v1.67.7 (admin) Print buttons
+import { zConfirm } from '../shared-ui/z-confirm';   // v1.73.0
+import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
 import { inject, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +13,7 @@ import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, csv, slaText, when 
 @Component({
   selector: 'app-zp-ticket-form',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
@@ -134,7 +137,7 @@ export class ZpTicketFormComponent implements OnInit {
 @Component({
   selector: 'app-zp-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZpTicketFormComponent, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpTicketFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -175,7 +178,7 @@ export class ZpTicketFormComponent implements OnInit {
       <p class="ex-muted" *ngIf="loading">Loading…</p>
       <div class="zp-scroll" *ngIf="!loading">
         <table class="zp-table zl-zp">
-          <tr><th>Ticket</th><th>Customer</th><th>Branch</th><th>Priority</th><th>Stage</th><th>SLA</th><th>Assigned</th><th>Billing</th><th>Created</th><th></th></tr>
+          <tr><th>Ticket</th><th>Customer</th><th>Branch</th><th>Priority</th><th>Stage</th><th>SLA</th><th>Assigned</th><th>Billing</th><th>Created</th><th>Action</th></tr>
           <tr class="click" *ngFor="let t of rows" (click)="open(t.id)">
             <td><span class="zp-code">{{ t.number }}</span><div style="font-weight:600;color:#1b1640;margin-top:2px">{{ t.subject }}</div>
               <div class="zp-muted">{{ t.product_name }}{{ t.category_name ? ' · ' + t.category_name : '' }}</div></td>
@@ -188,7 +191,10 @@ export class ZpTicketFormComponent implements OnInit {
             <td>{{ t.assigned_to?.name || '–' }}<div class="zp-muted">{{ t.team_name }}</div></td>
             <td><span class="zp-b" [ngClass]="t.billable_status">{{ t.billable_label }}</span><div class="zp-muted">{{ t.contract_number }}</div></td>
             <td class="zp-muted">{{ w(t.created_at) }}</td>
-            <td><button type="button" class="ex-btn sm" *ngIf="canPrint.has('support_ticket')" (click)="zprint.open('support_ticket', t.id, $event)" data-print-row>Print</button></td>   <!-- v1.67.7 (admin) -->
+            <td><div class="zp-acts" style="flex-wrap:nowrap">   <!-- v1.73.0 (same screen rules): Edit opens the ticket; Delete only while no work is on it -->
+              <button type="button" class="ex-btn sm" (click)="$event.stopPropagation(); open(t.id)" data-zp-row-edit>Edit</button>
+              <button type="button" class="ex-btn sm danger" *ngIf="lk.rights?.ticket_delete" (click)="remove(t, $event)" data-z-row-delete>Delete</button>
+              <button type="button" class="ex-btn sm" *ngIf="canPrint.has('support_ticket')" (click)="zprint.open('support_ticket', t.id, $event)" data-print-row>Print</button></div></td>   <!-- v1.67.7 (admin) -->
           </tr>
         </table>
         <p class="zp-empty" *ngIf="!rows.length">No tickets match.</p>
@@ -269,6 +275,11 @@ export class ZpTicketsComponent implements OnInit {
   }
 
   open(id: number): void { this.router.navigate([ZP_BASE, 'tickets', id]); }
+  async remove(t: any, ev: Event): Promise<void> {   // v1.73.0 (same screen rules)
+    ev.stopPropagation();
+    if (!(await zConfirm(T('Delete the ticket {0}?', [t.number])))) { return; }
+    try { await this.api.delete(`tickets/${t.id}/`); this.msg = ''; await this.load(); } catch (e) { this.msg = ZpApiService.error(e); }
+  }
   created(t: any): void { this.creating = false; this.open(t.id); }
   sla(t: any): string { return slaText(t); }
   assignedName(): string { return this.assigned === 'none' ? 'not assigned' : (this.lk.employees || []).find((e: any) => String(e.id) === this.assigned)?.name || '#' + this.assigned; }

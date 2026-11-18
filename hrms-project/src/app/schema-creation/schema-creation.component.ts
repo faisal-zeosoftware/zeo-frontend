@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.73.4
 import { Component } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { HttpClient } from '@angular/common/http';
@@ -53,6 +54,25 @@ export class SchemaCreationComponent {
     const on = this.appChoices.filter(a => a.on).map(a => a.key);
     return this.chosenApps().filter(k => !on.includes(k)).map(k => this.appChoices.find(x => x.key === k)?.label || k);
   }
+  // v1.73.15 demo data: "Do you want demo data?" – none, simple (1 month) or heavy (6 months); all industries or one
+  demoLevel: 'none' | 'simple' | 'heavy' = 'none';
+  demoScope: 'all' | 'one' = 'all';
+  demoIndustry = '';
+  demoCountry = 'AE';
+  demo: any = null;            // GET /users/api/demo-data/ (null = this user may not make demo data – the question is hidden)
+  demoJob = '';
+  loadDemoChoices(): void {
+    this.http.get<any>(`${environment.apiBaseUrl}/users/api/demo-data/`).subscribe({
+      next: r => { this.demo = r; if (!this.demoIndustry && r?.industries?.length) { this.demoIndustry = r.industries[0].key; } },
+      error: () => { this.demo = null; },
+    });
+  }
+  demoMinutes(level: string, scope?: string): string {
+    const l = (this.demo?.levels || []).find((x: any) => x.key === level);
+    return l ? l.minutes[scope || this.demoScope] : '';
+  }
+  demoText(level: string): string { return (this.demo?.levels || []).find((x: any) => x.key === level)?.text || ''; }
+  demoMissing(): boolean { return this.demoLevel !== 'none' && this.demoScope === 'one' && (!this.demoIndustry || !this.demoCountry); }
   // v1.62.1 (user request 2 Nov): "Starting setup" – standard defaults (as before) or the setup of a branch of another company
   setupMode: 'standard' | 'copy' = 'standard';
   copySources: { id: number; name: string; schema_name: string }[] = [];
@@ -150,6 +170,7 @@ export class SchemaCreationComponent {
 
 
    ngOnInit(): void {
+    this.loadDemoChoices();   // v1.73.15
     
     this.userId = this.sessionService.getUserId();
   
@@ -239,6 +260,7 @@ if (this.financial_year) {
       return; // Exit the function if validation fails
     }
     if (this.copyMissing()) { return; }   // v1.62.1: the copy fields are shown in red under the "Starting setup" choice
+    if (this.demoMissing()) { return; }   // v1.73.15: the industry / country of "One industry" are shown in red
   
     // Validation for spaces in the schema_name field
 
@@ -271,15 +293,20 @@ if (this.financial_year) {
       companyData.append('copy_branch_code', this.copyBranchCode.trim().toUpperCase());
     }
 
+    if (this.demo && this.demoLevel !== 'none') {   // v1.73.15 demo data – made in the background next to the new company
+      companyData.append('demo_level', this.demoLevel);
+      companyData.append('demo_scope', this.demoScope);
+      if (this.demoScope === 'one') { companyData.append('demo_industry', this.demoIndustry); companyData.append('demo_country', this.demoCountry); }
+    }
+
     companyData.append('address_line1', this.address_line1);
 
     companyData.append('address_line2', this.address_line2);
    // Financial Year
 if (this.financial_year) {
 
-  const formattedDate = new Date(this.financial_year)
-    .toISOString()
-    .split('T')[0];
+  // v1.73.4: the local calendar day – toISOString() gave the UTC day, so 01/01/2026 was saved as 31/12/2025 in the UAE
+  const formattedDate = zLocalIso(new Date(this.financial_year));
 
   companyData.append('financial_year', formattedDate);
 
@@ -309,6 +336,8 @@ if (this.financial_year) {
     this.userService.getSchema(companyData).subscribe(
       (response: any) => {
         if (response && response.job) {
+          this.demoJob = response.demo_job || '';   // v1.73.15
+          if (response.demo_error) { this.jobNote = i18nT('Demo data was not started: {0}', [response.demo_error]); }
           this.watchJob(response.job);
           return;
         }
@@ -348,6 +377,11 @@ if (this.financial_year) {
           // v1.62.1: no pop-up – the progress card shows "ready" (and what could not be set up) with an Open button
           this.created = st.name || this.name;
           if (failed.length) { this.job = { ...st, detail: '' }; this.jobNote = `Not set up: ${failed.join(', ')} – activate them in Settings → Apps.`; }
+          if (this.demoJob) {   // v1.73.15
+            const n = this.demoScope === 'one' ? 1 : 10;
+            this.jobNote = [this.jobNote, i18nT('The demo data is being made in the background (about {0} minutes) – {1} demo companies appear in Choose a company, marked "Demo", as soon as each one is ready.',
+              [this.demoMinutes(this.demoLevel), n])].filter(Boolean).join(' ');
+          }
         } else if (st?.state === 'failed') {
           this.isLoading = false;
           this.jobStep = '';

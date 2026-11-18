@@ -1,3 +1,5 @@
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +12,7 @@ import { BAND_COLOR, HSE_BASE, HseApiService, day, stClass, when } from './hse-a
 @Component({
   selector: 'app-hse-risks',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective],
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="container">
@@ -85,12 +87,12 @@ import { BAND_COLOR, HSE_BASE, HseApiService, day, stClass, when } from './hse-a
               <td><input [(ngModel)]="l.step" placeholder="Step" [disabled]="!editable"><textarea [(ngModel)]="l.hazard" placeholder="Hazard *" [disabled]="!editable"></textarea></td>
               <td><textarea [(ngModel)]="l.consequence" [disabled]="!editable"></textarea></td>
               <td><textarea [(ngModel)]="l.existing_controls" [disabled]="!editable"></textarea></td>
-              <td><select [(ngModel)]="l.likelihood" [disabled]="!editable"><option *ngFor="let n of five" [ngValue]="n" [title]="lk.matrix?.likelihood?.[n-1]">{{ n }}</option></select></td>
-              <td><select [(ngModel)]="l.severity" [disabled]="!editable"><option *ngFor="let n of five" [ngValue]="n" [title]="lk.matrix?.severity?.[n-1]">{{ n }}</option></select></td>
+              <td><select [(ngModel)]="l.likelihood" [disabled]="!editable"><option *ngFor="let n of five()" [ngValue]="n" [title]="lk.matrix?.likelihood?.[n-1]">{{ n }}</option></select></td>
+              <td><select [(ngModel)]="l.severity" [disabled]="!editable"><option *ngFor="let n of five()" [ngValue]="n" [title]="lk.matrix?.severity?.[n-1]">{{ n }}</option></select></td>
               <td><span class="hs-score" [style.background]="color(l.likelihood * l.severity)">{{ l.likelihood * l.severity }}</span></td>
               <td><textarea [(ngModel)]="l.additional_controls" [disabled]="!editable"></textarea></td>
-              <td><select [(ngModel)]="l.residual_likelihood" [disabled]="!editable"><option *ngFor="let n of five" [ngValue]="n">{{ n }}</option></select></td>
-              <td><select [(ngModel)]="l.residual_severity" [disabled]="!editable"><option *ngFor="let n of five" [ngValue]="n">{{ n }}</option></select></td>
+              <td><select [(ngModel)]="l.residual_likelihood" [disabled]="!editable"><option *ngFor="let n of five()" [ngValue]="n">{{ n }}</option></select></td>
+              <td><select [(ngModel)]="l.residual_severity" [disabled]="!editable"><option *ngFor="let n of five()" [ngValue]="n">{{ n }}</option></select></td>
               <td><span class="hs-score" [style.background]="color(l.residual_likelihood * l.residual_severity)">{{ l.residual_likelihood * l.residual_severity }}</span></td>
               <td><button type="button" class="ex-btn sm" *ngIf="editable" (click)="ra.lines.splice(k, 1)">×</button></td>
             </tr></table></div>
@@ -98,10 +100,10 @@ import { BAND_COLOR, HSE_BASE, HseApiService, day, stClass, when } from './hse-a
         </div>
         <div class="ex-grid2" style="margin-top:14px">
           <div class="hs-card"><h3>Risk matrix (likelihood × severity)</h3>
-            <div class="hs-matrix">
-              <div class="h"></div><div class="h" *ngFor="let s of five" [title]="lk.matrix?.severity?.[s-1]">S{{ s }}</div>
-              <ng-container *ngFor="let l of [5,4,3,2,1]"><div class="h" [title]="lk.matrix?.likelihood?.[l-1]">L{{ l }} {{ lk.matrix?.likelihood?.[l-1] }}</div>
-                <div *ngFor="let s of five" [style.background]="color(l * s)">{{ l * s }}</div></ng-container>
+            <div class="hs-matrix" [style.grid-template-columns]="'90px repeat(' + five().length + ', minmax(0, 1fr))'">
+              <div class="h"></div><div class="h" *ngFor="let s of five()" [title]="lk.matrix?.severity?.[s-1]">S{{ s }}</div>
+              <ng-container *ngFor="let l of desc()"><div class="h" [title]="lk.matrix?.likelihood?.[l-1]">L{{ l }} {{ lk.matrix?.likelihood?.[l-1] }}</div>
+                <div *ngFor="let s of five()" [style.background]="color(l * s)">{{ l * s }}</div></ng-container>
             </div>
             <div class="hs-legend"><span *ngFor="let b of lk.matrix?.bands"><i [style.background]="b.color"></i>{{ b.label }} {{ b.min }}–{{ b.max }}{{ b.block ? ' (not allowed)' : '' }}</span></div>
           </div>
@@ -121,7 +123,10 @@ export class HseRisksComponent implements OnInit, OnDestroy {
   ownerId: number | null = null;
   q = '';
   status = '';
-  five = [1, 2, 3, 4, 5];
+  /** v1.67.27 (HSE scope): the company's matrix size (3, 4 or 5) – the name stays for the template. */
+  five(): number[] { return Array.from({ length: this.lk.matrix?.size || 5 }, (_, i) => i + 1); }
+  desc(): number[] { return this.five().slice().reverse(); }
+  private clamp(v: number): number { return Math.min(Math.max(1, v), this.lk.matrix?.size || 5); }
   lib = false;
   libQ = '';
   libRows: any[] = [];
@@ -161,7 +166,7 @@ export class HseRisksComponent implements OnInit, OnDestroy {
   }
 
   async newRa(): Promise<void> {
-    const title = prompt('Title of the risk assessment (activity)');
+    const title = (await zAsk('Title of the risk assessment (activity)'));
     if (!title) return;
     try { const r = await this.api.post('risks/', { title, kind: 'tra' }); this.open(r.id); } catch (e) { this.msg = HseApiService.error(e); }
   }
@@ -172,8 +177,9 @@ export class HseRisksComponent implements OnInit, OnDestroy {
   addLine(h: any = null): void {
     this.ra.lines = this.ra.lines || [];
     this.ra.lines.push({ step: h?.activity || '', hazard: h?.hazard || '', consequence: h?.consequence || '', existing_controls: h?.controls || '',
-                         likelihood: h?.likelihood || 3, severity: h?.severity || 3, additional_controls: '', residual_likelihood: Math.max(1, (h?.likelihood || 3) - 1),
-                         residual_severity: h?.severity || 3 });
+                         // v1.67.27: library ratings are 1–5 – kept within a smaller matrix
+                         likelihood: this.clamp(h?.likelihood || 2), severity: this.clamp(h?.severity || 2), additional_controls: '',
+                         residual_likelihood: this.clamp(Math.max(1, (h?.likelihood || 2) - 1)), residual_severity: this.clamp(h?.severity || 2) });
   }
 
   async findLib(): Promise<void> { this.libRows = await this.api.get('hazards/', { q: this.libQ }).catch(() => []); }
@@ -191,7 +197,7 @@ export class HseRisksComponent implements OnInit, OnDestroy {
 
   async act(a: string, ask = false): Promise<void> {
     if (a === 'submit' && !(await this.save())) return;
-    const note = ask ? (prompt('Reason') || '') : '';
+    const note = ask ? ((await zAsk('Reason')) || '') : '';
     if (ask && !note) return;
     this.msg = ''; this.ok = '';
     try {

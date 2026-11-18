@@ -1,3 +1,4 @@
+import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { appOn } from './zeo-flags';   // v1.67.6 (setup) item 1
 import { ChangeDetectorRef, Component, Input, OnChanges, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -52,7 +53,7 @@ const BANK = () => ({ bank: '', account_name: '', account_no: '', iban: '', swif
 @Component({
   selector: 'z-company-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, TPipe],
   styles: [CSS],
   template: `
 <div class="zp" *ngIf="d">
@@ -157,7 +158,7 @@ export class ZCompanyProfileComponent implements OnInit, OnChanges {
 @Component({
   selector: 'z-branch-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, TPipe],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, TPipe],
   styles: [CSS],
   template: `
 <div class="zp" *ngIf="d">

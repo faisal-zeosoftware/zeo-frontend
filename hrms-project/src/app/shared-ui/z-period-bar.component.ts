@@ -41,7 +41,9 @@ export interface ZPeriodPick { preset: DashPreset; from: string; to: string; bra
 })
 export class ZPeriodBarComponent implements OnInit {
   @Input() name = 'dash';
-  @Input() showBranch = true;
+  // v1.73.0 (same screen rules – one branch filter): the dashboards follow the branches chosen in the top bar (sent with every
+  // read, also for company administrators); the bar's own Branch drop-down is off unless a screen asks for it
+  @Input() showBranch = false;
   @Input() defaultPreset: DashPreset = 'this_month';
   @Output() changed = new EventEmitter<ZPeriodPick>();
   presets = DASH_PRESETS;
@@ -58,7 +60,7 @@ export class ZPeriodBarComponent implements OnInit {
     this.preset = saved?.preset || this.defaultPreset;
     if (this.preset === 'custom' && saved?.from && saved?.to) { this.from = saved.from; this.to = saved.to; }
     else { [this.from, this.to] = presetRange(this.preset === 'custom' ? 'this_month' : this.preset); }
-    this.branch = saved?.branch ?? null;
+    this.branch = this.showBranch ? (saved?.branch ?? null) : null;   // v1.73.0: a branch saved before is not applied unseen
     if (this.showBranch) { this.loadBranches(); }
     this.emit(false);
   }

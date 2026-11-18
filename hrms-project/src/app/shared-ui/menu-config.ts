@@ -55,7 +55,9 @@ const AM = '/main-sidebar/zeo-assets/';        // v1.33.0 Asset Management app
 const HSE_STAFF = ['hse_manager', 'hse_officer', 'hse_site_manager', 'hse_permit_issuer', 'hse_area_authority', 'hse_gas_tester', 'hse_supervisor',
                    'hse_occ_health', 'hse_quality_manager', 'hse_env_officer', 'hse_infection_control', 'hse_auditor', 'hse_moc_coordinator', 'hse_senior_mgmt'];
 const HSE_ENV = ['hse_env_officer', 'hse_manager', 'hse_officer', 'hse_senior_mgmt'];
-const CRM_ALL = ['crm_manager', 'crm_team_lead', 'crm_agent', 'crm_viewer'];
+const CRM_ALL = ['crm_manager', 'crm_team_lead', 'crm_agent', 'crm_viewer',
+  'crm_director', 'crm_presales', 'crm_marketing', 'crm_account', 'crm_service', 'crm_leadgen'];   // v1.67.28 roles of the CRM scope
+const CRM_BOSS = ['crm_manager', 'crm_director'];   // v1.67.28
 const PROP_ALL = ['prop_manager', 'prop_leasing', 'prop_sales', 'prop_contracts', 'prop_finance', 'prop_commission', 'prop_viewer'];
 const MST_EDIT = ['mst_manager', 'crm_manager', 'prop_manager', 'mnt_manager', 'ast_manager'];   // v1.41.0 who reviews possible duplicates
 const MNT_ALL = ['mnt_manager', 'mnt_coordinator', 'mnt_technician', 'mnt_viewer'];
@@ -71,6 +73,16 @@ const AST_DESK = ['ast_manager', 'ast_helpdesk', 'ast_maint_planner', 'ast_coord
 const AST_STORE = ['ast_manager', 'ast_storekeeper', 'ast_maint_planner', 'ast_technician', 'ast_coordinator', 'ast_viewer', 'ast_finance'];
 const AST_FIN = ['ast_manager', 'ast_finance', 'ast_viewer', 'ast_auditor'];
 const RC = '/main-sidebar/report-options/r/';
+// v1.67.21 (item 1.62.8): rights that show an app's Approval rules / Notifications pages – the automation rights plus those of the
+// app's built-in approval-level, escalation and e-mail template screens listed on the page
+const FLOW_APR = ['view_approvalflow', 'change_approvalflow'];
+const FLOW_NTF = ['view_workflow', 'change_workflow', 'view_flowtemplate'];
+const HR_APR = [...FLOW_APR, 'view_approvallevel', 'view_documentapprovallevel', 'view_genrl_escalation', 'view_leaveapprovallevels', 'view_leave_escalation',
+  'view_lateinearlyoutapprovallevel', 'view_resignationapprovallevel', 'view_airticketworkflow', 'view_airticket_escalation', 'view_assetapprovallevel', 'view_asset_escalation'];
+const HR_NTF = [...FLOW_NTF, 'view_notificationsettings', 'view_emailtemplate', 'view_lvemailtemplate', 'view_latinearlyoutemailtemplate', 'view_docrequestemailtemplate',
+  'view_docexpemailtemplate', 'view_airticketemailtemplate', 'view_assetemailtemplate', 'view_resignationemailtemplate'];
+const PAY_APR = [...FLOW_APR, 'view_payslipcommonworkflow', 'view_loancommonworkflow', 'view_loan_escalation', 'view_advancecommonworkflow', 'view_advsalary_escalation'];
+const PAY_NTF = [...FLOW_NTF, 'view_loanemailtemplate', 'view_advancesalaryemailtemplate'];
 const PJ_SUPPORT = ['view_ticket', 'work_ticket', 'assign_ticket'];
 const PJ_ANY = ['view_ticket', 'work_ticket', 'assign_ticket', 'view_amccontract', 'view_project', 'view_projectprofile', 'view_projectfinance'];   // v1.22.0: reports of every app in the HRMS report centre
 
@@ -112,6 +124,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'My profile', link: M + 'self-service/profile', icon: 'badge' },
           { label: 'My change requests', link: M + 'self-service/my-requests', icon: 'pending_actions' },
           { label: 'My documents', link: M + 'self-service/documents', icon: 'folder_shared' },
+          { label: 'Document Center', hint: 'Your folder, documents sent to you, your own folders', link: M + 'documents', icon: 'folder_copy' },   // v1.70.1
           { label: 'My letters', link: M + 'self-service/letters', icon: 'description' },
         ] },
         { title: 'Time and pay', items: [
@@ -146,13 +159,13 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'orgstructure', label: 'Organisation', icon: 'corporate_fare', link: M + 'org-structure', parents: ['org-structure'],
         perms: ['view_dept_master', 'view_emp_master', 'view_companypolicy', 'view_leavepolicy'] },   // v1.12.0
       {
-        key: 'employees', label: 'Employees', icon: 'people_alt', parents: ['sub-sidebar', 'document-folders', 'employee-master-tools'],
+        key: 'employees', label: 'Employees', icon: 'people_alt', parents: ['sub-sidebar', 'documents', 'employee-master-tools'],
         sections: [
           { title: 'Daily work', items: [
             { label: 'Employees', link: M + 'sub-sidebar/employee-master', icon: 'person', perms: ['view_emp_master'] },
             { label: 'Employee transfer', hint: 'Move to another branch / department / manager', link: M + 'sub-sidebar/employee-transfer', icon: 'swap_horiz', perms: ['change_emp_master', 'run_employee_transfer'] },
             { label: 'Expiring documents', link: M + 'sub-sidebar/document-expired', icon: 'running_with_errors', perms: ['view_notification'] },
-            { label: 'Document library', link: M + 'document-folders', icon: 'folder', perms: ['view_folder', 'view_document'] },
+            { label: 'Document Center', hint: 'Every document in one folder tree – employees, projects, partners, your own folders', link: M + 'documents', icon: 'folder_shared' },   // v1.70.1
             { label: 'Probation ending', hint: 'Confirm, extend or end probations', link: M + 'employee-master-tools/probation', icon: 'event_available', perms: ['view_emp_master'] },   // v1.13.0
             { label: 'Import identity details', hint: 'Passport, visa, Emirates ID from Excel', link: M + 'employee-master-tools/identity-import', icon: 'upload_file', perms: ['change_emp_master'] },   // v1.13.0
             { label: 'Upload document files', hint: 'A zip of scans and PDFs for many employees – matched by folder and file name', link: M + 'employee-master-tools/document-files', icon: 'drive_folder_upload', perms: ['add_emp_documents'] },   // v1.53.2
@@ -196,6 +209,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'General approvals', link: M + 'general-sidebar/approvals', icon: 'fact_check', perms: ['view_approval', 'approver_approval'] },
             { label: 'Document approvals', link: M + 'general-sidebar/document-request-approval', icon: 'fact_check', perms: ['view_documentapproval', 'approver_documentapproval'] },
             { label: 'Workflow approvals', hint: 'Approval requests of the automation rules (any app)', link: M + 'automation/approvals', icon: 'how_to_reg' },   // v1.29.0
+            { label: 'Custom modules', hint: 'The registers your company designed (vehicle requests, access requests …)', link: M + 'custom', icon: 'widgets' },   // v1.67.26 (item 237)
           ] },
           { title: 'Setup', collapsed: true, items: [
             { label: 'Request types', link: M + 'general-sidebar/request-type', icon: 'list_alt', perms: ['view_requesttype'] },
@@ -254,6 +268,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Overtime rule', link: M + 'shift-options/overtime-rule', icon: 'gavel', perms: ['view_overtimepolicy'] },
             { label: 'Late/early levels', hint: 'Late in / early out approval levels', link: M + 'attendance-sidebar/latein-earlyout-approval-level', icon: 'approval', perms: ['view_lateinearlyoutapprovallevel'] },
             { label: 'Geo fence', link: M + 'attendance-sidebar/geofence', icon: 'pin_drop', perms: ['view_branchgeofence'] },
+            { label: 'Punch map', hint: 'Geofences and the punches of a day on a map', link: M + 'attendance-sidebar/punch-map', icon: 'map', perms: ['view_branchgeofence', 'view_attendance_list', 'change_attendance'] },   // v1.69.0
             { label: 'Face register', link: M + 'attendance-sidebar/employee-face-register', icon: 'face_retouching_natural', perms: ['view_attendance_faceregister'] },
           ] },
         ],
@@ -280,9 +295,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { title: 'Daily work', items: [
             { label: 'Leave requests', hint: 'Apply, see balance and status', link: M + 'leave-options/leave-request', icon: 'edit_calendar', perms: ['view_employee_leave_request']  },   // v1.13.0
             { label: 'My leave', link: M + 'self-service/leave', icon: 'event_note', perms: ['view_employee_leave_request'] },
+            { label: 'My leave statement', link: M + 'self-service/leave-statement', icon: 'receipt_long', perms: ['view_employee_leave_request'] },   // v1.69.0
             { label: 'Leave balance', link: M + 'leave-options/leave-balance', icon: 'account_balance_wallet', perms: ['view_emp_leave_balance'] },
             { label: 'Leave planner', hint: 'Who is away when', link: M + 'leave-options/leave-planner', icon: 'calendar_month', perms: ['view_employee_leave_request', 'view_leaveapproval', 'role_line_manager'] },
             { label: 'Compensatory leave', link: M + 'leave-options/compensatory-leave', icon: 'event_available', perms: ['view_compensatoryleaverequest'] },
+            { label: 'Compensatory work requests', link: M + 'leave-options/compensatory-requests', icon: 'work_history', perms: ['view_compensatoryleaverequest'] },   // v1.73.4
             { label: 'Return from leave', hint: 'Record returns and settle late / early rejoining', link: M + 'leave-options/rejoining', icon: 'assignment_return', perms: ['change_employeerejoining', 'view_employeerejoining'] },
             { label: 'Leave cancellation', link: M + 'leave-options/immediate-rejection', icon: 'cancel', perms: ['view_lv_cancellation'] },
             { label: 'Leave encashment', link: M + 'leave-options/leave-encashment', icon: 'payments', perms: ['view_emp_leave_balance'] },
@@ -292,10 +309,13 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Encashment approvals', link: M + 'leave-options/encashment-approvals', icon: 'price_check', perms: ['change_leaveencashment', 'view_leaveencashment', 'finance_check_leaveencashment', 'approve_leaveencashment_final'] },
           ] },
           { title: 'Setup', collapsed: true, items: [
+            { label: 'Leave setup', hint: 'One page per leave type: basics, days by policy, who & when, special rules – and Check my setup', link: M + 'leave-options/leave-setup', icon: 'tune', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.73.8
+            { label: 'Leave grants', hint: 'Give extra days with a reason; service anniversary credits', link: M + 'leave-options/leave-grants', icon: 'card_giftcard', perms: ['view_leavepolicy', 'change_emp_leave_balance'] },   // v1.73.8
             { label: 'Leave policies (UAE)', hint: 'Employee-wise leave policies, accrual and leave year end', link: M + 'leave-options/leave-policies', icon: 'policy', perms: ['view_leave_type', 'view_leavepolicy'] },
             { label: 'Leave conflicts', hint: 'Same role away, department staffing, blackout periods', link: M + 'leave-options/leave-conflicts', icon: 'event_busy', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.51.0
             { label: 'Leave rules', hint: 'Birth date, sandwich rule, projected balance, leave salary in advance, eligibility, nursing breaks, notice period', link: M + 'leave-options/leave-rules', icon: 'rule', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.65.0 (items 82–97)
             { label: 'Leave types', link: M + 'leave-options/leave-master', icon: 'category', perms: ['view_leave_type'] },
+            { label: 'Leave categories', hint: 'Annual, sick … and your own – leave reports by category', link: M + 'leave-options/leave-categories', icon: 'label', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.73.7
             // v1.62.0 people: removed from the menu (superseded by Leave policies; v1.62.1 the address redirects there) – { label: 'Leave entitlements (old)', hint: 'Older per-leave-type rules, used only for leave types that no leave policy covers – use Leave policies (UAE)', link: M + 'leave-options/leave-policy', icon: 'rule', perms: ['view_leave_type'] },   // v1.15.1 (was "Leave policy")
             { label: 'Approval levels', link: M + 'leave-options/leave-approval-level', icon: 'approval', perms: ['view_leaveapprovallevels'] },
             { label: 'Escalation', link: M + 'leave-options/leave-escalation', icon: 'trending_up', perms: ['view_leave_escalation'] },
@@ -326,8 +346,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Period locks', hint: 'Lock a closed payroll period – nothing can change it', link: M + 'salary-options/payctl-locks', icon: 'lock', perms: ['view_payrollrun', 'change_payrollrun'] },   // v1.62.11 (item 231)
           ] },
           { title: 'Accounting', items: [   // v1.35.0
-            { label: 'Accounting journals', hint: 'Odoo, Zoho Books, Excel / CSV, ZEO API – department and employee posting', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'] },
+            { label: 'Accounting journals', hint: 'Odoo, Zoho Books, Excel / CSV, ZEO API – department and employee posting, document and posting dates, close the books (books closed up to)', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'] },
             { label: 'Provisions', hint: 'Gratuity, leave salary and air tickets per employee each month end', link: M + 'salary-options/provisions', icon: 'savings', perms: ['view_payrollrun', 'change_payrollrun'] },   // v1.49.0
+            { label: 'Payroll extras', hint: 'Commission, retention bonus, service charge, Ramadan / Eid advance, hourly pay, ILOE, Emiratisation, GCC pension, cost to company', link: M + 'salary-options/payroll-extras', icon: 'stars', perms: ['view_payrollrun', 'change_payrollrun', 'manage_payrollextras'] },   // v1.68.0
             { label: 'Accrue now – pay later', hint: 'On-call, shift and other allowances accrued monthly and paid in a payout month or at exit', link: M + 'salary-options/accrue-pay-later', icon: 'hourglass_bottom', perms: ['view_payrollrun', 'change_payrollrun', 'view_salarycomponent', 'change_salarycomponent'] },   // v1.62.7 (item 18)
             { label: 'Cost allocation', hint: 'Payroll cost split over projects and cost centres', link: M + 'salary-options/cost-allocation', icon: 'call_split', perms: ['view_payrollrun', 'change_payrollrun'] },   // v1.50.0
           ] },
@@ -341,12 +362,17 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Loans – balances and schedule', hint: 'Top-up, new instalment, pause, early settlement', link: M + 'salary-options/loans', icon: 'credit_score', perms: ['view_loanapplication', 'change_loanapplication'] },   // v1.49.0
             { label: 'Recoveries', hint: 'Accommodation, transport, uniforms, damage – any deduction recovered month by month', link: M + 'salary-options/recoveries', icon: 'savings', perms: ['view_payrollrun', 'change_payrollrun', 'view_employeesalarystructure', 'change_employeesalarystructure'] },   // v1.63.0 (item 28)
             { label: 'Salary splits', hint: 'One salary through two accounts or part in cash – WPS for the UAE part', link: M + 'salary-options/pay-splits', icon: 'call_split', perms: ['view_payrollrun', 'change_payrollrun', 'change_emp_master', 'view_employeesalarystructure'] },   // v1.63.0 (item 27)
-            { label: 'Pay structure', link: M + 'salary-options/pay-structure', icon: 'schema', perms: ['view_paystructure'] },
+            { label: 'Payroll health check', hint: 'Before a run: no salary, no Basic, no payroll rule, amounts of 0, employees left out', link: M + 'salary-options/payroll-health', icon: 'health_and_safety', perms: ['view_payslip', 'view_payrollrun', 'add_payrollrun'] },   // v1.73.7
+            { label: 'Payroll rules', hint: 'Working days, salary days, cycle, payday, overtime – per branch / category (pay structure)', link: M + 'salary-options/pay-structure', icon: 'schema', perms: ['view_paystructure'] },
           ] },
           { title: 'Setup', collapsed: true, items: [
-            { label: 'Salary components', link: M + 'salary-options/salary', icon: 'extension', perms: ['view_salarycomponent'] },
-            { label: 'Salary structures', link: M + 'salary-options/salary-structure', icon: 'account_tree', perms: ['view_salarycomponent'] },
+            // v1.73.7 clearer names: Salary items (was Salary components), Salary templates (was Salary structures), Payroll rules (was Pay structure)
+            { label: 'Payroll categories', hint: 'Basic, Housing … and your own – report columns, gratuity, pension, WPS', link: M + 'salary-options/payroll-categories', icon: 'label', perms: ['view_salarycomponent', 'view_payslip', 'manage_payrollcategory'] },
+            { label: 'Salary items', hint: 'Basic, allowances, deductions (salary components)', link: M + 'salary-options/salary', icon: 'extension', perms: ['view_salarycomponent'] },
+            { label: 'Salary templates', hint: 'Which items a group gets, with default amounts (salary structures)', link: M + 'salary-options/salary-structure', icon: 'account_tree', perms: ['view_salarycomponent'] },
             { label: 'Approval levels', link: M + 'salary-options/payroll-approval-level', icon: 'approval', perms: ['view_payslipcommonworkflow'] },
+            { label: 'Approval rules', hint: 'Payslip, loan and advance approval levels, escalation and payroll approval flows', link: M + 'automation/app/payroll/approvals', icon: 'rule', perms: PAY_APR },   // v1.67.21 (item 1.62.8)
+            { label: 'Notifications', hint: 'Payroll e-mail templates and the rules that notify', link: M + 'automation/app/payroll/notifications', icon: 'notifications', perms: PAY_NTF },
             { label: 'Payroll controls', hint: 'Segregation of duties, WPS and settlement deadlines', link: M + 'salary-options/payroll-controls', icon: 'admin_panel_settings', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'change_payrollrun'] },   // v1.18.0
             { label: 'Statutory schemes', hint: 'Social security, PF, ESI, tax of the company country', link: M + 'salary-options/statutory-schemes', icon: 'account_balance', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.31.0
             { label: 'Legal rates', hint: 'Legal figures by date – GPSSA rates and limits; law changes from a date', link: M + 'salary-options/legal-rates', icon: 'gavel', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.59.0
@@ -438,8 +464,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
   },
   {
     title: 'AI assistants', apps: [   // v1.37.0: built-in assistants on the company's own records – advise, never decide
-      { key: 'ai', label: 'AI assistants', icon: 'auto_awesome', parents: ['zeo-ai'], sections: [
+      { key: 'ai', label: 'AI assistants', icon: 'auto_awesome', parents: ['zeo-ai', 'ask-zeo'], sections: [
         { title: 'Assistants', items: [
+          { label: 'Ask ZEO', hint: 'Questions in plain words, how-to help, explanations, checks and the guided payroll – English and Arabic', link: M + 'ask-zeo', icon: 'forum' },   // v1.71.0
           { label: 'Payroll auditor', hint: 'Unusual changes, duplicates, missing deductions – before approval', link: M + 'zeo-ai/payroll', icon: 'fact_check', perms: ['view_payrollrun', 'change_payrollrun'] },
           { label: 'Attendance & shifts', hint: 'Repeated lates, coverage gaps, overtime forecast, replacements, roster', link: M + 'zeo-ai/attendance', icon: 'schedule' },
           { label: 'Recruitment', hint: 'CV reading, skill match, job descriptions, interview questions, time-to-hire', link: M + 'zeo-ai/recruitment', icon: 'person_search', perms: ['view_candidate', 'view_application', 'view_jobopening'] },
@@ -476,7 +503,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Insurer member file', hint: 'Members and changes of a medical plan for the insurer (Excel / CSV)', link: PP + 'insurer-file', icon: 'badge', perms: ['ppl_manager', 'ppl_benefits'] },   // v1.61.0
         ] },
         { title: 'Surveys and recognition', items: [
-          { label: 'Surveys', hint: 'Engagement, pulse, onboarding, exit', link: PP + 'r/survey', icon: 'poll' },
+          { label: 'Surveys', hint: 'Engagement, pulse, onboarding, exit, eNPS', link: PP + 'r/survey', icon: 'poll' },
           { label: 'Recognitions', hint: 'All recognitions, approvals', link: PP + 'r/recognition', icon: 'star' },
           { label: 'Rewards', hint: 'Points redeemed', link: PP + 'r/reward', icon: 'card_giftcard' },
         ] },
@@ -484,6 +511,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Forms', hint: 'Fill a form', link: PP + 'forms', icon: 'dynamic_form' },
           { label: 'Form submissions', hint: 'Approve, see what was sent', link: PP + 'r/form_submission', icon: 'inbox' },
           { label: 'Signatures', hint: 'Letters, offers, policies to sign', link: PP + 'r/sign_request', icon: 'draw' },
+        ] },
+        { title: 'Objectives (OKR)', items: [   // v1.67.26 (item 235)
+          { label: 'Objectives and key results', hint: 'Company, department and personal objectives – how they support each other, progress', link: PP + 'okr-tree', icon: 'track_changes' },
+          { label: 'Objectives', hint: 'Every objective – new, activate, close', link: PP + 'r/okr', icon: 'flag' },
+          { label: 'Key results', hint: 'Check in: the current value and confidence', link: PP + 'r/key_result', icon: 'speed' },
         ] },
         { title: '360° and development', items: [
           { label: '360° reviews', hint: 'Self, manager, peers, reports', link: PP + 'r/review_360', icon: '360' },
@@ -505,6 +537,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
         ] },
         { title: 'Helpdesk', items: [   // v1.51.0
           { label: 'HR helpdesk', hint: 'Questions from employees – answer and solve on time', link: HO + 'r/ticket', icon: 'support_agent', perms: HO_ALL },
+          { label: 'Knowledge base (articles)', hint: 'Answers HR writes once – policies, how-tos; employees search them', link: HO + 'r/kb', icon: 'menu_book', perms: HO_ALL },   // v1.67.26 (item 236)
+          { label: 'HR knowledge base', hint: 'Search the answers from HR', link: M + 'self-service/knowledge-base', icon: 'help_center' },
           { label: 'Ask HR', hint: 'My questions to HR', link: M + 'self-service/hr-help', icon: 'contact_support' },
         ] },
         { title: 'Employee relations', items: [
@@ -555,6 +589,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Leave requests', link: M + 'report-options/r/leave', icon: 'event_busy', perms: ['view_leavereport', 'view_employee_leave_request'] },
             { label: 'Leave approvals', link: M + 'report-options/r/leave-approvals', icon: 'event_available', perms: ['view_leaveapprovalreport', 'view_leaveapproval'] },
             { label: 'Leave statement', link: M + 'report-options/r/leave-statement', icon: 'receipt_long', perms: ['view_lvbalancereport', 'view_emp_leave_balance'] },
+            { label: 'Employee leave statement', hint: 'One employee, one year – print or PDF', link: M + 'report-options/employee-leave-statement', icon: 'description', perms: ['view_lvbalancereport', 'view_emp_leave_balance'] },   // v1.69.0
             { label: 'Leave encashment', link: M + 'report-options/r/leave-encashment', icon: 'payments', perms: ['view_leaveencashment', 'view_lvbalancereport'] },
             { label: 'Leave balance', link: M + 'report-options/r/leave-balance', icon: 'account_balance_wallet', perms: ['view_lvbalancereport', 'view_emp_leave_balance'] },
             { label: 'Attendance summary (monthly)', link: M + 'report-options/r/attendance-summary', icon: 'table_chart', perms: ['view_attendancereport', 'view_attendance'] },
@@ -569,6 +604,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Attendance corrections', link: M + 'report-options/r/att-corrections', icon: 'edit_calendar', perms: ['view_attendance', 'view_attendancereport'] },   // v1.12.0
             { label: 'Shift roster', link: M + 'report-options/r/shift-roster', icon: 'calendar_view_week', perms: ['view_rosterperiod', 'view_shift'] },   // v1.12.0
             { label: 'Shift requests', link: M + 'report-options/r/shift-requests', icon: 'swap_horiz', perms: ['view_shiftrequest', 'view_shift'] },   // v1.12.0
+            { label: 'Daily leave status', link: M + 'report-options/r/leave-on-day', icon: 'event_busy', perms: ['view_leavereport', 'view_employee_leave_request'] },   // v1.67.27 (item 240)
+            { label: 'Expected vs worked hours', link: M + 'report-options/r/expected-hours', icon: 'timelapse', perms: ['view_attendancereport', 'view_attendance'] },   // v1.67.27 (item 240)
+            { label: 'Office vs remote', link: M + 'report-options/r/office-remote', icon: 'home_work', perms: ['view_attendancereport', 'view_attendance'] },   // v1.67.27 (item 241)
+            { label: 'Bradford factor', link: M + 'report-options/r/bradford', icon: 'sick', perms: ['view_attendancereport', 'view_employee_leave_request'] },   // v1.67.26 (item 236); v1.67.27 moved from the Shift planner menu to Reports › Leave & attendance
           ] },
           { title: 'Payroll', collapsed: true, items: [
             { label: 'Payroll register', link: M + 'report-options/r/payroll-register', icon: 'receipt_long', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },
@@ -593,6 +632,21 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Payroll variance', link: M + 'report-options/r/payroll-variance', icon: 'compare_arrows', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },
             { label: 'WPS payment status', link: M + 'report-options/r/wps-status', icon: 'event_available', perms: ['view_payrollrun'], country: 'app:payroll' },   // v1.18.0
             { label: 'Accrued components', link: M + 'report-options/r/accruals', icon: 'hourglass_bottom', perms: ['view_payrollrun', 'view_payslip'], country: 'app:payroll' },   // v1.62.7 (item 18)
+            { label: 'Data for payroll', link: M + 'report-options/r/payroll-inputs', icon: 'checklist', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 238)
+            { label: 'Loss of pay summary', link: M + 'report-options/r/lop-summary', icon: 'money_off', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 238)
+            { label: 'Social security summary', link: M + 'report-options/r/social-security', icon: 'shield', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 238)
+            { label: 'Payroll liability summary', link: M + 'report-options/r/payroll-liability', icon: 'account_balance', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 239)
+            { label: 'Payroll journal', link: M + 'report-options/r/payroll-journal', icon: 'menu_book', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 239)
+            { label: 'Salary withhold', link: M + 'report-options/r/salary-holds', icon: 'pause_circle', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 242)
+            { label: 'DIFC DEWS contributions', link: M + 'report-options/r/dews', icon: 'savings', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 242)
+            { label: 'ADPF pension contributions', link: M + 'report-options/r/adpf', icon: 'savings', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27
+            { label: 'Salary bands', link: M + 'report-options/r/salary-bands', icon: 'stacked_bar_chart', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.67.27 (item 241)
+            { label: 'Commission', link: M + 'report-options/r/commission', icon: 'percent', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
+            { label: 'Retention bonuses', link: M + 'report-options/r/retention-bonus', icon: 'redeem', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
+            { label: 'Service charge shares', link: M + 'report-options/r/service-charge', icon: 'room_service', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
+            { label: 'ILOE unemployment insurance', link: M + 'report-options/r/iloe-status', icon: 'umbrella', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
+            { label: 'Emiratisation and Nafis', link: M + 'report-options/r/emiratisation', icon: 'flag', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
+            { label: 'Cost to company', link: M + 'report-options/r/cost-to-company', icon: 'request_quote', perms: ['view_payslip', 'view_payrollrun'], country: 'app:payroll' },   // v1.68.0
           ] },
           { title: 'Requests, exits & assets', collapsed: true, items: [
             { label: 'General requests', link: M + 'report-options/r/general-requests', icon: 'assignment', perms: ['view_generalrequestreport', 'view_generalrequest'] },
@@ -618,6 +672,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Source effectiveness', link: M + 'report-options/r/source-effectiveness', icon: 'hub', perms: ['view_candidate', 'view_application'] },
             { label: 'KPI report', link: M + 'report-options/r/kpi', icon: 'track_changes', perms: ['view_goalsheet', 'view_kpi'] },
             { label: 'Goal achievement', link: M + 'report-options/r/goal-achievement', icon: 'flag', perms: ['view_goalsheet'] },
+            { label: 'Nine-box grid', link: M + 'report-options/r/nine-box', icon: 'grid_view', perms: ['view_goalsheet'] },   // v1.67.27 (item 241)
+            { label: 'Learning progress', link: M + 'report-options/r/lms-progress', icon: 'school', perms: ['view_course'] },   // v1.67.27 (item 241)
+            { label: 'Training ratings', link: M + 'report-options/r/training-ratings', icon: 'reviews', perms: ['view_course'] },   // v1.67.27 (item 241)
+            { label: 'HR helpdesk SLA', link: M + 'report-options/r/helpdesk-sla', icon: 'support_agent', perms: ['view_hrticket'] },   // v1.67.27 (item 240)
+            { label: 'HR helpdesk trends', link: M + 'report-options/r/helpdesk-trend', icon: 'insights', perms: ['view_hrticket'] },   // v1.67.27 (item 240)
             { label: 'Department performance', link: M + 'report-options/r/department-performance', icon: 'leaderboard', perms: ['view_goalsheet', 'view_appraisaloutcome'] },
           ] },
           { title: 'Benefits and engagement', collapsed: true, items: [   // v1.38.1: the People reports in the HRMS report centre
@@ -642,6 +701,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
         // v1.20.0: HR-only settings (the company-wide ones moved to the Settings app)
         key: 'hrsettings', label: 'HR settings', icon: 'tune',
         sections: [
+          { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8)
+            { label: 'Approval rules', hint: 'Approval levels and escalation of every HR request, and HR approval flows', link: M + 'automation/app/hrms/approvals', icon: 'approval', perms: HR_APR },
+            { label: 'Notifications', hint: 'HR e-mail templates, alerts and the rules that notify', link: M + 'automation/app/hrms/notifications', icon: 'notifications', perms: HR_NTF },
+          ] },
           { title: 'Notifications', items: [
             { label: 'Doc. expiry alerts', hint: 'Document expiry notifications', link: M + 'settings/notification-settings', icon: 'notifications_active', perms: ['view_notificationsettings'] },
           ] },
@@ -758,12 +821,16 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Setup', items: [
           { label: 'Projects settings', hint: 'SLA, teams, products, categories, portal, mailbox', link: Z + 'setup', icon: 'tune',
             perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
-          { label: 'Notifications', hint: 'Company e-mail and to-do settings', link: Z + 'notifications', icon: 'notifications', perms: ['change_projectssettings'] },
+          { label: 'E-mail and to-do settings', hint: 'Company e-mail and to-do settings of Projects', link: Z + 'notifications', icon: 'mail', perms: ['change_projectssettings'] },   // v1.67.21: was "Notifications"
           { label: 'Industry packs', hint: 'Service industries and their ready-made lists', link: Z + 'industry-packs', icon: 'category', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },   // v1.67.13 (service)
           { label: 'Equipment categories', link: Z + 'equipment-categories', icon: 'devices_other', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
           { label: 'AMC types', link: Z + 'amc-types', icon: 'workspace_premium', perms: ['change_projectssettings', 'change_slapolicy', 'change_supportteam'] },
           { label: 'Project stages', link: M + 'project-options/project-stages', icon: 'view_kanban', perms: ['view_projectstage'] },
           { label: 'Project master (basic list)', link: M + 'project-options/project-master', icon: 'list', perms: ['view_project'] },
+        ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of Projects', link: M + 'automation/app/projects/approvals', icon: 'approval', perms: FLOW_APR },
+          { label: 'Notifications', hint: 'What Projects sends by e-mail and notification', link: M + 'automation/app/projects/notifications', icon: 'notifications', perms: [...FLOW_NTF, 'change_projectssettings'] },
         ] },
       ] },
     ],
@@ -779,15 +846,25 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'crm-sales', label: 'Sales', icon: 'trending_up', sections: [
         { title: 'Sales', items: [
           { label: 'Leads', hint: 'New enquiries – score, qualify, convert', link: CRM + 'r/lead', icon: 'person_add', perms: CRM_ALL },
+          { label: 'Conversations', hint: 'WhatsApp, SMS and e-mail inbox – reply, assign', link: CRM + 'r/conversation', icon: 'forum', perms: CRM_ALL },   // v1.67.29
+          { label: 'AI suggestions', hint: 'Next actions, qualification, drafts, upselling, churn – accept or dismiss', link: CRM + 'r/ai_suggestion', icon: 'auto_awesome', perms: CRM_ALL },   // v1.67.30
+          { label: 'Enquiries', hint: 'Requirements, technical evaluation, approval, then the quotation', link: CRM + 'r/enquiry', icon: 'fact_check', perms: CRM_ALL },   // v1.67.28
           { label: 'Opportunities', hint: 'List or board by stage', link: CRM + 'r/opportunity', icon: 'trending_up', perms: CRM_ALL },
           { label: 'Quotations', hint: 'Priced offers with product lines', link: CRM + 'r/quotation', icon: 'request_quote', perms: CRM_ALL },
           { label: 'Sales orders', link: CRM + 'r/sales_order', icon: 'shopping_cart', perms: CRM_ALL },
           { label: 'Activities', hint: 'Calls, e-mails, meetings, tasks – list or calendar', link: CRM + 'r/activity', icon: 'call', perms: CRM_ALL },
           { label: 'Sales targets', link: CRM + 'r/target', icon: 'flag', perms: CRM_ALL },
+          { label: 'Commissions', hint: 'Commission per won deal / order – approve and mark paid', link: CRM + 'r/commission', icon: 'payments', perms: CRM_ALL },   // v1.67.28
         ] },
         { title: 'Customers', items: [
           { label: 'Accounts', hint: 'Companies you sell to', link: CRM + 'r/account', icon: 'business', perms: CRM_ALL },
           { label: 'Contacts', hint: 'People in the accounts', link: CRM + 'r/contact', icon: 'contacts', perms: CRM_ALL },
+          { label: 'Customer profiles (360°)', hint: 'Risk, status, lifetime value, relationship score, churn risk', link: CRM + 'r/customer_profile', icon: 'account_circle', perms: CRM_ALL },   // v1.67.28
+          { label: 'Customer sites and addresses', link: CRM + 'r/customer_site', icon: 'location_on', perms: CRM_ALL },
+          { label: 'Customer onboarding', hint: 'Checklist after a won deal', link: CRM + 'r/onboarding', icon: 'how_to_reg', perms: CRM_ALL },
+          { label: 'Contracts', hint: 'Approval, revisions, renewals, expiry', link: CRM + 'r/contract', icon: 'gavel', perms: CRM_ALL },
+          { label: 'Complaints', hint: 'SLA, escalation, resolution, rating', link: CRM + 'r/complaint', icon: 'report_problem', perms: CRM_ALL },
+          { label: 'Documents', hint: 'Versions, approval, expiry', link: CRM + 'r/document', icon: 'description', perms: CRM_ALL },
           { label: 'Business partners', hint: 'One record per person or company, shared by every app', link: MS + 'r/partner', icon: 'diversity_2', perms: [...CRM_ALL, 'mst_manager', 'mst_viewer'] },   // v1.41.0
           { label: 'Possible duplicates', hint: 'Same phone, e-mail, ID or tax no. – merge or dismiss', link: MS + 'r/duplicate', icon: 'call_merge', perms: MST_EDIT },
           { label: 'Credit control and partner settings', hint: 'Credit limit checks, overdue days, duplicate warning', link: MS + 'setup/settings', icon: 'credit_score', perms: ['mst_manager'] },   // v1.44.0
@@ -796,6 +873,25 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Viewings', link: CRM + 'r/viewing', icon: 'event_seat', perms: CRM_ALL },
           { label: 'Offers', link: CRM + 'r/offer', icon: 'local_offer', perms: CRM_ALL },
           { label: 'Listings', link: CRM + 'r/listing', icon: 'storefront', perms: CRM_ALL },
+        ] },
+      ] },
+      { key: 'crm-marketing', label: 'Marketing', icon: 'campaign', sections: [   // v1.67.29
+        { title: 'Campaigns', items: [
+          { label: 'Campaigns', hint: 'Budget, cost, audience, landing page, sends', link: CRM + 'r/campaign', icon: 'campaign', perms: CRM_ALL },
+          { label: 'Segments', hint: 'Target audiences by rules', link: CRM + 'r/segment', icon: 'groups', perms: CRM_ALL },
+          { label: 'Campaign sends', hint: 'E-mail, WhatsApp, SMS – opens, clicks, unsubscribes', link: CRM + 'r/campaign_send', icon: 'send', perms: CRM_ALL },
+          { label: 'Message templates', link: CRM + 'r/message_template', icon: 'article', perms: CRM_ALL },
+        ] },
+        { title: 'Channels', items: [
+          { label: 'Lead connectors', hint: 'Facebook / Instagram, Google Ads, LinkedIn, website, WhatsApp, telephony', link: CRM + 'r/lead_connector', icon: 'hub', perms: ['crm_manager', 'crm_director', 'crm_marketing'] },
+          { label: 'E-mail inboxes', hint: 'Mailboxes read into the CRM', link: CRM + 'r/mail_inbox', icon: 'mail', perms: ['crm_manager', 'crm_director'] },
+        ] },
+        { title: 'Reports', items: [
+          { label: 'Campaign sends', link: RC + 'crm-campaign-sends', icon: 'send', perms: CRM_ALL },
+          { label: 'Campaign ROI', link: RC + 'crm-campaign-roi', icon: 'savings', perms: CRM_ALL },
+          { label: 'Leads by channel', link: RC + 'crm-lead-channels', icon: 'input', perms: CRM_ALL },
+          { label: 'Conversations per agent', link: RC + 'crm-conversations', icon: 'forum', perms: CRM_ALL },
+          { label: 'Lead connectors', link: RC + 'crm-connectors', icon: 'hub', perms: CRM_ALL },
         ] },
       ] },
       { key: 'crm-masters', label: 'Masters', icon: 'inventory_2', sections: [
@@ -822,6 +918,39 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Lead funnel by source and campaign', link: RC + 'crm-leads-funnel', icon: 'filter_alt', perms: CRM_ALL },
           { label: 'Lead source effectiveness', link: RC + 'crm-sources', icon: 'input', perms: CRM_ALL },
           { label: 'Lost to competitors', link: RC + 'crm-competitors', icon: 'sports_kabaddi', perms: CRM_ALL },
+          { label: 'Industry reports', hint: 'Analyses of each industry you sell to (industry packs)', link: CRM + 'industry-reports', icon: 'factory', perms: CRM_ALL },   // v1.67.27
+          // v1.67.28 release 2
+          { label: 'Win / loss', link: RC + 'crm-win-loss', icon: 'balance', perms: CRM_ALL },
+          { label: 'Lead ageing', link: RC + 'crm-lead-ageing', icon: 'hourglass_bottom', perms: CRM_ALL },
+          { label: 'Opportunity ageing', link: RC + 'crm-opportunity-ageing', icon: 'hourglass_bottom', perms: CRM_ALL },
+          { label: 'Lead conversion ratio', link: RC + 'crm-lead-conversion', icon: 'swap_horiz', perms: CRM_ALL },
+          { label: 'Quotation conversion', link: RC + 'crm-quotation-conversion', icon: 'request_quote', perms: CRM_ALL },
+          { label: 'Follow-up pending', link: RC + 'crm-followups', icon: 'alarm', perms: CRM_ALL },
+          { label: 'Forecast by quarter', link: RC + 'crm-forecast-quarter', icon: 'insights', perms: CRM_ALL },
+          { label: 'Forecast by year', link: RC + 'crm-forecast-year', icon: 'insights', perms: CRM_ALL },
+          { label: 'Forecast by territory', link: RC + 'crm-forecast-territory', icon: 'map', perms: CRM_ALL },
+          { label: 'Forecast by industry', link: RC + 'crm-forecast-industry', icon: 'factory', perms: CRM_ALL },
+          { label: 'Forecast by pipeline', link: RC + 'crm-forecast-pipeline', icon: 'view_kanban', perms: CRM_ALL },
+          { label: 'Forecast by product', link: RC + 'crm-forecast-product', icon: 'inventory_2', perms: CRM_ALL },
+          { label: 'Campaign ROI', link: RC + 'crm-campaign-roi', icon: 'campaign', perms: CRM_ALL },
+        ] },
+        { title: 'AI', items: [   // v1.67.30
+          { label: 'AI sales forecast', link: RC + 'crm-ai-forecast', icon: 'auto_graph', perms: CRM_ALL },
+          { label: 'AI lead scores', link: RC + 'crm-ai-lead-scores', icon: 'star_rate', perms: CRM_ALL },
+          { label: 'AI lost deal analysis', link: RC + 'crm-ai-lost', icon: 'psychology', perms: CRM_ALL },
+          { label: 'AI sales coaching', link: RC + 'crm-ai-coaching', icon: 'school', perms: CRM_ALL },
+          { label: 'AI suggestions', link: RC + 'crm-ai-suggestions', icon: 'auto_awesome', perms: CRM_ALL },
+        ] },
+        { title: 'Customers', items: [   // v1.67.28
+          { label: 'Customer acquisition', link: RC + 'crm-customer-acquisition', icon: 'person_add', perms: CRM_ALL },
+          { label: 'Customer retention', link: RC + 'crm-customer-retention', icon: 'loyalty', perms: CRM_ALL },
+          { label: 'Customers at churn risk', link: RC + 'crm-customer-churn', icon: 'trending_down', perms: CRM_ALL },
+          { label: 'Customer lifetime value', link: RC + 'crm-customer-value', icon: 'workspace_premium', perms: CRM_ALL },
+          { label: 'Complaints and SLA', link: RC + 'crm-complaints', icon: 'report_problem', perms: CRM_ALL },
+          { label: 'Contracts ending', link: RC + 'crm-contracts-expiring', icon: 'event_busy', perms: CRM_ALL },
+          { label: 'Customer onboarding', link: RC + 'crm-onboarding', icon: 'how_to_reg', perms: CRM_ALL },
+          { label: 'Enquiries by status', link: RC + 'crm-enquiries', icon: 'fact_check', perms: CRM_ALL },
+          { label: 'Sales commissions', link: RC + 'crm-commissions', icon: 'payments', perms: CRM_ALL },
         ] },
         { title: 'Registers', items: [
           { label: 'Leads', link: RC + 'crm-lead', icon: 'person_add', perms: CRM_ALL },
@@ -842,6 +971,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Pipelines and stages', link: CRM + 'r/pipeline', icon: 'view_kanban', perms: ['crm_manager'] },
           { label: 'Lead sources', link: CRM + 'r/source', icon: 'input', perms: ['crm_manager'] },
           { label: 'Lost reasons', link: CRM + 'r/lost_reason', icon: 'thumb_down', perms: ['crm_manager'] },
+          { label: 'Industry fields', hint: 'Fields per industry on leads, opportunities and quotations', link: CRM + 'r/industry_field', icon: 'dynamic_form', perms: ['crm_manager'] },   // v1.67.27
+          { label: 'Quotation templates', hint: 'Standard texts and lines per quotation type', link: CRM + 'r/quotation_template', icon: 'article', perms: ['crm_manager'] },   // v1.67.28
+          { label: 'Onboarding checklists', hint: 'Steps after a won deal, per industry', link: CRM + 'r/onboarding_template', icon: 'checklist', perms: ['crm_manager'] },
+          { label: 'Commission plans', hint: 'Rates, bonus above target, calculate per period', link: CRM + 'r/commission_plan', icon: 'percent', perms: CRM_BOSS },
+          { label: 'Industry reports', hint: 'Reports per industry in the report centre and on the CRM home', link: CRM + 'r/industry_report', icon: 'insights', perms: ['crm_manager'] },   // v1.67.27
           { label: 'Campaigns', link: CRM + 'r/campaign', icon: 'campaign', perms: ['crm_manager', 'crm_team_lead'] },
           { label: 'Competitors', link: CRM + 'r/competitor', icon: 'sports_kabaddi', perms: ['crm_manager', 'crm_team_lead'] },
         ] },
@@ -850,6 +984,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Assignment rules', hint: 'Who gets a new lead', link: CRM + 'r/assignment_rule', icon: 'assignment_ind', perms: ['crm_manager'] },
           { label: 'Territories', link: CRM + 'r/territory', icon: 'map', perms: ['crm_manager'] },
           { label: 'CRM setup', hint: 'Industry pack, discount limit, quote terms, web form key, roles', link: CRM + 'setup', icon: 'tune', perms: ['crm_manager'] },
+        ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of CRM', link: M + 'automation/app/crm/approvals', icon: 'approval', perms: FLOW_APR },
+          { label: 'Notifications', hint: 'What CRM sends by e-mail and notification', link: M + 'automation/app/crm/notifications', icon: 'notifications', perms: FLOW_NTF },
         ] },
       ] },
     ],
@@ -953,6 +1091,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'External brokers', link: PR + 'r/broker', icon: 'real_estate_agent', perms: ['prop_manager'] },
           { label: 'Property setup', hint: 'Industry pack, settings, portal, links, roles', link: PR + 'setup', icon: 'tune', perms: ['prop_manager'] },
         ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of Property', link: M + 'automation/app/property/approvals', icon: 'approval', perms: FLOW_APR },
+          { label: 'Notifications', hint: 'What Property sends by e-mail and notification', link: M + 'automation/app/property/notifications', icon: 'notifications', perms: FLOW_NTF },
+        ] },
       ] },
     ],
   },
@@ -997,6 +1139,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Categories and SLA', link: MN + 'r/category', icon: 'category', perms: ['mnt_manager'] },
           { label: 'Checklists', link: MN + 'r/checklist', icon: 'checklist', perms: ['mnt_manager'] },
           { label: 'Maintenance setup', hint: 'Industry pack, settings, links, roles', link: MN + 'setup', icon: 'tune', perms: ['mnt_manager'] },
+        ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of Maintenance', link: M + 'automation/app/maintenance/approvals', icon: 'approval', perms: FLOW_APR },
+          { label: 'Notifications', hint: 'What Maintenance sends by e-mail and notification', link: M + 'automation/app/maintenance/notifications', icon: 'notifications', perms: FLOW_NTF },
         ] },
       ] },
     ],
@@ -1079,6 +1225,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Import and mailbox', hint: 'Excel upload of assets and parts; e-mail to ticket', link: AM + 'import', icon: 'upload_file', perms: ['ast_manager', 'ast_coordinator', 'ast_storekeeper'] },
           { label: 'Asset Management setup', hint: 'Industry pack, settings, links, roles', link: AM + 'setup', icon: 'tune', perms: ['ast_manager'] },
         ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of Asset Management', link: M + 'automation/app/assets/approvals', icon: 'approval', perms: FLOW_APR },
+          { label: 'Notifications', hint: 'What Asset Management sends by e-mail and notification', link: M + 'automation/app/assets/notifications', icon: 'notifications', perms: FLOW_NTF },
+        ] },
       ] },
     ],
   },
@@ -1118,6 +1268,26 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Waste', link: H + 'r/waste', icon: 'delete', perms: [...HSE_ENV, 'hse_supervisor'] },
           { label: 'Chemicals and SDS', link: H + 'r/chemicals', icon: 'science' },
           { label: 'Item master', hint: 'Goods, services, spare parts, consumables, charges – one list for every app', link: MS + 'r/item', icon: 'category', perms: ['hse_manager', 'mst_manager', 'mst_viewer'] },   // v1.43.0
+        ] },
+      ] },
+      // v1.67.27 (HSE scope): PPE, emergency, safety equipment and contractor workforce
+      { key: 'hse-resources', label: 'PPE, emergency & equipment', icon: 'shield', sections: [
+        { title: 'PPE', items: [
+          { label: 'PPE issued', hint: 'Issue, acknowledge, return and replace', link: H + 'r/ppe-issues', icon: 'checkroom' },
+          { label: 'PPE catalogue and stock', link: H + 'r/ppe-items', icon: 'inventory', perms: [...HSE_STAFF, 'hse_site_manager'] },
+          { label: 'PPE matrix', hint: 'Which PPE each job needs', link: H + 'r/ppe-matrix', icon: 'table_view' },
+        ] },
+        { title: 'Emergency', items: [
+          { label: 'Emergency plans', link: H + 'r/emergency-plans', icon: 'emergency' },
+          { label: 'Emergency team', hint: 'Wardens, first aiders, controllers', link: H + 'r/emergency-team', icon: 'support' },
+          { label: 'Assembly points', link: H + 'r/assembly-points', icon: 'where_to_vote' },
+          { label: 'Emergency equipment', hint: 'Extinguishers, alarms, AEDs, first-aid kits', link: H + 'r/emergency-equipment', icon: 'fire_extinguisher', perms: [...HSE_STAFF, 'hse_site_manager'] },
+          { label: 'Emergency drills', link: H + 'r/drills', icon: 'directions_run', perms: [...HSE_STAFF, 'hse_site_manager'] },
+        ] },
+        { title: 'Equipment and contractors', items: [
+          { label: 'Safety equipment and certificates', hint: 'Lifting gear, scaffolds, harnesses – green / yellow / red tags', link: H + 'r/safety-equipment', icon: 'construction', perms: [...HSE_STAFF, 'hse_site_manager'] },
+          { label: 'Contractor workers', hint: 'Induction, medical, cleared to work', link: H + 'r/contractor-workers', icon: 'engineering', perms: [...HSE_STAFF, 'hse_site_manager'] },
+          { label: 'Contractor performance', hint: 'HSE score A–D per period', link: H + 'r/contractor-evaluations', icon: 'leaderboard', perms: [...HSE_STAFF, 'hse_site_manager', 'hse_senior_mgmt'] },
         ] },
       ] },
       { key: 'hse-assurance', label: 'Assurance & quality', icon: 'policy', sections: [
@@ -1167,6 +1337,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Business partners', hint: 'Contractors and suppliers shared by every app', link: MS + 'r/partner', icon: 'diversity_2', perms: ['hse_manager', 'mst_manager', 'mst_viewer'] },   // v1.42.0
           { label: 'Links with other apps', hint: 'Learning, Projects, Attendance, Leave, Assets…', link: H + 'setup/links', icon: 'link', perms: ['hse_manager'] },
         ] },
+        { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
+          { label: 'Approval rules', hint: 'Who approves the records of HSE', link: M + 'automation/app/hse/approvals', icon: 'approval', perms: [...FLOW_APR, 'hse_manager'] },
+          { label: 'Notifications', hint: 'What HSE sends by e-mail and notification', link: M + 'automation/app/hse/notifications', icon: 'notifications', perms: FLOW_NTF },
+        ] },
       ] },
     ],
   },
@@ -1187,9 +1361,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Document numbering', link: M + 'settings/document-numbering', icon: 'pin', perms: ['view_documentnumbering'] },
             // v1.67.8 (fixes) item 4: the accounting integration for a company without Payroll (Property, HR expense claims, Asset Management
             // post journals too); with Payroll it stays in Payroll › Accounting
-            { label: 'Accounting integration', hint: 'Accounting app, account mapping and journals of the apps that post to accounting', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'], country: '!app:payroll,app:hrms|assets|property' },
+            { label: 'Accounting integration', hint: 'Accounting app, account mapping and journals of the apps that post to accounting; close the books (books closed up to)', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'], country: '!app:payroll,app:hrms|assets|property' },
             { label: 'Print templates', hint: 'Designs of every printed document', link: M + 'settings/print-templates', icon: 'print', perms: ['*admin', 'manage_printtemplate'] },   // v1.62.0 print
             { label: 'AI settings', hint: 'Built-in (free) or an external AI for Ask ZEO and documents', link: M + 'settings/ai-settings', icon: 'smart_toy', perms: ['*admin'] },   // v1.16.0
+            { label: 'Ask ZEO', hint: 'What Ask ZEO may do, its use this month, who asked what and every change made via Ask ZEO', link: M + 'settings/ask-zeo', icon: 'forum', perms: ['*admin'] },   // v1.71.0
           ] },
       ] },
       // v1.29.0: workflow automation – rules, approvals, scheduled actions, logs (My approvals is open to every user)
@@ -1200,8 +1375,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
           ] },
         { title: 'Build', items: [
             { label: 'Workflow rules', hint: 'Trigger → conditions → actions, for every app', link: M + 'automation/rules', icon: 'account_tree', perms: ['view_workflow'] },
-            { label: 'Approval flows', hint: 'Levels, approvers, deadlines, escalation', link: M + 'automation/approval-flows', icon: 'fact_check', perms: ['view_approvalflow'] },
-            { label: 'Notification templates', hint: 'E-mail and in-app texts with variables', link: M + 'automation/templates', icon: 'mail', perms: ['view_flowtemplate'] },
+            { label: 'Approval rules – all apps', hint: 'Every app: approval levels, escalation and approval flows (administrator)', link: M + 'automation/approval-rules', icon: 'fact_check', perms: FLOW_APR },   // v1.67.21 (item 1.62.8): was Approval flows
+            { label: 'Notifications – all apps', hint: 'Every app: e-mail templates, alerts and the rules that notify (administrator)', link: M + 'automation/notifications', icon: 'mail', perms: FLOW_NTF },   // was Notification templates
           ] },
         { title: 'Monitor', items: [
             { label: 'Execution log', hint: 'Every run, action results, errors, retries', link: M + 'automation/runs', icon: 'receipt_long', perms: ['view_workflowrun'] },
@@ -1247,6 +1422,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'API keys and webhooks', hint: 'Let other systems read ZEO and hear about changes', link: M + 'settings/api-keys-webhooks', icon: 'webhook', perms: ['zeo_company_admin'] },
             { label: 'Data workbook', hint: 'Load a company from one Excel workbook – template, check, load in the background, history', link: M + 'settings/data-workbook', icon: 'upload_file', perms: ['zeo_company_admin'] },   // v1.62.0 workbook
             { label: 'Import history', hint: 'Every import from a file – undo an import', link: M + 'settings/import-history', icon: 'history', perms: ['zeo_company_admin'] },
+            { label: 'Custom modules', hint: 'Your own registers and their Blueprint – states and who moves a record', link: M + 'settings/custom-modules', icon: 'widgets', perms: ['zeo_company_admin'] },   // v1.67.26 (item 237)
+            { label: 'Developer mode', hint: 'Switch on ZEO Developer – formulas, scripts and packages for this company', link: M + 'settings/developer-mode', icon: 'code', perms: ['zeo_company_admin'], country: '!dev:on' },   // v1.74.0 ZEO Developer
+            { label: 'Developer', hint: 'Scripts, rate tables, reports, print layouts, scheduled calculations, demo apps, packages, approvals, run log', link: M + 'settings/developer', icon: 'code', perms: ['zeo_company_admin'], country: 'dev:on' },   // v1.74.0 ZEO Developer
+            { label: 'Teams and Slack', hint: 'Company events posted to a Teams or Slack channel', link: M + 'settings/teams-slack', icon: 'forum', perms: ['zeo_company_admin'] },   // v1.67.26 (item 237)
+            { label: 'Custom domain', hint: 'Open ZEO at your own address, e.g. hr.yourcompany.com', link: M + 'settings/custom-domain', icon: 'language', perms: ['zeo_company_admin'] },   // v1.67.26 (item 237)
             { label: 'Data retention and privacy', hint: 'Anonymise employees who left; export all data about a person', link: M + 'settings/data-retention', icon: 'privacy_tip', perms: ['zeo_company_admin'] },   // v1.53.0
             { label: 'Log and history retention', hint: 'How long logs and history are kept – preview, Clean now, nightly job, archive', link: M + 'settings/history-retention', icon: 'cleaning_services', perms: ['zeo_company_admin', 'clean_history'] },   // v1.62.0
             { label: 'Test company', hint: 'A company with this setup and no data, to try changes and train', link: M + 'settings/test-company', icon: 'science', perms: ['zeo_company_admin'] },   // v1.53.0

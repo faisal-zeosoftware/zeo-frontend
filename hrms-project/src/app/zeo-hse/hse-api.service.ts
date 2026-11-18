@@ -1,3 +1,4 @@
+import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Injectable } from '@angular/core';
 import { dmy } from '../shared-ui/z-present';   // v1.62.0 ui
 import { HttpClient } from '@angular/common/http';
@@ -38,6 +39,7 @@ export class HseApiService {
   postQ<T = any>(path: string, query: Record<string, any>, body: any = {}): Promise<T> { return firstValueFrom(this.http.post<T>(this.url(path, query), body)); }
   patch<T = any>(path: string, body: any = {}): Promise<T> { return firstValueFrom(this.http.patch<T>(this.url(path), body)); }
   put<T = any>(path: string, body: any = {}): Promise<T> { return firstValueFrom(this.http.put<T>(this.url(path), body)); }
+  delete<T = any>(path: string): Promise<T> { return firstValueFrom(this.http.delete<T>(this.url(path))); }   // v1.73.0
 
   private cached(key: string, path: string, refresh: boolean): Promise<any> {
     if (this.cacheSchema !== this.schema) { this.cache = {}; this.cacheSchema = this.schema; }
@@ -99,7 +101,7 @@ export function day(v: any): string {
   return isNaN(d.getTime()) ? String(v) : dmy(d);   // v1.62.0 ui
 }
 
-export const today = (): string => new Date().toISOString().slice(0, 10);
+export const today = (): string => zLocalIso();
 
 /** yyyy-MM-ddTHH:mm in local time for <input type="datetime-local">. */
 export function localDT(d: Date = new Date()): string {

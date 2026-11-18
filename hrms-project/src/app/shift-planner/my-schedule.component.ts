@@ -6,6 +6,7 @@
  * API: my-schedule/?from&to, team-schedule/?from&to (colleagues), requests/, requests/<id>/<action>/, open-shifts/<id>/claim/,
  *      claims/<id>/withdraw/, availability/, notices/
  */
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zPrompt } from '../shared-ui/z-confirm';   // v1.67.19
 import { i18nT } from '../shared-ui/i18n-core';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
@@ -19,7 +20,7 @@ import { Router } from '@angular/router';   // v1.62.0 people
 @Component({
   selector: 'app-sp-my-schedule',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZDateFieldComponent, ZWorkingDaysComponent],   // v1.62.6 (item 22)
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZDateFieldComponent, ZWorkingDaysComponent],   // v1.62.6 (item 22)
   styleUrls: ['../leave-policy/leave-policy.css', './shift-planner.css'],
   template: `
 <div class="container sp-wrap">

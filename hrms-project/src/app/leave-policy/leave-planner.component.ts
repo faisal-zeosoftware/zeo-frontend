@@ -1,4 +1,6 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZOrgFiltersComponent } from '../shared-ui/z-org-filters.component';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit , ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -21,7 +23,7 @@ const LABELS: Record<string, string> = {
 @Component({
   selector: 'app-leave-planner',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZOrgFiltersComponent],
   styleUrls: ['./leave-policy.css'],
   template: `
 <div class="container">
@@ -41,6 +43,7 @@ const LABELS: Record<string, string> = {
       </div>
       <div class="pl-bar">
         <select [(ngModel)]="dept" (ngModelChange)="regroup()" aria-label="Department"><option value="">All departments</option><option *ngFor="let d of depts" [value]="d">{{ d }}</option></select>
+        <z-org-filters #orgf [show]="['category', 'location', 'employee']" (changed)="regroup()"></z-org-filters>   <!-- v1.73.7 -->
         <select [(ngModel)]="type" (ngModelChange)="load()" aria-label="Leave type"><option value="">All leave types</option><option *ngFor="let t of allTypes" [value]="t.id">{{ t.name }}</option></select>
         <label class="ck"><input type="checkbox" [(ngModel)]="showPending" (ngModelChange)="load()"> Waiting for approval</label>
         <label class="ck"><input type="checkbox" [(ngModel)]="onlyAway" (ngModelChange)="regroup()"> Only people with leave</label>
@@ -90,6 +93,7 @@ const LABELS: Record<string, string> = {
 <div class="pl-tip" *ngIf="tipText" [style.left.px]="tipX" [style.top.px]="tipY" [innerText]="tipText"></div>`,
 })
 export class LeavePlannerComponent implements OnInit, OnDestroy {
+  @ViewChild('orgf') orgf?: ZOrgFiltersComponent;   // v1.73.7
   start = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   span = 1;
   dept = ''; type = ''; showPending = true; onlyAway = false;
@@ -173,6 +177,7 @@ export class LeavePlannerComponent implements OnInit, OnDestroy {
     for (const r of (this.data?.rows || [])) {
       const dn = r.department || '(no department)';
       if (this.dept && dn !== this.dept) { continue; }
+      if (this.orgf && !this.orgf.ok(r.id)) { continue; }   // v1.73.7
       if (this.onlyAway && !r.leaves.length) { continue; }
       if (!out.has(dn)) { out.set(dn, []); }
       out.get(dn)!.push(r);

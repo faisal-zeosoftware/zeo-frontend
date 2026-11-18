@@ -1,3 +1,4 @@
+import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -128,7 +129,7 @@ export class MyLearningComponent implements OnInit {
   async complete(m: any): Promise<void> {
     let body: any = {};
     if (m.content_type === 'quiz') {
-      const s = prompt('Your quiz score (0-100)');
+      const s = (await zAsk('Your quiz score (0-100)'));
       if (s === null || s.trim() === '') { return; }
       body = { score: +s };
     }
