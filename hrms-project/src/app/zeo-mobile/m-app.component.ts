@@ -446,7 +446,7 @@ export class MPayslipsComponent implements OnInit {
     <div class="row2" style="margin-top:12px" *ngIf="a.in_app">
       <button type="button" class="mbtn ghost sm" style="width:100%" (click)="reject(a)" [disabled]="busy">{{ 'Reject' | t }}</button>
       <button type="button" class="mbtn sm" style="width:100%" (click)="approve(a)" [disabled]="busy">{{ 'Approve' | t }}</button></div>
-    <div class="mmsg info" style="margin-top:10px" *ngIf="!a.in_app">{{ 'Open ZEO on a computer to decide on this one.' | t }}</div>
+    <div class="mmsg info" style="margin-top:10px" *ngIf="!a.in_app">{{ 'Open ZEO Books on a computer to decide on this one.' | t }}</div>
   </section>
   <div class="card empty" *ngIf="loaded && !list.length"><span class="material-icons">task_alt</span>{{ 'Nothing is waiting for you.' | t }}</div>
   <div class="skel" *ngIf="!loaded"></div>
@@ -533,7 +533,7 @@ export class MRequestsComponent implements OnInit {
     <a class="li" routerLink="/m/payslips"><span class="ic"><span class="material-icons" aria-hidden="true">receipt_long</span></span><span class="tx"><b>{{ 'Payslips' | t }}</b></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></a>
     <a class="li" routerLink="/m/requests"><span class="ic"><span class="material-icons" aria-hidden="true">assignment</span></span><span class="tx"><b>{{ 'My requests' | t }}</b></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></a>
     <button type="button" class="li" (click)="assets()"><span class="ic"><span class="material-icons" aria-hidden="true">inventory_2</span></span><span class="tx"><b>{{ 'Assets' | t }}</b><span>{{ 'Scan, my work orders, raise a ticket with a photo, counts' | t }}</span></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></button>
-    <button type="button" class="li" (click)="full()"><span class="ic"><span class="material-icons" aria-hidden="true">open_in_new</span></span><span class="tx"><b>{{ 'Open full ZEO' | t }}</b><span>{{ 'Letters, documents, expenses and every other screen' | t }}</span></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></button>
+    <button type="button" class="li" (click)="full()"><span class="ic"><span class="material-icons" aria-hidden="true">open_in_new</span></span><span class="tx"><b>{{ 'Open full ZEO Books' | t }}</b><span>{{ 'Letters, documents, expenses and every other screen' | t }}</span></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></button>
     <button type="button" class="li" (click)="companies()"><span class="ic"><span class="material-icons" aria-hidden="true">domain</span></span><span class="tx"><b>{{ 'Switch company' | t }}</b><span>{{ company }}</span></span><span class="material-icons chev" aria-hidden="true">chevron_right</span></button>
   </div></section>
   <section class="card"><h2>{{ 'This phone' | t }}</h2><div class="list">

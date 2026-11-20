@@ -279,7 +279,7 @@ export class ZGiveAccessComponent extends ZAdminBase implements OnInit {
   }
   private async reloadKeep(): Promise<void> { const keep = this.res; await this.load(); this.res = keep; this.cd.markForCheck(); }
   async slips(): Promise<void> {
-    await this.act(() => downloadBlob(this.http, this.u(`/zeo-admin/api/access/slips/${this.res.slip_pdf}/`), 'zeo-activation-slips.pdf'), 'The slips are downloaded – print them.');
+    await this.act(() => downloadBlob(this.http, this.u(`/zeo-admin/api/access/slips/${this.res.slip_pdf}/`), 'zeo-books-activation-slips.pdf'), 'The slips are downloaded – print them.');
     this.res.slip_pdf = '';
   }
 }

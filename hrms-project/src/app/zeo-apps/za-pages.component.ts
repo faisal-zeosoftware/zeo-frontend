@@ -11,6 +11,7 @@ import { ZAppTitleComponent, ZModuleMenuComponent } from '../shared-ui/z-module-
 import { ZA_APPS, ZaApiService, ZaClient, appOf, base, day, when } from './za-api.service';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { ZListService } from '../shared-ui/z-list.service';
+import { ZSuiteService } from '../shared-ui/z-suite.service';   // v1.75.0 the menu follows Settings › Features
 import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6   // v1.62.10 (item 180) new-design confirm window
 
 /** Frame of a kit app (CRM / Property / Maintenance): module menu (shared-ui/menu-config.ts) and the page.
@@ -208,7 +209,7 @@ const ZH_THEMES: Record<string, { hero: string; kpi: string[]; pal: string[] }> 
   emerald: { hero: 'linear-gradient(120deg,#063D33 0%,#0E7A62 55%,#3CCB8F 100%)', kpi: ['#1E8E50,#46C98A', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#2EAD6B', '#12A4A0', '#2F80ED', '#F2A33A', '#8E6CEF', '#E3567A', '#5B6478', '#6D4AFF'] },
   aurora: { hero: 'linear-gradient(120deg,#22155E 0%,#5B3BF0 55%,#B76CF0 100%)', kpi: ['#4B2FD6,#8B6CFF', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#6D4AFF', '#12A4A0', '#2F80ED', '#F2A33A', '#E3567A', '#2EAD6B', '#8E6CEF', '#5B6478'] },
 };
-const ZH_APP_THEME: Record<string, string> = { 'zeo-crm': 'ocean', 'zeo-property': 'sunset', 'zeo-maintenance': 'ocean', 'zeo-assets': 'emerald', 'zeo-people': 'aurora', 'zeo-hr': 'aurora' };
+const ZH_APP_THEME: Record<string, string> = { 'zeo-crm': 'ocean', 'zeo-property': 'sunset', 'zeo-maintenance': 'ocean', 'zeo-assets': 'emerald', 'zeo-people': 'aurora', 'zeo-hr': 'aurora', 'zeo-inventory': 'emerald', 'zeo-ledger': 'ocean', 'zeo-sales': 'sunset', 'zeo-purchase': 'emerald', 'zeo-manufacturing': 'ocean' };
 const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opportunit|won|sales|deal/i, 'trending_up'], [/quotation|offer/i, 'request_quote'], [/lost/i, 'trending_down'],
   [/contact|first contact|follow/i, 'call'], [/activit/i, 'event_note'], [/viewing/i, 'visibility'], [/complaint/i, 'report_problem'], [/enquir/i, 'help_center'],
   [/contract/i, 'description'], [/onboarding/i, 'rocket_launch'], [/churn|risk/i, 'warning'], [/conversation|message/i, 'forum'], [/campaign/i, 'campaign'], [/suggestion|ai/i, 'auto_awesome'],
@@ -347,6 +348,25 @@ export class ZaHomeComponent implements OnInit {
         </div>
       </div>
     </ng-container>
+    <ng-container *ngIf="tab === 'features' && feats">
+      <p class="hs-muted" style="max-width:820px">A new company starts with the standard features. Switch on what you need – its screens, fields and reports appear;
+        switch it off and they are hidden again (the data is kept). A feature in use stays on.</p>
+      <div class="hs-acts" style="margin:6px 0 10px" *ngIf="feats.can_change">
+        <button type="button" class="ex-btn" (click)="featDo('all')" data-feat-all>Activate all</button>
+        <button type="button" class="ex-btn" (click)="featDo('standard')" data-feat-standard>Back to standard</button>
+        <select #ps (change)="featPreset(ps.value); ps.value = ''" data-feat-preset><option value="">Apply a preset…</option>
+          <option *ngFor="let p of feats.presets" [value]="p.key">{{ p.label }}</option></select>
+      </div>
+      <div class="za-grid2">
+        <div class="hs-card" *ngFor="let g of featGroups()"><h3>{{ g }}</h3>
+          <div *ngFor="let f of featsOf(g)" class="za-feat" style="padding:6px 0;border-bottom:1px solid var(--hs-line, #e5e7eb)">
+            <label class="ck"><input type="checkbox" [checked]="f.on" [disabled]="!feats.can_change || (f.on && f.used)" (change)="featSet(f.key, $any($event.target).checked)" [attr.data-feat]="f.key">
+              <b>{{ f.label }}</b> <span class="hs-b ok" *ngIf="f.standard">standard</span> <span class="hs-b" *ngIf="f.used">in use ({{ f.used }})</span></label>
+            <div class="hs-muted" style="font-size:12.5px;margin-left:24px">{{ f.help }}<span *ngIf="f.needs.length"> · Needs: {{ f.needs.join(', ') }}</span></div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
     <ng-container *ngIf="tab === 'settings' && info">
       <div class="hs-card" style="max-width:760px">
         <div class="ex-form">
@@ -354,9 +374,10 @@ export class ZaHomeComponent implements OnInit {
           <ng-container *ngFor="let f of info.settings_meta">
             <label class="ck" *ngIf="f.type === 'bool'"><input type="checkbox" [(ngModel)]="s[f.name]"> {{ f.label }}</label>
             <label *ngIf="f.type === 'choice'">{{ f.label }}<select [(ngModel)]="s[f.name]"><option *ngFor="let c of f.choices" [value]="c.value">{{ c.label }}</option></select></label>
-            <label *ngIf="f.type === 'json'">{{ f.label }}<input [ngModel]="(s[f.name] || []).join(', ')" (ngModelChange)="s[f.name] = nums($event)" placeholder="90, 60, 30, 7"></label>
+            <label *ngIf="f.type === 'json'">{{ f.label }}<input [ngModel]="jsonText(s[f.name])" (ngModelChange)="s[f.name] = jsonParse($event, s[f.name])" [placeholder]="f.help || '90, 60, 30, 7'"></label>
+            <label *ngIf="f.type === 'date'">{{ f.label }}<input type="date" [(ngModel)]="s[f.name]"></label>
             <label *ngIf="f.type === 'textarea'" class="wide">{{ f.label }}<textarea rows="3" [(ngModel)]="s[f.name]"></textarea></label>
-            <label *ngIf="!['bool','choice','json','textarea'].includes(f.type)">{{ f.label }}<input [type]="f.type === 'int' || f.type === 'decimal' ? 'number' : 'text'" [(ngModel)]="s[f.name]" [step]="f.type === 'decimal' ? 'any' : null"></label>
+            <label *ngIf="!['bool','choice','json','textarea','date'].includes(f.type)">{{ f.label }}<input [type]="f.type === 'int' || f.type === 'decimal' ? 'number' : 'text'" [(ngModel)]="s[f.name]" [step]="f.type === 'decimal' ? 'any' : null"></label>
           </ng-container>
           <label *ngIf="s.secret_set !== undefined">Provider API key (SMS / WhatsApp) <span class="hs-muted">{{ s.secret_set ? '· set – kept encrypted, enter again to change' : '· not set' }}</span>
             <input type="password" [(ngModel)]="s.secret" autocomplete="new-password" placeholder="Leave empty to keep"></label>   <!-- v1.40.0 -->
@@ -394,12 +415,13 @@ export class ZaSetupComponent implements OnInit {
   pack: any = null;
   tab = 'pack';
   tabs = [{ k: 'pack', l: 'Industry pack' }, { k: 'settings', l: 'Settings' }, { k: 'links', l: 'Links with other apps' }, { k: 'roles', l: 'Roles' }];
+  feats: any = null;   // v1.75.0 Settings › Features
   s: any = {};
   termRows: { k: string; v: string }[] = [];
   sel = new Set<string>();
   msg = '';
   ok = '';
-  constructor(private za: ZaApiService, private router: Router, private route: ActivatedRoute) {}
+  constructor(private za: ZaApiService, private router: Router, private route: ActivatedRoute, private suite: ZSuiteService) {}
 
   get cmd(): string { return this.app.replace('-', '') + '_setup'; }
 
@@ -419,7 +441,43 @@ export class ZaSetupComponent implements OnInit {
       this.termRows = words.map(k => ({ k, v: this.info.terms[k] || '' }));
       this.pack = await this.api.get('pack/');
       this.sel.clear();
+      try {   // v1.75.0 apps with Settings › Features
+        const f = await this.api.get('features/');
+        if (f && f.features && f.features.length) {
+          this.feats = f;
+          if (!this.tabs.some(t => t.k === 'features')) { this.tabs.splice(1, 0, { k: 'features', l: 'Features' }); }
+        }
+      } catch { this.feats = null; }
     } catch (e) { this.msg = ZaApiService.error(e); }
+  }
+
+  featGroups(): string[] { return Array.from(new Set((this.feats?.features || []).map((f: any) => f.group))) as string[]; }
+  featsOf(g: string): any[] { return (this.feats?.features || []).filter((f: any) => f.group === g); }
+  private async featDone(r: any, what: string): Promise<void> { this.feats = r; this.ok = what; this.api.clear(); this.suite.loadActive(true); this.info = await this.api.info(true); this.s = { ...this.info.settings, require_review: this.info.require_review }; }
+  async featSet(key: string, on: boolean): Promise<void> {
+    this.msg = ''; this.ok = '';
+    try { await this.featDone(await this.api.patch('features/', { [key]: on }), on ? 'Switched on – its screens are in the menu.' : 'Switched off.'); }
+    catch (e) { this.msg = ZaApiService.error(e); this.feats = await this.api.get('features/'); }
+  }
+  async featDo(d: string): Promise<void> {
+    if (!(await zConfirm(d === 'all' ? 'Switch every feature on?' : 'Back to standard: the features not in use are switched off (their data is kept).'))) return;
+    try { await this.featDone(await this.api.post('features/', { do: d }), d === 'all' ? 'Every feature is on.' : 'Back to the standard features (and those in use).'); }
+    catch (e) { this.msg = ZaApiService.error(e); }
+  }
+  async featPreset(k: string): Promise<void> {
+    const p = (this.feats?.presets || []).find((x: any) => x.key === k);
+    if (!p || !(await zConfirm(`${p.label}: switches on ${p.features.join(', ')}.`))) return;
+    try { await this.featDone(await this.api.post('features/', { do: 'preset', preset: k }), `${p.label} applied.`); }
+    catch (e) { this.msg = ZaApiService.error(e); }
+  }
+  jsonText(v: any): string {
+    if (!Array.isArray(v)) { return v ? JSON.stringify(v) : ''; }
+    return v.map((x: any) => Array.isArray(x) ? x.join(':') : x).join(', ');
+  }
+  jsonParse(t: string, old: any): any {
+    const parts = t.split(/[ ,;]+/).filter(Boolean);
+    if (parts.some(p => p.includes(':'))) { return parts.map(p => p.split(':').map(x => parseFloat(x))).filter(a => a.every(n => !isNaN(n))); }
+    return parts.map(x => parseInt(x, 10)).filter(x => !isNaN(x));
   }
 
   setTab(t: string): void { this.tab = t; this.router.navigate([base(this.app), 'setup', t]); }

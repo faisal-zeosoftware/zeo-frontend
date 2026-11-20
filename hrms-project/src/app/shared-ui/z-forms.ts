@@ -129,7 +129,7 @@ export function emailTemplateForm(endpoint: string, thing = 'e-mail template', t
       { key: typeKey, label: 'When it is sent', type: 'select' },
       branchMulti,
       { key: 'subject', label: 'Subject', full: true, max: 255 },
-      { key: 'body', label: 'Text', type: 'html', hint: 'Plain text or HTML.' }] }],
+      { key: 'body', label: 'Text', type: 'html', hint: 'Plain text or HTML. Placeholders (also in the subject): {{ recipient_name }}, {{ employee_name }}, {{ emp_first_name }}, {{ emp_last_name }}, {{ emp_code }}, {{ doc_number }}, {{ request_type }}, {{ reason }}, {{ emp_branch_name }}, {{ emp_department_name }}, {{ emp_designation_name }}.' }] }],   // v1.73.19 (item 7): the placeholders were not listed
   };
 }
 

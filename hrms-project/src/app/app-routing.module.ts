@@ -480,6 +480,7 @@ const routes: Routes = [
           //   path:'asset-transaction-report',
           //   component:AssetTransactionReportComponent
           // },
+          { path: 'hr-features', loadComponent: () => import('./settings-rights/hr-features.component').then(m => m.HrFeaturesComponent) },   // v1.75.1 HR features (advanced features off for a new company)
           { path: 'form-designer', loadComponent: () => import('./settings-rights/z-form-designer-page.component').then(m => m.ZFormDesignerPageComponent), data: { mode: 'employee' } },   // v1.62.10 (item 177) new design (was FromDesignerComponent)
           { path: 'from-designer', redirectTo: 'form-designer', pathMatch: 'full' },   // v1.15.1 old spelling kept for bookmarks
           {

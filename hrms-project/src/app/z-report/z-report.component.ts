@@ -15,6 +15,7 @@ import { I18N_UI, i18nLocalize, i18nT } from '../shared-ui/i18n.service';   // v
 import { ZLocationService } from '../shared-ui/z-location.service';   // v1.31.1 location level
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 reports
 import { ZReportChartComponent } from './z-report-chart.component';   // v1.62.0 reports
+import { exportCsv, exportExcel } from '../shared-ui/z-export';   // v1.79.1 a long report: export of every row
 
 // v1.62.0 reports: fmt / status / long / hidden come from the report centre (DashboardManagement/report_present.py)
 interface Col { key: string; label: string; type: 'text' | 'number' | 'date'; fmt?: string; status?: boolean; long?: boolean; hidden?: boolean; daycode?: boolean; nowrap?: boolean; }
@@ -89,7 +90,13 @@ export class ZReportComponent implements OnInit, OnDestroy {
   ];
   presets = [...ZReportComponent.ALL_PRESETS];
   private subs: Subscription[] = [];
-  @ViewChildren(ZListDirective) private lists?: QueryList<ZListDirective>;   // v1.16.0: e-mail what the list shows
+  @ViewChildren(ZListDirective) private lists?: QueryList<ZListDirective>;
+  /** v1.79.6: a report that opens as a tree (ui.tree = column keys) – the labels of those columns for the list */
+  treeAttr(): string | null {
+    const keys: string[] = Array.isArray(this.ui?.tree) ? this.ui.tree : [];
+    const labels = keys.map(k => (this.columns || []).find((c: any) => c.key === k)?.label).filter(x => !!x);
+    return labels.length ? labels.join('|') : null;
+  }   // v1.16.0: e-mail what the list shows
 
   constructor(private route: ActivatedRoute, private router: Router, private http: HttpClient, private rec: ZRecordService,
               private emp: EmployeeService, private cd: ChangeDetectorRef, private cp: CountryPackService, public zloc: ZLocationService) {}
@@ -97,7 +104,21 @@ export class ZReportComponent implements OnInit, OnDestroy {
   // v1.31.1 location level: a pick on the report page (empty = the header switcher's selection)
   locPick: number[] = [];
   locToggle(id: number): void { const i = this.locPick.indexOf(id); if (i > -1) { this.locPick.splice(i, 1); } else { this.locPick.push(id); } this.run(); }
-  private locQ(): string { return this.locPick.length ? `&location=${this.locPick.join(',')}` : ''; }
+  private locQ(): string { return (this.locPick.length ? `&location=${this.locPick.join(',')}` : '') + this.visaQ() + this.optQ(); }
+  // v1.79.3 report options (e.g. Accounting statements: include PDC, foreign currency) – kept in the address as ?o_<key>=value
+  repOpts: { key: string; label: string; value: string; choices: { value: string; label: string }[] }[] | null = null;
+  optPick: Record<string, string> = {};
+  private optQ(): string { return Object.entries(this.optPick).map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join(''); }
+  optSet(key: string, value: string): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { ['o_' + key]: value }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+  // v1.73.24 salary reports: visa branch filter (kept in the address as ?visa=1,2 so a link opens the same figures)
+  visaOpts: { id: number; name: string }[] | null = null;
+  visaPick: number[] = [];
+  private visaQ(): string { return this.visaPick.length ? `&visa_branch=${this.visaPick.join(',')}` : ''; }
+  visaToggle(id: number): void { const i = this.visaPick.indexOf(id); if (i > -1) { this.visaPick.splice(i, 1); } else { this.visaPick.push(id); } this.visaGo(); }
+  visaAll(): void { this.visaPick = []; this.visaGo(); }
+  private visaGo(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { visa: this.visaPick.length ? this.visaPick.join(',') : null }, queryParamsHandling: 'merge', replaceUrl: true }); }
 
   ngOnInit(): void {
     this.subs.push(combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([p, q]) => {
@@ -111,6 +132,12 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.colPick = q.get('cols') || (() => { try { return localStorage.getItem('zrep-cols') || ''; } catch { return ''; } })();
       this.drillF = q.keys.filter(k => k.startsWith('f_')).map(k => ({ key: k.slice(2), label: k.slice(2), value: q.get(k) || '' }));
       this.nz = q.get('nz') || '';
+      this.visaPick = (q.get('visa') || '').split(',').map(Number).filter(x => x > 0);   // v1.73.24
+      this.optPick = {}; q.keys.filter(k => k.startsWith('o_')).forEach(k => { this.optPick[k.slice(2)] = q.get(k) || ''; });   // v1.79.3
+      const pj = q.get('pdfjob');   // v1.79.1 the notice "PDF ready" opens the report with its file
+      if (pj) { this.openPdfFile(pj).catch(() => { this.note = 'The PDF is no longer kept – make it again.'; this.noteErr = true; this.cd.detectChanges(); }); }
+      this.reportJob = q.get('reportjob') || '';   // v1.79.2 the notice "Report ready" opens the report made in the background
+      this.bigPage = 1; this.bigQ = ''; this.bigSort = null;
       this.run();
     }));
     this.subs.push(this.emp.selectedBranches$.pipe(skip(1)).subscribe(() => this.run()));
@@ -159,6 +186,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
     this.run();
   }
 
+  reportJob = '';
   async run(): Promise<void> {
     if (!this.key) { return; }
     const seq = ++this.seq;   // only the latest run may fill the screen (fast drill-downs, back button)
@@ -173,13 +201,26 @@ export class ZReportComponent implements OnInit, OnDestroy {
     if (this.colPick) { q += `&cols=${this.colPick}`; }
     q += this.locQ();
     try {
-      const d = await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/reports/${this.key}/${q}`));
+      let d: any;
+      const rj = this.reportJob;
+      this.reportJob = '';
+      if (rj) {   // v1.79.2 the report made in the background (the notice): its answer, else run it again
+        const full = await firstValueFrom(this.http.get<any>(`${this.rec.api}/tools/api/import/job/${rj}/?schema=${encodeURIComponent(s)}&results=1`)).catch(() => null);
+        d = full?.results?.data || null;
+      }
+      // v1.79.2 a long report is prepared in the background: the server answers after 20 s with a job, the interceptor
+      // (z-job.interceptor.ts) shows "Preparing … " and hands this the report when it is ready
+      d = d || await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/reports/${this.key}/${q}&paged=1`));
       if (seq !== this.seq) { return; }
+      this.paged = d.paged || null;   // v1.79.1 a very long report stays on the server – the first page came, the rest a page at a time
+      this.pagedRows = d.paged ? (d.rows || []) : []; this.pagedCount = d.paged ? d.paged.count : 0;
       // v1.14.0: captions in the company's country terms; columns of features the country does not use are left out
       // v1.15.0: then in the user's language (country first, then language)
       // v1.62.0 reports: a merged report opens the report it was merged into (old addresses keep working)
       if (d.ui?.redirect && d.ui.redirect !== this.key) { this.router.navigate(['/main-sidebar/report-options/r', d.ui.redirect], { queryParams: this.route.snapshot.queryParams, replaceUrl: true }); return; }
       this.ui = d.ui || {}; this.section = d.section || '';
+      this.visaOpts = d.visa_branches || null;   // v1.73.24 salary reports only
+      this.repOpts = d.options || null;   // v1.79.3 report options (buttons)
       this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period;
       // v1.67.17: a report whose description says "up to N months" never accepts a year – hide This year / Last year from the start
       { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary item']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
@@ -243,6 +284,122 @@ export class ZReportComponent implements OnInit, OnDestroy {
     this.dashBusy = false; this.cd.detectChanges();
   }
 
+  // ------------------------------------------------------------------ v1.79.1 a long report
+  // More than 2,000 rows (the daily attendance of 450 employees for three months is 41,584 rows): the page drew every row and the
+  // browser stopped answering. Now such a report shows 100 rows a page (search and sort over all rows, the totals of the report,
+  // Excel / CSV of every row); the PDF is made in the background with the count and downloaded when it is ready.
+  readonly BIG = 2000;
+  get big(): boolean { return !!this.paged || (this.rows || []).length > this.BIG; }
+  paged: { token: string; count: number; size: number } | null = null;
+  pagedRows: any[] = [];
+  pagedCount = 0;
+  private pagedTimer: any = null;
+  private async loadPage(): Promise<void> {
+    if (!this.paged) { return; }
+    const s = localStorage.getItem('selectedSchema') || '';
+    let u = `${this.rec.api}/dashboard/api/reports/page/${this.paged.token}/?schema=${encodeURIComponent(s)}&page=${this.bigPage}&size=${this.bigSize}`;
+    if (this.bigQ.trim()) { u += `&q=${encodeURIComponent(this.bigQ.trim())}`; }
+    if (this.bigSort) { u += `&sort=${encodeURIComponent(this.bigSort.key)}&dir=${this.bigSort.dir > 0 ? 'asc' : 'desc'}`; }
+    try {
+      const r = await firstValueFrom(this.http.get<any>(u));
+      this.pagedRows = r.rows || []; this.pagedCount = r.count || 0;
+    } catch (e: any) { this.note = e?.error?.detail || 'The page could not be read – run the report again.'; this.noteErr = true; }
+    this.cd.detectChanges();
+  }
+  bigPage = 1;
+  bigSize = 100;
+  bigQ = '';
+  bigSort: { key: string; dir: number } | null = null;
+  private bigMemo: { src: any[]; q: string; sort: string; out: any[] } | null = null;
+  bigAll(): any[] {
+    const sk = this.bigSort ? `${this.bigSort.key}:${this.bigSort.dir}` : '';
+    const m = this.bigMemo;
+    if (m && m.src === this.rows && m.q === this.bigQ && m.sort === sk) { return m.out; }
+    const q = this.bigQ.trim().toLowerCase();
+    const cols = this.columns;
+    const out = q ? this.rows.filter(r => cols.some(c => String(r[c.key] ?? '').toLowerCase().includes(q))) : this.rows.slice();
+    if (this.bigSort) {
+      const { key, dir } = this.bigSort;
+      out.sort((a, b) => {
+        const x = a[key], y = b[key];
+        if (typeof x === 'number' && typeof y === 'number') { return (x - y) * dir; }
+        return String(x ?? '').localeCompare(String(y ?? ''), undefined, { numeric: true }) * dir;
+      });
+    }
+    this.bigMemo = { src: this.rows, q: this.bigQ, sort: sk, out };
+    return out;
+  }
+  get bigPages(): number { return Math.max(1, Math.ceil(this.bigCount() / this.bigSize)); }
+  bigCount(): number { return this.paged ? this.pagedCount : this.bigAll().length; }
+  bigShown(): any[] {
+    if (this.paged) { return this.pagedRows; }
+    if (this.bigPage > this.bigPages) { this.bigPage = this.bigPages; }
+    const s = (this.bigPage - 1) * this.bigSize;
+    return this.bigAll().slice(s, s + this.bigSize);
+  }
+  bigGo(p: number): void { this.bigPage = Math.min(Math.max(1, p), this.bigPages); if (this.paged) { this.loadPage(); } this.cd.detectChanges(); }
+  bigSortBy(c: Col): void {
+    this.bigSort = this.bigSort?.key === c.key ? (this.bigSort.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 };
+    this.bigPage = 1; if (this.paged) { this.loadPage(); } this.cd.detectChanges();
+  }
+  bigSearch(v: string): void {
+    this.bigQ = v; this.bigPage = 1;
+    if (this.paged) { clearTimeout(this.pagedTimer); this.pagedTimer = setTimeout(() => this.loadPage(), 400); }
+    this.cd.detectChanges();
+  }
+  async bigExport(kind: 'csv' | 'xlsx'): Promise<void> {
+    if (this.paged) {   // every row is on the server: the file is written there in the background
+      const s = localStorage.getItem('selectedSchema') || '';
+      try {
+        const r = await firstValueFrom(this.http.post<any>(`${this.rec.api}/dashboard/api/reports/page/${this.paged.token}/export/?schema=${encodeURIComponent(s)}`,
+          { format: kind, q: this.bigQ.trim(), sort: this.bigSort?.key || '', dir: this.bigSort ? (this.bigSort.dir > 0 ? 'asc' : 'desc') : '' }));
+        this.pdfJob = r.job; this.cd.detectChanges();
+        await this.followPdf(r.job.token, null);
+      } catch (e: any) { this.pdfJob = null; this.note = e?.error?.detail || 'The file could not be made.'; this.noteErr = true; this.cd.detectChanges(); }
+      return;
+    }
+    const cols = this.columns;
+    const heads = cols.map(c => c.label);
+    const body = this.bigAll().map(r => cols.map(c => c.type === 'number' && typeof r[c.key] === 'number' ? String(r[c.key]) : this.show(r, c)));
+    (kind === 'csv' ? exportCsv : exportExcel)(this.title, heads, body);
+  }
+
+  /** v1.79.1 – the PDF of a long report is made in the background: the count, then the file. */
+  pdfJob: any = null;
+  private pdfStop = false;
+  private async followPdf(token: string, win: Window | null): Promise<void> {
+    const s = localStorage.getItem('selectedSchema') || '';
+    const base = `${this.rec.api}/tools/api/import/job/${token}/`;
+    this.pdfStop = false;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 2000));
+      if (this.pdfStop) { return; }
+      let j: any;
+      try { j = await firstValueFrom(this.http.get<any>(`${base}?schema=${encodeURIComponent(s)}`)); } catch (e: any) { if (e?.status === 404) { throw e; } continue; }
+      this.pdfJob = j; this.cd.detectChanges();
+      if (!['queued', 'running'].includes(j.status)) {
+        if (j.status !== 'done') { throw { error: { detail: j.message } }; }
+        break;
+      }
+    }
+    await this.openPdfFile(token, win);
+  }
+  async openPdfFile(token: string, win: Window | null = null): Promise<void> {
+    const s = localStorage.getItem('selectedSchema') || '';
+    const blob = await firstValueFrom(this.http.get(`${this.rec.api}/tools/api/import/job/${token}/file/?schema=${encodeURIComponent(s)}`, { responseType: 'blob' }));
+    const url = URL.createObjectURL(blob);
+    const name = this.pdfJob?.file || `${this.key}.${blob.type.includes('csv') ? 'csv' : blob.type.includes('sheet') ? 'xlsx' : 'pdf'}`;
+    if (win && !win.closed) { win.location.href = url; } else {
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    this.pdfJob = null; this.cd.detectChanges();
+  }
+  stopPdf(): void {
+    const s = localStorage.getItem('selectedSchema') || '';
+    if (this.pdfJob?.token) { this.http.post(`${this.rec.api}/tools/api/import/job/${this.pdfJob.token}/stop/?schema=${encodeURIComponent(s)}`, {}).subscribe(); }
+  }
+
   /** v1.69.0: the report as the screen shows it (period, branch, filters, sort, columns, groups) as a PDF on the company letterhead. */
   printing = false;
   async printPdf(): Promise<void> {
@@ -256,17 +413,21 @@ export class ZReportComponent implements OnInit, OnDestroy {
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
     if (this.colPick) { q += `&cols=${this.colPick}`; }   // v1.73.7
     q += this.locQ();
-    const win = window.open('', '_blank');   // opened in the click, so the browser does not block it
+    const win = this.big ? null : window.open('', '_blank');   // opened in the click, so the browser does not block it (a long report downloads when ready)
     try {
-      const shown = this.lists?.first?.csvNow() || null;
+      const shown = this.big ? null : (this.lists?.first?.csvNow() || null);
       const blob = await firstValueFrom(this.http.post(`${this.rec.api}/dashboard/api/reports/${this.key}/pdf/${q}`, shown ? { csv: shown.text } : {}, { responseType: 'blob' }));
+      if (blob.type.includes('json')) {   // v1.79.1 a long report: made in the background
+        const r = JSON.parse(await blob.text());
+        if (r?.job?.token) { this.pdfJob = r.job; this.cd.detectChanges(); await this.followPdf(r.job.token, win); this.printing = false; this.cd.detectChanges(); return; }
+      }
       const url = URL.createObjectURL(blob);
       if (win) { win.location.href = url; } else {
         const a = document.createElement('a'); a.href = url; a.download = `${this.key}.pdf`; document.body.appendChild(a); a.click(); a.remove();
       }
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e: any) {
-      win?.close();
+      win?.close(); this.pdfJob = null;
       let msg = 'The PDF could not be made.';
       try { const t = e?.error instanceof Blob ? JSON.parse(await e.error.text()) : e?.error; msg = t?.detail || msg; } catch { /* keep the default */ }
       this.note = msg; this.noteErr = true;

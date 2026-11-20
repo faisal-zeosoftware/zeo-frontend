@@ -110,8 +110,8 @@ export function nextOpen(steps: any[], after = -1): any {
 <section class="zgs-card" *ngIf="ov" data-get-started [attr.data-home]="home ? '' : null">
   <header class="zgs-band" data-gs-band>
     <div class="zgs-band-t">
-      <h1 *ngIf="!home">{{ 'Get started with ZEO' | t }}</h1>
-      <h2 *ngIf="home" class="zgs-title">{{ 'Get started with ZEO' | t }}</h2>
+      <h1 *ngIf="!home">{{ 'Get started with ZEO Books' | t }}</h1>
+      <h2 *ngIf="home" class="zgs-title">{{ 'Get started with ZEO Books' | t }}</h2>
       <p>{{ 'Complete these steps once – then your team can start leave, attendance and payroll' | t }}</p>
       <p class="zgs-gate-line" *ngIf="gate?.enforced && gate?.blocked" data-gs-gate-line data-setup-gate-banner>
         <mat-icon>lock_clock</mat-icon>{{ (gate.count === 1 ? '1 step left before HR transactions open' : '{0} steps left before HR transactions open') | t:[gate.count] }}</p>

@@ -11,6 +11,7 @@ import { readSheet } from '../shared-ui/z-export';
 import { EmployeeProfileService } from './employee-profile.service';
 import { COUNTRY_PACK_UI } from '../shared-ui/country-pack.service';   // v1.14.0
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /** v1.13.0 – Employee code numbering: one rule per branch (prefix, next number, digits) plus a company default. */
 @Component({
@@ -174,7 +175,7 @@ export class ProbationDueComponent implements OnInit {
 @Component({
   selector: 'app-identity-import',
   standalone: true,
-  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule],
   styleUrls: ['../leave-policy/leave-policy.css', './employee-profile.css'],
   template: `
 <div class="container ep">
@@ -193,16 +194,17 @@ export class ProbationDueComponent implements OnInit {
     </div>
     <div class="ep-note err" *ngIf="error">{{ error }}</div>
     <div class="ep-actions" *ngIf="rows.length">
-      <button type="button" class="lp-btn" [disabled]="busy" (click)="run(true)">Check rows</button>
+      <button type="button" class="lp-btn" [disabled]="busy" (click)="run(true)" data-ep-test>Test</button>
       <button type="button" class="lp-btn primary" [disabled]="busy || !checked || !result?.ok" (click)="run(false)">Save {{ result?.ok || 0 }} correct rows</button>
     </div>
     <div class="ep-note ok" *ngIf="result && !result.dry_run">Saved {{ result.ok }} of {{ result.total }} rows.</div>
     <div class="ep-sec" *ngIf="result">
+        <z-import-check [result]="result" [file]="file" rowIs="data" [table]="false"></z-import-check>
       <h3>{{ result.dry_run ? 'Check' : 'Result' }}: {{ result.ok }} correct, {{ result.failed }} with problems</h3>
       <table class="ep-table" zPlain>
-        <thead><tr><th>Row</th><th>Employee</th><th>Result</th></tr></thead>
+        <thead><tr><th>Line in your file</th><th>Employee</th><th>Result</th></tr></thead>
         <tbody><tr *ngFor="let r of result.results">
-          <td>{{ r.row }}</td><td>{{ r.employee || rows[r.row - 1]?.employee_code }}</td>
+          <td>{{ r.row + 1 }}</td><td>{{ r.employee || rows[r.row - 1]?.employee_code }}</td>
           <td><span class="ep-tag" [ngClass]="r.ok ? 'ok' : 'bad'">{{ r.ok ? 'OK' : 'Problem' }}</span>
             <span *ngFor="let e of entries(r.errors)"> {{ e[0] }}: {{ e[1] }}</span>
             <span *ngFor="let e of entries(r.warnings)" class="lp-muted"> {{ e[1] }}</span></td></tr></tbody>
@@ -215,6 +217,7 @@ export class IdentityImportComponent implements OnInit {
   columns: string[] = [];
   rows: any[] = [];
   fileName = '';
+  file: File | null = null;   // v1.79.1
   result: any = null;
   checked = false;
   busy = false;
@@ -241,6 +244,7 @@ export class IdentityImportComponent implements OnInit {
     const f = (ev.target as HTMLInputElement).files?.[0];
     if (!f) { return; }
     this.fileName = f.name;
+    this.file = f;
     this.result = null;
     this.checked = false;
     this.error = '';

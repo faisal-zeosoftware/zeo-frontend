@@ -109,7 +109,8 @@ export function zaWhen(f: any, v: any): boolean {
           <input *ngSwitchCase="'number'" type="number" step="any" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" class="r" style="width:100px">
           <input *ngSwitchCase="'date'" type="date" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)">
           <input *ngSwitchCase="'bool'" type="checkbox" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)">
-          <select *ngSwitchCase="'choice'" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)"><option [ngValue]="''">–</option>
+          <input *ngSwitchCase="'int'" type="number" step="1" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" class="r" style="width:64px">
+          <select *ngSwitchCase="'choice'" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" style="min-width:112px"><option [ngValue]="''">–</option>
             <option *ngFor="let o of colChoices(c, row[c.key])" [ngValue]="o.value">{{ o.label }}</option></select>
           <select *ngSwitchCase="'opt'" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" style="min-width:140px"><option [ngValue]="null">–</option>
             <option *ngFor="let o of colOpts[c.options] || []" [ngValue]="o.id">{{ o.label }}</option></select>
@@ -294,7 +295,7 @@ export class ZaFieldComponent implements OnChanges {
     if (this.open) { return; }
     const el = ev?.target as HTMLElement | undefined;   // near the bottom of the pop-up / window: the list opens upwards
     if (el) { const r = el.getBoundingClientRect(); const box = (el.closest('.body, .ex-modal') as HTMLElement | null)?.getBoundingClientRect();
-      const below = Math.min(window.innerHeight, box ? box.bottom : window.innerHeight) - r.bottom; this.up = below < 250 && r.top > 260; }
+      const below = Math.min(window.innerHeight, box ? box.bottom : window.innerHeight) - r.bottom; const above = r.top - (box ? Math.max(0, box.top) : 0); this.up = below < 250 && above > 260 && above > below; }   // v1.77.0 room above inside the pop-up, not the window (the list went under the pop-up header)
     this.open = true; this.filter = ''; this.hi = Math.max(0, this.filtered().findIndex(o => o.id === this.value));
   }
   choose(id: any, ev?: Event): void { ev?.preventDefault(); this.set(id); this.open = false; this.filter = ''; }
@@ -556,7 +557,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
         <div class="hs-scroll" *ngIf="!loading && !board && !cal">
           <ng-container *ngFor="let k of [reg.kind]">
           <!-- v1.22.0: the HRMS list – search, filters (Branch…), group by, export, columns, views, saved views -->
-          <table class="hs-table za-list">
+          <table class="hs-table za-list" [attr.data-zl-server]="count" (zl-server-search)="serverSearch($event)" (zl-server-export)="excel()">   <!-- v1.79.3 search and export every row on the server -->
             <thead><tr><th *ngFor="let c of reg.cols" [class.r]="c.type === 'decimal'" [attr.data-ztype]="isMoney(c) ? 'money' : null">{{ c.label }}</th><th *ngIf="reg.print_doc"></th><th>Actions</th></tr></thead><!-- v1.62.0 ui: amounts right-aligned with AED; v1.67.9 (screens) item 16: row actions -->
             <tbody>
             <tr class="click" *ngFor="let r of rows" (click)="rowClick($event, r.id)">
@@ -678,8 +679,16 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
                   <td class="r">{{ l.qty }}</td><td>{{ l.uom }}</td><td class="r">{{ money(l.unit_price) }}</td><td class="r">{{ l.discount_pct || '' }}</td><td class="r">{{ l.tax_rate }}</td><td class="r">{{ money(l.net) }}</td><td class="r">{{ money(l.total) }}</td></tr></table></div></div>
             <div class="hs-card" *ngFor="let t of d.tables || []"><h3>{{ t.label }}</h3>   <!-- v1.40.0 table fields -->
               <div class="hs-scroll"><table class="hs-table" zPlain><tr><th *ngFor="let c of t.columns" [class.r]="c.type === 'number'">{{ c.label }}</th></tr>
-                <tr *ngFor="let row of t.rows"><td *ngFor="let c of t.columns" [class.r]="c.type === 'number'">{{ tv(c, row) }}</td></tr></table></div></div>
-            <div class="hs-card" *ngIf="d.lines?.length"><h3>Statement lines</h3>
+                <tr *ngFor="let row of t.rows"><td *ngFor="let c of t.columns" [class.r]="c.type === 'number'">{{ tv(c, row) }}</td></tr></table></div>
+              <p class="hs-muted" *ngIf="t.count > t.rows.length" data-table-more style="margin:8px 0 0">{{ T('Showing {0} of {1}.', [num(t.rows.length), num(t.count)]) }}
+                <a class="hs-rlink" *ngIf="t.more_link" [href]="t.more_link" (click)="$event.preventDefault(); router.navigateByUrl(t.more_link)">{{ T('The full list: {0}', [T(t.more_label)]) }}</a></p></div>
+            <div class="hs-card" *ngIf="d.preview" data-fr-preview><h3>Preview · {{ d.preview.note }}</h3>   <!-- v1.79.4 financial report designer -->
+              <div class="hs-scroll"><table class="hs-table" zPlain><tr><th *ngFor="let c of d.preview.columns" [class.r]="c.type === 'number'">{{ c.label }}</th></tr>
+                <tr *ngFor="let row of d.preview.rows" [style.font-weight]="row._b ? 700 : null" [style.height.px]="row._k === 'blank' ? 10 : null">
+                  <td *ngFor="let c of d.preview.columns" [class.r]="c.type === 'number'"
+                      [style.border-top]="c.type === 'number' && row._t ? '1px solid #1f2430' : null"
+                      [style.border-bottom]="c.type === 'number' && row._t === 'total' ? '3px double #1f2430' : null">{{ c.type === 'number' ? (row[c.key] === null || row[c.key] === undefined ? '' : (row[c.key] | number:'1.0-2')) : row[c.key] }}</td></tr></table></div></div>
+            <div class="hs-card" *ngIf="d.lines?.length && kind !== 'finreport'"><h3>Statement lines</h3>
               <table class="hs-table" zPlain><tr><th>Date</th><th>Unit</th><th>Line</th><th class="r">Amount</th></tr>
                 <tr *ngFor="let l of d.lines"><td>{{ dd(l.date) }}</td><td>{{ l.unit }}</td><td>{{ l.text }}</td><td class="r" [style.color]="l.amount < 0 ? '#b42318' : null">{{ money(l.amount) }}</td></tr></table></div>
             <div class="hs-card" *ngFor="let c of d.children">
@@ -690,12 +699,14 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
                   <td *ngFor="let col of c.cols" [class.r]="col.type === 'decimal'"><span [class.hs-b]="col.name === 'status'" [ngClass]="col.name === 'status' ? cls(r.status) : ''">{{ show(r, col) }}</span></td>
                 </tr></table></div>
               <p class="hs-empty" *ngIf="!c.rows.length">None yet.</p>
+              <p class="hs-muted" *ngIf="c.count > c.rows.length" data-child-more style="margin:8px 0 0">{{ T('Showing {0} of {1}.', [num(c.rows.length), num(c.count)]) }}
+                <button type="button" class="hs-rlink" (click)="moreChild(c)" [disabled]="c.loading">{{ c.loading ? T('Loading…') : T('Show {0} more', [num(Math.min(1000, c.count - c.rows.length))]) }}</button></p>
             </div>
           </div>
           <div class="hs-side">
             <za-asset-side *ngIf="app === 'zeo-assets'" [kind]="kind" [d]="d" [api]="api" style="display:contents"></za-asset-side>
-            <div class="hs-card" *ngIf="d.sign_page || d.take_page || d.results_page || d.my_sheet || d.points_available !== undefined || d.rate !== undefined"><h3>{{ kind === 'survey' ? 'Survey' : kind === 'review_360' ? 'Review' : kind === 'reward' ? 'Points' : 'Signing' }}</h3>
-              <div class="hs-kv3" *ngIf="d.rate !== undefined"><div><small>Responses</small><b>{{ d.responses }} / {{ d.invited }}</b></div><div><small>Rate</small><b>{{ d.rate }}%</b></div><div><small>Questions</small><b>{{ d.question_count }}</b></div></div>
+            <div class="hs-card" *ngIf="d.sign_page || d.take_page || d.results_page || d.my_sheet || d.points_available !== undefined || (d.rate !== undefined && d.question_count !== undefined)"><h3>{{ kind === 'survey' ? 'Survey' : kind === 'review_360' ? 'Review' : kind === 'reward' ? 'Points' : 'Signing' }}</h3>
+              <div class="hs-kv3" *ngIf="d.rate !== undefined && d.question_count !== undefined"><div><small>Responses</small><b>{{ d.responses }} / {{ d.invited }}</b></div><div><small>Rate</small><b>{{ d.rate }}%</b></div><div><small>Questions</small><b>{{ d.question_count }}</b></div></div>
               <div class="hs-kv3" *ngIf="d.reviewers_total !== undefined"><div><small>Reviewers answered</small><b>{{ d.reviewers_done }} / {{ d.reviewers_total }}</b></div></div>
               <p *ngIf="d.points_available !== undefined">Available: <b>{{ d.points_available }}</b> points</p>
               <div class="hs-acts" style="margin-top:6px">
@@ -705,6 +716,9 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
                 <button type="button" class="ex-btn sm" *ngIf="d.results_page && reg.manages" (click)="go(d.results_page)">Results</button>
                 <button type="button" class="ex-btn primary sm" *ngIf="d.my_sheet" (click)="go(d.my_sheet)">Give my review</button></div>
               <p class="hs-muted" *ngIf="d.public_link" style="font-size:12px;margin-top:6px">Outside signer link: {{ d.public_link }}</p></div>
+            <div class="hs-card" *ngIf="d.open_report" data-fr-card><h3>Report</h3>
+              <p class="hs-muted" style="font-size:12.5px;margin:0 0 6px">Under Reports with period, drill down, Excel and PDF on the letterhead.</p>
+              <button type="button" class="ex-btn primary sm" (click)="go(d.open_report)" data-fr-open>{{ d.open_report_label || 'Open the report' }}</button></div>
             <div class="hs-card" *ngIf="d.totals"><h3>Totals · {{ d.totals.currency }}</h3>
               <dl class="hs-kv"><dt>Subtotal</dt><dd>{{ money(d.totals.subtotal) }}</dd><dt *ngIf="d.totals.discount">Discount</dt><dd *ngIf="d.totals.discount">-{{ money(d.totals.discount) }}</dd>
                 <dt>Tax</dt><dd>{{ money(d.totals.tax) }}</dd><dt><b>Total</b></dt><dd><b>{{ money(d.totals.total) }}</b></dd></dl>
@@ -816,6 +830,8 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
           // v1.22.0: a dashboard figure opens its records for the same period
           this.span = qp.get('date_field') ? { date_field: qp.get('date_field'), from: qp.get('from') || '', to: qp.get('to') || '' } : null;
           this.creating = !!qp.get('new');
+          const ej = qp.get('exportjob');   // v1.79.3 the notice "Export ready" downloads the file
+          if (ej) { this.api.jobFile(ej, `${this.kind}.xlsx`).catch(() => this.msg = i18nT('The file is no longer kept – export again.')); }
           await this.load();
         }
       } catch (e) { this.msg = ZaApiService.error(e); }
@@ -867,8 +883,8 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     return v === '1' ? 'Yes' : v === '0' ? 'No' : v;
   }
 
-  async load(more = false): Promise<void> {
-    this.loading = !more;
+  async load(more = false, quiet = false): Promise<void> {
+    this.loading = !more && !quiet;   // v1.79.3 a server search keeps the list (and its search box) on the page
     try {
       const r = await this.api.get(`r/${this.kind}/`, { q: this.q, ...this.flt, ...(this.span || {}), open: this.openOnly ? 1 : '', offset: more ? this.rows.length : 0, limit: 1000 });
       this.rows = more ? this.rows.concat(r.results) : r.results;
@@ -1005,6 +1021,19 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     }
   }
   goRec(kind: string, id: number): void { this.router.navigate([base(this.app), 'r', kind, id]); }
+  /** v1.79.3 a record with many lines (a stock document of 375 items): the first 300 come with the record, the rest 1,000 at a time */
+  readonly T = i18nT;
+  readonly Math = Math;
+  num(n: number): string { return Number(n || 0).toLocaleString(); }
+  async moreChild(c: any): Promise<void> {
+    c.loading = true;
+    try {
+      const r: any = await this.api.get(`r/${c.kind}/`, { parent: `${c.fk}:${this.id}`, limit: 1000, offset: c.rows.length });
+      c.rows = [...c.rows, ...(r.results || [])];
+      c.count = r.count ?? c.count;
+    } catch (e) { this.msg = ZaApiService.error(e); }
+    c.loading = false;
+  }
   /** v1.41.0 business partners */
   readonly compareKeys: [string, string][] = [['number', 'Number'], ['name', 'Name'], ['kind', 'Individual / company'], ['mobile', 'Mobile'], ['email', 'E-mail'],
     ['id_number', 'ID number'], ['tax_id', 'Tax no.'], ['roles', 'Roles'], ['used_in', 'Used in'], ['created', 'Created']];
@@ -1058,6 +1087,14 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     const name = `${this.d?.number || this.kind}.pdf`;
     const path = this.kind === 'quotation' ? `quotation/${this.id}/pdf/` : this.kind === 'sales_order' ? `sales-order/${this.id}/pdf/` : `r/${this.kind}/${this.id}/pdf/`;   // v1.40.0 any register with a printed document
     this.api.file(path, name).catch(e => this.msg = ZaApiService.error(e));
+  }
+
+  /** v1.79.3 the list's search (all columns) runs on the server – every row, not only the 1,000 loaded */
+  serverSearch(e: Event): void {
+    const q = String((e as CustomEvent).detail || '');
+    if (q === this.q) { return; }
+    this.q = q;
+    this.load(false, true);
   }
 
   excel(): void {

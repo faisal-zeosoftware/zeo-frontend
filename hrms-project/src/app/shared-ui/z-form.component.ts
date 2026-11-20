@@ -135,7 +135,9 @@ export function zTitle(s: string): string { return s ? s.charAt(0).toUpperCase()
                 <input *ngIf="f.search" type="search" class="zf-q" [placeholder]="t('Search')" [(ngModel)]="q[f.key]" autocomplete="off" data-zf-search><!-- v1.62.10 (item 175) -->
                 <label *ngFor="let o of multiOpts(f)" class="zf-chip" [class.on]="has(f.key, o.value)">
                   <input type="checkbox" [checked]="has(f.key, o.value)" (change)="toggle(f.key, o.value)"> {{ o.label }}</label>
-                <button type="button" class="zf-link" *ngIf="(opts[f.key] || []).length > 2" (click)="all(f.key)">{{ t(allOn(f.key) ? 'Clear (button)' : 'Select all') }}</button>
+                <ng-container *ngIf="(opts[f.key] || []).length > 1"><!-- v1.73.20: both, from two choices -->
+                  <button type="button" class="zf-link" data-zf-all [disabled]="allOn(f.key)" (click)="setAll(f.key, true)">{{ t('Select all') }}</button>
+                  <button type="button" class="zf-link" data-zf-none [disabled]="!(v[f.key] || []).length" (click)="setAll(f.key, false)">{{ t('Unselect all') }}</button></ng-container>
                 <small class="zf-hint" *ngIf="f.search && hidden(f) > 0">{{ t('{0} more – type to search', [hidden(f)]) }}</small>
               </span>
               <span *ngSwitchCase="'check'" class="zf-ck"><input type="checkbox" [(ngModel)]="v[f.key]"> {{ t(f.label) }}</span>
@@ -213,6 +215,7 @@ export function zTitle(s: string): string { return s ? s.charAt(0).toUpperCase()
   .zf-file input[type=file] { flex: 1; min-width: 200px; padding-top: 6px; }
   .zf-pick { display: inline-flex; align-items: center; } .zf-fname { color: #6b7185; font-size: 12.5px; }
   .zf-link { border: 0; background: none; color: #5b4fe0; font-weight: 600; cursor: pointer; font-size: 12.5px; }
+  .zf-link:disabled { color: #a9abc0; cursor: default; }
   .zf-foot { display: flex; align-items: center; gap: 8px; padding: 12px 22px; border-top: 1px solid #eceef5; }
   .zf-grow { flex: 1; }
   .zf-btn { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #dfe1ea; background: #fff; font: inherit; font-weight: 600; cursor: pointer; color: #1d2033; }
@@ -368,6 +371,7 @@ export class ZFormComponent implements OnInit, OnDestroy {
   toggle(k: string, val: any): void { const a = [...this.arr(k)]; const i = a.findIndex((x: any) => String(x) === String(val)); i >= 0 ? a.splice(i, 1) : a.push(val); this.v[k] = a; }
   allOn(k: string): boolean { return (this.opts[k] || []).length > 0 && (this.opts[k] || []).every(o => this.has(k, o.value)); }
   all(k: string): void { this.v[k] = this.allOn(k) ? [] : (this.opts[k] || []).map(o => o.value); }
+  setAll(k: string, on: boolean): void { this.v[k] = on ? (this.opts[k] || []).map(o => o.value) : []; }   // v1.73.20
 
   close(): void { if (!this.busy) { this.done(this.saved); } }
   pickFile(k: string, ev: any): void { const f = ev?.target?.files?.[0]; if (f) { this.v[k] = f; delete this.err[k]; } }   // v1.62.10 (item 168)

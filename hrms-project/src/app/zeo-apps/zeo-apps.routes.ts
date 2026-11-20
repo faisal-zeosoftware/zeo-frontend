@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ZaActivateComponent, ZaHomeComponent, ZaSetupComponent, ZaShellComponent } from './za-pages.component';
 import { ZaRegisterComponent } from './za-register.component';
+import { ZiImportComponent, ZiScanComponent } from './zi-pages.component';   // v1.75.0 Inventory scan, labels, import
 import { ZaIndustryReportsComponent } from './za-industry.component';   // v1.67.27 CRM industry reports
 import { ZaAssetLabelsComponent, ZaAssetScanComponent, ZaAuditCountComponent, ZaFloorPlanComponent } from './za-assets.component';
 import { ZaAssetImportComponent, ZaFieldComponent, ZaMaintCalendarComponent } from './za-assets2.component';   // v1.34.0
@@ -11,6 +12,8 @@ import { ZpChatComponent, ZpFormsComponent, ZpInsurerFileComponent, ZpReviewComp
 const pages: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   { path: 'home', component: ZaHomeComponent },
+  { path: 'capture', loadComponent: () => import('../doc-capture/z-capture.component').then(m => m.ZCaptureComponent) },   // v1.79.4 read a document (Sales, Purchase)
+  { path: 'capture/:kind', loadComponent: () => import('../doc-capture/z-capture.component').then(m => m.ZCaptureComponent) },
   { path: 'activate', component: ZaActivateComponent },
   { path: 'setup', component: ZaSetupComponent },
   { path: 'setup/:tab', component: ZaSetupComponent },
@@ -71,6 +74,11 @@ export const ZEO_APPS_ROUTES: Routes = [
   { path: 'zeo-crm', component: ZaShellComponent, children: pages },
   { path: 'zeo-property', component: ZaShellComponent, children: pages },
   { path: 'zeo-maintenance', component: ZaShellComponent, children: pages },
+  { path: 'zeo-inventory', component: ZaShellComponent, children: [...pages, { path: 'scan', component: ZiScanComponent }, { path: 'import', component: ZiImportComponent }] },   // v1.75.0
+  { path: 'zeo-ledger', component: ZaShellComponent, children: pages },   // v1.76.0 Accounting
+  { path: 'zeo-sales', component: ZaShellComponent, children: pages },   // v1.77.0 Sales
+  { path: 'zeo-purchase', component: ZaShellComponent, children: pages },   // v1.78.0 Purchase
+  { path: 'zeo-manufacturing', component: ZaShellComponent, children: pages },   // v1.79.0 Manufacturing
   { path: 'zeo-assets', component: ZaShellComponent, children: assetPages },
   { path: 'zeo-people', component: ZaShellComponent, children: peoplePages },
   { path: 'zeo-masters', component: ZaShellComponent, children: masterPages },   // v1.41.0 (v1.44.0 statement, valuation)
@@ -78,6 +86,8 @@ export const ZEO_APPS_ROUTES: Routes = [
 
 /** v1.21.0: each app loaded on first use (main-sidebar children: zeo-crm / zeo-property / zeo-maintenance). */
 export const ZEO_APP_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: pages }];
+/** v1.75.0 Inventory: the kit pages plus scan / print and the opening stock import. */
+export const ZEO_INVENTORY_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: [...pages, { path: 'scan', component: ZiScanComponent }, { path: 'import', component: ZiImportComponent }] }];
 
 /** v1.33.0: Asset Management loaded on first use (main-sidebar child zeo-assets). */
 export const ZEO_ASSETS_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: assetPages }];

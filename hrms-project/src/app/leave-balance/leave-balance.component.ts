@@ -269,6 +269,7 @@ if (this.userId !== null) {
         next: (data: any) => {
           this.LeaveBalances = data;
           this.isLoading = false;
+          this.itemsPerPage = (data || []).length > this.bigLimit ? this.bigLimit : 100000;   // v1.79.2
           this.currentPage = 1;
           this.updatePagination();
         },
@@ -310,18 +311,23 @@ if (this.userId !== null) {
   closeImport(): void { if (this.importBusy) { return; } const done = !!this.importResult; this.importOpen = false; if (done) { this.reload(); } }
   onFileSelected(event: any): void { this.selectedFile = event.target.files?.[0] || null; this.importErr = ''; }
 
-  bulkUploadLeaveBalance(): void {
-    this.importTried = true; this.importResult = ''; this.importErr = ''; this.importErrors = [];
+  importCheck: any = null;   // v1.79.2 the answer of Test / Import for the shared green / red result
+  importDry = false;
+  bulkUploadLeaveBalance(dry = false): void {
+    this.importTried = true; this.importResult = ''; this.importErr = ''; this.importErrors = []; this.importCheck = null; this.importDry = dry;
     const selectedSchema = this.authService.getSelectedSchema();
     if (!selectedSchema || !this.selectedFile) { return; }
     const formData = new FormData();
     formData.append('file', this.selectedFile);
     formData.append('mode', 'add');            // the template's "Openings" are added to the balance (as before)
+    if (dry) { formData.append('dry_run', '1'); }   // v1.79.2 Test: nothing saved
     formData.append('date', new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
     this.importBusy = true;
     this.http.post(`${this.apiUrl}/leave-policy/api/openings/?schema=${selectedSchema}`, formData).subscribe({
       next: (r: any) => {
         this.importBusy = false;
+        this.importCheck = r;
+        if (dry) { return; }   // the Test: the green / red result says it all
         const n = Number(r?.loaded || 0), bad = Number(r?.error_count || 0);
         if (bad) { this.importErr = i18nT('{0} rows imported, {1} not imported:', [n, bad]); this.importErrors = (r.errors || []).slice(0, 50); }
         if (n || !bad) { this.importResult = i18nT('{0} rows imported – each with a leave ledger line.', [n]); }
@@ -359,6 +365,9 @@ if (this.userId !== null) {
   // ==================== list (paging is done by the shared list footer) ====================
   currentPage: number = 1;
   itemsPerPage: number = 100000;
+  readonly bigLimit = 1000;   // v1.79.2 more rows than this: drawn 1,000 at a time (the list tools page within them)
+  Math = Math;
+  bigGo(d: number): void { this.currentPage = Math.min(Math.max(1, this.currentPage + d), this.totalPages); this.updatePagination(); }
   pagedLeaveBalances: any[] = [];
 
   get filteredLeaveBalances(): any[] {

@@ -135,6 +135,9 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   private chips: Chip[] = [];
   private groupBy: string[] = [];          // 'c:3' column, 'o:branch' org facet, 'm:3' month of date column
   private collapsed = new Set<string>();
+  // v1.79.6: <table data-zl-tree="Type|Account group"> – a report that opens as a tree (grouped by those columns, in the report's order)
+  private treeDone = false;
+  private treeKeys = '';
   private sort: { idx: number; dir: 1 | -1 } | null = null;
   private size = 50;
   private page = 1;
@@ -271,7 +274,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   private schedule(ms: number): void {
     clearTimeout(this.timer);
     // v1.16.0: buttons shown later (after the rights load) are checked again, so a screen keeps one export – the list's
-    this.timer = setTimeout(() => { this.scan(); this.usePending(); this.render(); this.hideOwnControls(); }, ms);
+    this.timer = setTimeout(() => { this.scan(); this.usePending(); this.useTree(); this.render(); this.hideOwnControls(); }, ms);
   }
 
   private quiet(fn: () => void): void {
@@ -360,13 +363,15 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     // v1.62.0 ui: one way to show values – dd/mm/yyyy dates, Yes / No, labels for codes, names for sign-in names
     const cellsOf = (tr: HTMLTableRowElement) => Array.from(tr.cells).filter(c => !c.classList.contains('zl-selcell')) as HTMLElement[];
     this.quiet(() => trs.forEach(tr => cellsOf(tr).forEach((c, i) => { if (c.dataset['zl'] === undefined && !SKIP_HEAD.test(labels[i] || 'x')) { presentEl(c); } })));
+    // v1.79.2: every row is read first, the status colours are set after – a write between two reads made the browser lay out the whole
+    // table again for each row (a list of 5,000+ rows – leave balances of 1,000 employees – froze and crashed the tab)
     this.rows = trs.map(tr => {
       if (!this.seqOf.has(tr)) { this.seqOf.set(tr, ++SEQ); }
       const cells = cellsOf(tr).map(c => this.cellText(c as HTMLElement));
       const raw = cellsOf(tr).map(c => rawText(c).replace(/\s+/g, ' ').trim());
-      this.tagStatus(tr);
       return { el: tr, seq: this.seqOf.get(tr)!, cells, raw };
     });
+    this.quiet(() => trs.forEach(tr => this.tagStatus(tr)));
     // columns
     const cols: Col[] = labels.map((label, idx) => {
       const vals = this.rows.map(r => r.cells[idx] || '').filter(Boolean).slice(0, 300);
@@ -425,7 +430,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     tr.querySelectorAll('.badge, .status-badge, .status, .tag, .chip, [class*="status-"], [class*="badge-"]').forEach(b => {
       const el = b as HTMLElement;
       if (el.closest('[data-zl]') || el.children.length > 1) { return; }
-      const t = (el.innerText || '').trim().toLowerCase();
+      const t = (el.textContent || '').trim().toLowerCase();   // v1.79.2 no layout per badge (innerText forced one)
       let k = '';
       if (/^(approved|active|paid|completed|confirmed|valid|present|yes|accepted|processed|closed|deducted|assigned|hired|passed|done)$/.test(t)) { k = 'good'; }
       else if (/^(pending|in[ _]progress|draft|submitted|waiting|open|on[ _]hold|requested|partially.*|to[ _]do|scheduled|planned|in review|expiring)$/.test(t)) { k = 'warn'; }
@@ -489,8 +494,10 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       const id = r.el.dataset['zlId']; const a = id !== undefined ? this.activeOf.get(id) : undefined;
       if (a !== undefined && a !== (this.activeMode === 'active')) { return false; }
     }
+    const srv = this.table?.hasAttribute('data-zl-server');
     for (const ch of this.chips) {
       if (ch.type === 'search') {
+        if (srv && ch.key === 'all') { continue; }   // v1.79.3 the server searched every row (and the fields not shown)
         const t = (ch.text || '').toLowerCase();
         const hay = ch.key === 'all'
           ? r.cells.join(' \u0001 ').toLowerCase() + ' ' + (r.emp ? `${r.emp.code} ${r.emp.branch} ${r.emp.department} ${r.emp.designation} ${r.emp.category}`.toLowerCase() : '')
@@ -532,16 +539,35 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   }
 
   // ------------------------------------------------------------------ rendering
+  /** v1.79.3 a list that loads its rows a page at a time from the server (an app's list of 400,000 journal entries) says how many the
+   *  server has (data-zl-server): its search for all columns goes to the server (the screen reloads), Export offers every row from the server. */
+  private serverCount(): number { return Number(this.table?.getAttribute('data-zl-server') || 0); }
+  private serverQ = '';
+  private serverMode(): boolean { return this.table?.hasAttribute('data-zl-server') && this.serverCount() > this.rows.length; }
+
   private render(): void {
     if (!this.active) { return; }
+    if (this.table?.hasAttribute('data-zl-server')) {
+      const all = this.chips.filter(c => c.type === 'search' && c.key === 'all');
+      const q = all.length ? (all[all.length - 1].text || '') : '';
+      if (q !== this.serverQ) {
+        this.serverQ = q;
+        this.table.dispatchEvent(new CustomEvent('zl-server-search', { detail: q, bubbles: true }));
+      }
+    }
     const list = this.rows.filter(r => this.passes(r));
     let ordered = list.slice();
     if (this.sort) { const s = this.sort; ordered.sort((a, b) => this.compare(a, b, s.idx) * s.dir || a.seq - b.seq); }
     if (this.groupBy.length) {
       const keyOf = (r: Row) => this.groupBy.map(g => this.facetValue(r, g) || '(none)');
+      // v1.79.6: a report's tree keeps the report's order of the groups (chart order), not A–Z
+      const first = new Map<string, number>();
+      const keep = !!this.treeKeys && this.groupBy.join('|') === this.treeKeys;
+      if (keep) { ordered.forEach((r, i) => { let p = ''; for (const v of keyOf(r)) { p += '\u0001' + v; if (!first.has(p)) { first.set(p, i); } } }); }
+      const pre = (k: string[], j: number) => k.slice(0, j + 1).map(v => '\u0001' + v).join('');
       ordered = ordered.map((r, i) => ({ r, i, k: keyOf(r) })).sort((a, b) => {
         for (let j = 0; j < a.k.length; j++) {
-          const c = this.groupBy[j].startsWith('m:')
+          const c = keep ? (first.get(pre(a.k, j)) ?? 0) - (first.get(pre(b.k, j)) ?? 0) : this.groupBy[j].startsWith('m:')
             ? (parseDate(a.r.cells[+this.groupBy[j].slice(2)] || '')?.getTime() ?? 0) - (parseDate(b.r.cells[+this.groupBy[j].slice(2)] || '')?.getTime() ?? 0)
             : a.k[j].localeCompare(b.k[j], undefined, { numeric: true });
           if (c) { return c; }
@@ -1284,10 +1310,13 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       ${grouped ? `<p class="zl-muted zl-xnote">${T('Grouped by {0}: the file has a row per group with the count and subtotals.', [esc(grouped)])}</p>` : ''}
       <button type="button" class="zl-item" data-x="xlsx"><b>Excel</b><span>${T('.xlsx – opens in Excel, numbers stay numbers')}</span></button>
       <button type="button" class="zl-item" data-x="csv"><b>CSV</b><span>${T('.csv – for other systems (UTF-8)')}</span></button>
-      <button type="button" class="zl-item" data-x="pdf"><b>PDF</b><span>${T('.pdf – ready to print or e-mail')}</span></button>`;
+      <button type="button" class="zl-item" data-x="pdf"><b>PDF</b><span>${T('.pdf – ready to print or e-mail')}</span></button>
+      ${!n && this.serverMode() ? `<div class="zl-sec-h">${T('Every row: {0}', [this.serverCount().toLocaleString()])}</div>
+      <button type="button" class="zl-item" data-x="server" data-zl-server-export><b>Excel</b><span>${T('.xlsx – every row of the list (with the search and filters), written by the server')}</span></button>` : ''}`;
     m.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null;
       if (!b) { return; }
+      if (b.dataset['x'] === 'server') { this.table.dispatchEvent(new CustomEvent('zl-server-export', { bubbles: true })); this.closeMenu(); return; }
       this.runExport(b.dataset['x'] as 'xlsx' | 'csv' | 'pdf', n > 0);
       this.closeMenu();
     });
@@ -1416,13 +1445,13 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     modal.innerHTML = `<div class="zl-dialog" role="dialog" aria-modal="true" aria-label="${T('Import')}">
       <div class="zl-dh"><h3>${T('Import – {0}', [esc(this.title())])}</h3><button type="button" class="zl-x" data-close aria-label="${T('Close')}">${ICON['x']}</button></div>
       <div class="zl-db">
-        <p class="zl-muted">${T('Use the template from this screen. Linked columns (branch, department, employee …) take the code or the name. Nothing is saved until you press Import.')}</p>
+        <p class="zl-muted">${T('Use the template from this screen. Linked columns (branch, department, employee …) take the code or the name. The file is tested first: green – every row is correct; red – each line with what to fix, and a file to download. Nothing is saved until you press Import.')}</p>
         <label class="zl-drop"><input type="file" accept=".xlsx,.xls,.csv" data-sheet><span>${T('Choose an Excel or CSV file')}</span></label>
         <label class="zl-drop zl-att" hidden><input type="file" multiple data-att><span>${T('Attach files – the documents named in the file columns (optional)')}</span></label>
         <div class="zl-result"></div>
       </div>
       <div class="zl-df"><button type="button" class="zl-btn" data-tpl>${T('Download template')}</button><span class="zl-grow"></span>
-        <button type="button" class="zl-btn" data-close>${T('Cancel')}</button><button type="button" class="zl-btn primary" data-go disabled>${T('Import')}</button></div>
+        <button type="button" class="zl-btn" data-close>${T('Cancel')}</button><button type="button" class="zl-btn" data-test disabled title="${T('Checks every row of the file – nothing is saved')}">${T('Test')}</button><button type="button" class="zl-btn primary" data-go disabled>${T('Import')}</button></div>
     </div>`;
     document.body.appendChild(modal);
     // v1.52.0: the columns can be matched by hand, the matching is remembered for the same file layout, and an import can be undone
@@ -1449,22 +1478,45 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         <table class="zl-ptable" zPlain><thead><tr><th>${T('Column in the file')}</th><th>${T('Field')}</th></tr></thead><tbody>${sheet.headers.map((h, i) =>
           `<tr><td>${esc(h)}</td><td><select data-map="${i}" aria-label="${esc(h)}">${opts(h)}</select></td></tr>`).join('')}</tbody></table></details>`;
     };
+    // v1.79.1: the count of a background check / import of a large file – "1,240 of 5,000 rows"
+    let jobToken = '';
+    const fmt = (n: number) => Number(n || 0).toLocaleString();
+    const progress = (j: any, verb: string, note = '') => {
+      jobToken = j?.token || jobToken;
+      const pct = j?.total ? Math.min(100, Math.round((j.status === 'uploading' ? (j.received || 0) : (j.done || 0)) * 100 / j.total)) : 0;
+      const waiting = j?.status === 'queued';
+      res.innerHTML = `<div class="zl-prog" role="status" aria-live="polite"><div class="zl-prog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${j?.total || 0}" aria-valuenow="${j?.done || 0}"><i style="width:${pct}%"></i></div>
+        <div class="zl-prog-txt"><span>${j?.status === 'uploading' ? T('Sending the file: {0} of {1} rows', [`<b>${fmt(j?.received)}</b>`, `<b>${fmt(j?.total)}</b>`]) : waiting ? T('Waiting to start…') : T('{0} {1} of {2} rows', [verb, `<b>${fmt(j?.done)}</b>`, `<b>${fmt(j?.total)}</b>`])}</span>
+        <span class="zl-muted">${j?.dry_run ? T('{0} ready · {1} need fixing', [fmt(j?.ok), fmt(j?.failed)]) : T('{0} imported · {1} not imported', [fmt(j?.ok), fmt(j?.failed)])}</span></div></div>${note}`;
+    };
+    const stopped = (err: any) => {   // a check saves nothing: it is simply started again
+      res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('The file could not be checked.'))}</div><p><button type="button" class="zl-btn primary" data-recheck>${T('Check again')}</button></p>${mapTable()}`;
+    };
     const check = () => {
       const missing = fields.filter(f => f.required && ![...map.values()].includes(f.key));
       if (![...map.values()].some(v => v)) { res.innerHTML = `<div class="zl-sum bad">${T('None of the columns match this screen. Choose the field of each column below, or download the template.')}</div>${mapTable()}`; go.disabled = true; return; }
       const rows = buildRows();
       if (!rows.length) { res.innerHTML = `<div class="zl-sum bad">${T('The file has no data rows.')}</div>`; return; }
       go.disabled = true; ready = [];
-      this.z.importRows(EP, rows, true).subscribe({
+      if (rows.length > 200) { progress({ total: rows.length, done: 0, status: 'queued', dry_run: true }, T('Checking')); }
+      this.z.importRows(EP, rows, true, {}, (j: any) => progress(j, T('Checking'))).subscribe({
         next: (r: any) => {
           const bad = (r.results || []).filter((x: any) => !x.ok);
-          ready = (r.results || []).filter((x: any) => x.ok).map((x: any) => rows[x.row - 1]);
-          res.innerHTML = `<div class="zl-sum ${bad.length ? 'warn' : 'ok'}">${bad.length ? T('{0} rows ready · {1} rows need fixing (they will be skipped).', [`<b>${r.ok}</b>`, `<b>${bad.length}</b>`]) : T('{0} rows ready.', [`<b>${r.ok}</b>`])}</div>
+          if (r.only_problems) {   // v1.79.1 a background check names the rows with a problem; every other row is ready
+            const badRows = new Set(bad.map((x: any) => x.row));
+            ready = rows.filter((_: any, i: number) => !badRows.has(i + 1));
+          } else {
+            ready = (r.results || []).filter((x: any) => x.ok).map((x: any) => rows[x.row - 1]);
+          }
+          const n = (x: number) => Number(x || 0).toLocaleString();
+          res.innerHTML = `<div class="zl-sum ${bad.length ? 'bad' : 'ok'}" data-test-result="${bad.length ? 'red' : 'green'}">${bad.length
+            ? `<b>✕ ${T('Test found problems in {0} of {1} rows.', [n(bad.length), n(rows.length)])}</b><br>${T('Nothing was saved: {0} rows ready · {1} need fixing. Download the rows to fix, correct them and Test again – or Import the {2} correct rows (the others are skipped).', [`<b>${n(r.ok)}</b>`, `<b>${n(bad.length)}</b>`, n(r.ok)])}`
+            : `<b>✓ ${T('Test passed: all {0} rows are correct.', [n(r.ok)])}</b><br>${T('{0} rows ready.', [`<b>${n(r.ok)}</b>`])} ${T('Nothing was saved yet – press Import to save them.')}`}</div>
             ${missing.length ? `<p class="zl-warn">${T('Required columns not in the file: {0}', [missing.map(m2 => esc(m2.label)).join(', ')])}</p>` : ''}
             ${mapTable()}${this.problemTable(bad)}`;
           go.disabled = !ready.length; go.textContent = ready.length ? T('Import {0} rows', [ready.length]) : T('Import');
         },
-        error: (err: any) => { res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('The file could not be checked.'))}</div>${mapTable()}`; },
+        error: (err: any) => { if (err?.error?.job) { stopped(err); return; } res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('The file could not be checked.'))}</div>${mapTable()}`; },
       });
     };
     modal.addEventListener('change', (e) => {
@@ -1488,21 +1540,57 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         });
         return;
       }
+      if (t.closest('[data-recheck]') || t.closest('[data-test]')) { if (sheet.rows.length) { check(); } return; }
+      if (t.closest('[data-bad-xlsx]')) { this.badExcel(sheet.rows, sheet.headers); return; }
+      const sb = t.closest('[data-stop-import]') as HTMLButtonElement | null;
+      if (sb) {   // v1.79.1 stop after the part being saved
+        sb.disabled = true; sb.textContent = T('Stopping after this part…');
+        this.z.stopImport(sb.dataset['stopImport']!).subscribe({ error: () => { sb.disabled = false; } });
+        return;
+      }
+      const cb = t.closest('[data-continue-import]') as HTMLButtonElement | null;
+      if (cb) {   // v1.79.1 a job that stopped (server restarted / stopped by the user) goes on from the next part
+        cb.disabled = true;
+        const tok = cb.dataset['continueImport']!;
+        this.z.continueImport(tok).subscribe({
+          next: (j: any) => followImported(tok, j),
+          error: (err: any) => { cb.disabled = false; this.toast(err?.error?.detail || T('It could not be continued.'), true); },
+        });
+        return;
+      }
       if (t.closest('[data-go]') && ready.length) {
         go.disabled = true; go.textContent = T('Importing…');
-        this.z.importRows(EP, ready, false, { headers: sheet.headers, mapping: mapping(), file_name: fileName, label: this.title() }).subscribe({
-          next: (r: any) => {
+        const big = ready.length > 200;
+        const note = (j: any) => big && j?.token ? `<p class="zl-muted">${T('You can close this window – the import goes on, and a notice tells you when it is done.')}</p>
+          <p><button type="button" class="zl-btn" data-stop-import="${j.token}">${T('Stop')}</button></p>` : '';
+        if (big) { imported = true; progress({ total: ready.length, done: 0, status: 'queued', dry_run: false }, T('Importing')); }
+        this.z.importRows(EP, ready, false, { headers: sheet.headers, mapping: mapping(), file_name: fileName, label: this.title() }, (j: any) => progress(j, T('Importing'), note(j))).subscribe({
+          next: (r: any) => done(r),
+          error: (err: any) => { if (err?.error?.job) { importStopped(err); return; } res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('Import failed.'))}</div>`; go.textContent = T('Import'); go.disabled = false; },
+        });
+      }
+    });
+    const importStopped = (err: any) => {
+      const j = err?.error?.job;
+      res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('Import failed.'))}</div>
+        <p>${j?.token ? `<button type="button" class="zl-btn primary" data-continue-import="${j.token}">${T('Continue')}</button>` : ''}
+        ${j?.batch && j?.ok ? ` <button type="button" class="zl-btn" data-undo-import="${j.batch}">${T('Undo what was imported')}</button>` : ''}</p>`;
+      go.textContent = T('Import'); imported = true;
+    };
+    const followImported = (tok: string, j: any) => {
+      const note = (x: any) => `<p class="zl-muted">${T('You can close this window – the import goes on, and a notice tells you when it is done.')}</p>
+          <p><button type="button" class="zl-btn" data-stop-import="${x.token || tok}">${T('Stop')}</button></p>`;
+      progress(j, T('Importing'), note(j));
+      this.z.followImport(tok, (x: any) => progress(x, T('Importing'), note(x))).then((r: any) => done(r)).catch((e: any) => importStopped(e));
+    };
+    const done = (r: any) => {
             const bad = (r.results || []).filter((x: any) => !x.ok);
-            res.innerHTML = `<div class="zl-sum ok">${T('{0} of {1} rows imported.', [r.ok, r.total])}</div>${this.problemTable(bad)}
+            res.innerHTML = `<div class="zl-sum ${r.stopped ? 'warn' : 'ok'}">${r.stopped ? T('Stopped: {0} of {1} rows imported.', [fmt(r.ok), fmt(r.total)]) : T('{0} of {1} rows imported.', [fmt(r.ok), fmt(r.total)])}</div>${this.problemTable(bad)}
               ${r.batch && r.ok ? `<p><button type="button" class="zl-btn" data-undo-import="${r.batch}">${T('Undo this import')}</button>
                 <span class="zl-muted">${T('Also later under Settings › Import history.')}</span></p>` : ''}
               <p class="zl-muted">${T('The list refreshes when you close this window.')}</p>`;
             go.textContent = T('Imported'); ready = []; imported = true;
-          },
-          error: (err: any) => { res.innerHTML = `<div class="zl-sum bad">${esc(err?.error?.detail || T('Import failed.'))}</div>`; go.textContent = T('Import'); go.disabled = false; },
-        });
-      }
-    });
+    };
     (modal.querySelector('input[data-att]') as HTMLInputElement).addEventListener('change', async (e) => {   // v1.67.17 attach files
       const list = Array.from((e.target as HTMLInputElement).files || []);
       attached.clear();
@@ -1531,6 +1619,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
           const f = fields.find(x => norm(x.label) === norm(h) || norm(x.key) === norm(h));
           map.set(h, f ? f.key : '');
         }
+        (modal.querySelector('[data-test]') as HTMLButtonElement).disabled = false;
+        (modal.querySelector('[data-test]') as HTMLButtonElement).textContent = T('Test again');
         check();
       } catch (err: any) {
         res.innerHTML = `<div class="zl-sum bad">${esc(typeof err === 'string' ? err : err?.message || T('The file could not be read.'))}</div>`;
@@ -1540,8 +1630,22 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
 
   private problemTable(bad: any[]): string {
     if (!bad.length) { return ''; }
-    return `<table class="zl-ptable" zPlain><thead><tr><th>${T('Row')}</th><th>${T('What to fix')}</th></tr></thead><tbody>${bad.slice(0, 200).map(b =>
-      `<tr><td>${b.row + 1}</td><td>${(b.errors || []).map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
+    this.lastBad = bad;
+    const dl = `<p class="zl-fix"><button type="button" class="zl-btn danger" data-bad-xlsx>${T('Download the rows to fix (Excel)')}</button>
+      <span class="zl-muted">${T('Each line of your file with what to change – {0} lines.', [bad.length.toLocaleString()])}</span></p>`;
+    const more = bad.length > 200 ? `<p class="zl-muted">${T('The first 200 rows to fix are shown.')} ${T('The Excel file has all {0}.', [bad.length.toLocaleString()])}</p>` : '';
+    return dl + more + `<table class="zl-ptable zl-bad" zPlain><thead><tr><th>${T('Line in your file')}</th><th>${T('What to fix')}</th></tr></thead><tbody>${bad.slice(0, 200).map(b =>
+      `<tr data-bad-line="${b.row + 1}"><td>${b.row + 1}</td><td>${(b.errors || []).map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /** v1.79.1 the rows with a problem of the last check / import (a large file can have thousands – all go to the Excel file):
+   * the line of the file (the header is line 1), what to fix, then the row as it is in the file */
+  private lastBad: any[] = [];
+  private badExcel(sheetRows: any[], headers: string[]): void {
+    const body = this.lastBad.map(b => [String(b.row + 1), (b.errors || []).join(' · '), ...headers.map(h => String(sheetRows[b.row - 1]?.[h] ?? ''))]);
+    exportExcel(T('Rows to fix'), [T('Line in your file'), T('What to fix'), ...headers], body,
+      [{ name: T('How to fix'), rows: [[T('1. Correct each line as "What to fix" says (in your original file, or in this one without the first two columns).')],
+        [T('2. Choose the corrected file and press Test again.')], [T('3. When the test is green, press Import.')]] }]);
   }
 
   private toast(msg: string, bad = false): void {
@@ -2149,6 +2253,24 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     if (remember) { this.saveLayout(); } else { this.paintViewsBtn(); }
   }
 
+  /** v1.79.6: a report that opens as a tree – group by the columns named in data-zl-tree (at most two levels, the rows under
+   *  them), the lower level closed, unless a saved view or the user's own grouping is in use. Once per table. */
+  private useTree(): void {
+    if (this.treeDone || this.cols.length < 2) { return; }
+    const names = (this.table.getAttribute('data-zl-tree') || '').split('|').filter(x => x);
+    if (!names.length) { return; }
+    this.treeDone = true;
+    if (this.applied || this.pending || this.viewId !== null || this.groupBy.length) { return; }
+    const keys = names.map(n => this.cols.find(c => c.label === n || c.label === T(n))).filter((c): c is Col => !!c).map(c => `c:${c.idx}`).slice(0, 2);
+    if (!keys.length) { return; }
+    this.groupBy = keys;
+    this.treeKeys = keys.join('|');
+    this.collapsed.clear();
+    if (keys.length > 1) {
+      for (const r of this.rows) { if (this.passes(r)) { this.collapsed.add(keys.map(g => '\u0001' + (this.facetValue(r, g) || '(none)')).join('')); } }
+    }
+  }
+
   /** A view (the default) waiting for the columns of the screen. */
   private usePending(): void {
     if (this.pending && this.cols.length >= 2) { const d = this.pending; this.pending = null; this.applyState(d, false); }
@@ -2603,7 +2725,9 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     const scope = (tables.length <= 1 ? sec : (this.anchor.parentElement?.parentElement || this.anchor.parentElement || sec)) as HTMLElement;
     Array.from(scope.querySelectorAll('.pagination, .pagination-container, .pagination-controls, .pager, .hr-pager, .page-controls, nav[aria-label*="agination"], .table-pagination, .paginator'))
       .forEach(p => { if (!p.closest('[data-zl]') && !p.querySelector('table')) { own.push(p as HTMLElement); } });
-    Array.from(scope.querySelectorAll('div, nav')).filter(el => !el.closest('[data-zl]') && !el.querySelector('table, div div div') && /^(«\s*)?(previous|prev)\b[\s\S]{0,80}\bnext(\s*»)?$/i.test(((el as HTMLElement).innerText || '').trim()))
+    // v1.79.2: the rows' own divs are not pagers – skipped before their text is read (20,000 rows made thousands of text reads)
+    Array.from(scope.querySelectorAll('div, nav')).filter(el => !el.closest('table, [data-zl]') && !el.querySelector('table, div div div')
+      && /(previous|prev)\b[\s\S]{0,80}\bnext/i.test(el.textContent || '') && /^(«\s*)?(previous|prev)\b[\s\S]{0,80}\bnext(\s*»)?$/i.test(((el as HTMLElement).innerText || '').trim()))
       .forEach(el => own.push(el as HTMLElement));
     Array.from(scope.children).forEach(ch => {
       const el = ch as HTMLElement;

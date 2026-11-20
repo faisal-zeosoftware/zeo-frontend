@@ -226,7 +226,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
             <label>{{ 'Odoo reference' | t }}<input [(ngModel)]="inv.odoo_ref"></label>
             <label class="wide cc-inline"><input type="checkbox" [(ngModel)]="inv.paid"> {{ 'Already paid' | t }}</label>
             <!-- v1.28.0 Odoo link -->
-            <label class="wide cc-inline" *ngIf="c.odoo"><input type="checkbox" [(ngModel)]="inv.to_odoo"> {{ 'Make it in Odoo – posted, with the online payment link for the owner (empty invoice number = next ZEO number; Odoo adds its own)' | t }}</label></div>
+            <label class="wide cc-inline" *ngIf="c.odoo"><input type="checkbox" [(ngModel)]="inv.to_odoo"> {{ 'Make it in Odoo – posted, with the online payment link for the owner (empty invoice number = next ZEO Books number; Odoo adds its own)' | t }}</label></div>
             <p class="zk-note" *ngIf="!c.odoo">{{ 'Odoo is not linked: set ZEO_ODOO_URL, ZEO_ODOO_DB, ZEO_ODOO_LOGIN and ZEO_ODOO_API_KEY in .env to send invoices to Odoo and offer online payment.' | t }}</p>
             <div class="zk-row"><span class="zk-sp"></span><button type="button" class="lp-btn primary" (click)="addInvoice()" [disabled]="busy || (!inv.number.trim() && !inv.to_odoo)">{{ 'Add invoice' | t }}</button></div></div>
           <div class="zk-card"><div class="zk-scroll"><table class="zk-table">
@@ -312,7 +312,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
         <div class="zk-card"><table class="zk-table"><tr><th>{{ 'Company' | t }}</th><th>{{ 'Schema' | t }}</th></tr>
           <tr *ngFor="let u of unlinked"><td>{{ u.name }}</td><td>{{ u.schema_name }}</td></tr></table></div>
       </ng-container>
-      <p class="cc-ver">ZEO · {{ 'Version' | t }} {{ version }}</p>
+      <p class="cc-ver">ZEO Books · {{ 'Version' | t }} {{ version }}</p>
     </main>
   </div>
 </div>`,

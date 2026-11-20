@@ -178,7 +178,8 @@ export function paintColumns(heads: HTMLElement[], cols: PCol[], trs: HTMLTableR
     const th = heads[c.idx];
     if (!th) { continue; }
     const tds = trs.map(tr => cellsOf(tr)[c.idx]).filter(Boolean) as HTMLElement[];
-    const texts = tds.map(td => (td.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const all = tds.map(td => (td.innerText || '').replace(/\s+/g, ' ').trim());   // v1.79.2 read once, before any write (no layout per cell)
+    const texts = all.filter(Boolean);
     const lens = texts.map(x => x.length);
     const max = lens.length ? Math.max(...lens) : 0;
     const avg = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
@@ -198,14 +199,14 @@ export function paintColumns(heads: HTMLElement[], cols: PCol[], trs: HTMLTableR
       if (!hasCur && !tag) { tag = document.createElement('span'); tag.className = 'zl-cur'; tag.dataset['zl'] = 'cur'; th.insertBefore(tag, th.querySelector(':scope > .zl-sort')); }
       if (tag) { if (hasCur) { tag.remove(); } else { tag.textContent = ' (' + cur.code + ')'; } }
     } else { th.querySelector(':scope > .zl-cur')?.remove(); }
-    for (const td of tds) {
+    tds.forEach((td, ti) => {
       setKind(td, kind);
       if (money) { moneyCell(td, cur.decimals); }
       if ((kind === 'long' || kind === 'mid') && !td.querySelector('button, input, select, a, img, ul, ol, table')) {
-        const full = (td.innerText || '').trim();
+        const full = all[ti] || '';
         if (full.length > (kind === 'mid' ? 26 : 40) && td.getAttribute('title') === null) { td.setAttribute('title', full); td.dataset['zlTip'] = '1'; }   // v1.67.9 (screens)
       }
-    }
+    });
   }
 }
 

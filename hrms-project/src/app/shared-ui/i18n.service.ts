@@ -7,7 +7,7 @@ import { HttpClient, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from
 import { NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subscription, filter, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DomTranslator, EN_PACK, LangPack, currentPack, i18nLocalize, i18nMessage, i18nT, packLang, setPack } from './i18n-core';
+import { DomTranslator, EN_PACK, LangPack, currentPack, i18nLocalize, i18nMessage, i18nName, i18nT, packLang, setPack } from './i18n-core';
 
 export { i18nT, i18nLocalize, i18nOriginal, i18nOriginalAttr, EN_PACK } from './i18n-core';
 export type { LangPack } from './i18n-core';
@@ -34,7 +34,7 @@ const PACK_PREFIX = 'zeoLangPack:';
 const TOKEN_KEY = 'auth_token';
 const SCHEMA_KEY = 'selectedSchema';
 
-let LANG = 'en';
+let LANG = (() => { try { return window.localStorage.getItem('zeoLang') || 'en'; } catch { return 'en'; } })();   // v1.73.21: the first calls (before the pack is loaded) already ask in the last language used
 
 /** Current language code (for code without an injector, e.g. the interceptor). */
 export function i18nLang(): string { return LANG; }
@@ -231,6 +231,12 @@ export class TPipe implements PipeTransform {
   }
 }
 
+/** v1.73.21: {{ leaveType.name | zname }} – a seeded master name in the user's language (see i18nName). */
+@Pipe({ name: 'zname', standalone: true, pure: false })
+export class ZNamePipe implements PipeTransform {
+  transform(v: any): string { return i18nName(v); }
+}
+
 /** {{ d | zdate }} → the pack's date format (dd/MM/yyyy); {{ d | zdate:'datetime' }} adds the time. Digits stay 0-9. */
 @Pipe({ name: 'zdate', standalone: true, pure: false })
 export class ZDatePipe implements PipeTransform {
@@ -348,4 +354,4 @@ export class ZLangPickerComponent implements OnDestroy {
 export function startI18n(svc: I18nService): () => void { return () => { svc.ensure(); }; }
 
 /** Everything a template needs: add to a standalone component's imports or to an NgModule's imports. */
-export const I18N_UI = [TPipe, ZDatePipe, ZLangPickerComponent, ZQuickCreateDirective];   // + v1.73.5 "+ Create new …" in every master drop-down
+export const I18N_UI = [TPipe, ZDatePipe, ZNamePipe, ZLangPickerComponent, ZQuickCreateDirective];   // + v1.73.5 "+ Create new …" in every master drop-down

@@ -22,6 +22,14 @@
       </div>
 
       <div class="com_list mt-4">
+        <!-- v1.73.24: only the employees of the chosen visa branches; every establishment's file in one ZIP -->
+        <div class="py-visa" *ngIf="visaBranches.length" data-py-visa style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px">
+          <span class="py-muted" style="margin-inline-end:4px"><b>Visa branch</b></span>
+          <button type="button" class="py-btn sm" [class.primary]="!visaPick.length" (click)="visaAll()" data-py-visa-all>All</button>
+          <button type="button" *ngFor="let b of visaBranches" class="py-btn sm" [class.primary]="visaPick.includes(b.id)" (click)="visaToggle(b.id)" [attr.data-py-visa-b]="b.id">{{ b.name }}</button>
+          <span class="py-muted" style="margin-inline-start:8px" data-py-wpsby>{{ wpsBy === 'visa' ? 'One file per WPS establishment of the visa branch (Payroll controls).' : 'One file per WPS establishment of the working branch (Payroll controls).' }}</span>
+        </div>
+        <p class="py-msg ok" *ngIf="zipMsg" data-py-zipmsg>{{ zipMsg }}</p>
         <p class="py-msg err" *ngIf="wpsMsg">{{ wpsMsg }}</p>
         <div class="py-scroll">
           <table class="py-t" zPlain data-py-wpslist>
@@ -39,6 +47,7 @@
                   <ng-container *ngIf="ready(r)">
                     <button type="button" class="py-btn sm" [class.primary]="!r.wps.done" (click)="make(r)" data-py-wpsmake>{{ r.wps.done ? 'Check again' : 'Make' }}</button>
                     <button type="button" class="py-btn sm" style="margin-inline-start:6px" *ngIf="hasExportPermission && r.wps.done" (click)="download(r)" data-py-wpsdl>Download</button>
+                    <button type="button" class="py-btn sm" style="margin-inline-start:6px" *ngIf="hasExportPermission" [disabled]="zipBusy" (click)="downloadZip(r)" data-py-wpszip title="Every WPS establishment's SIF file of this run in one ZIP">ZIP (all files)</button>
                   </ng-container>
                   <span class="py-muted" *ngIf="!ready(r)">Approve the run first</span>
                 </td>
@@ -53,6 +62,7 @@
             <span class="py-tools">
               <button type="button" class="py-btn sm" *ngIf="hasExportPermission" (click)="downloadSIFStyledExcel()">Download Excel</button>
               <button type="button" class="py-btn sm primary" *ngIf="hasExportPermission" (click)="downloadSIFFile()" data-py-sifdl>Download SIF for the bank</button>
+              <button type="button" class="py-btn sm" *ngIf="hasExportPermission && ests().length > 1" [disabled]="zipBusy" (click)="downloadZip(selectedRun())" data-py-sifzip>Download all as ZIP</button>
               <button type="button" class="py-x" (click)="closeFile()" aria-label="Close">×</button></span></h3>
           <div *ngIf="ests().length > 1" class="py-ests" data-py-ests style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px">
             <span class="py-muted" style="align-self:center">One file per WPS establishment:</span>
@@ -66,6 +76,7 @@
             <div class="py-tile"><span>Bank routing code</span><b style="font-size:15px">{{ sifData.summary.routing_code }}</b></div>
             <div class="py-tile"><span>Left out</span><b [class.py-neg]="sifData.summary.skipped">{{ sifData.summary.skipped }}</b></div>
           </div>
+          <p class="py-muted" *ngIf="visaPick.length" data-py-visanote>Only the employees whose visa branch is {{ visaNames() }} (or, without a visa branch, whose working branch is).</p>
           <p class="py-msg err" *ngFor="let w of sifData.warnings || []">{{ w }}</p>
 
           <div *ngIf="sifData.skipped_employees?.length">

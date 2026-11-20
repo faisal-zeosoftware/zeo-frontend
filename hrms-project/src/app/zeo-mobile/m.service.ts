@@ -65,10 +65,10 @@ export class ZeoMobileService {
     try {
       info = await firstValueFrom(this.http.get<any>(`${u}/mobile/api/info/`).pipe(timeout(12000)));
     } catch (e: any) {
-      throw new Error(e?.status === 404 ? T('This server has ZEO older than 1.25.0. Ask your IT team to update it.')
-        : T('No ZEO server answered at {0}. Check the address and the internet connection.', u));
+      throw new Error(e?.status === 404 ? T('This server has ZEO Books older than 1.25.0. Ask your IT team to update it.')
+        : T('No ZEO Books server answered at {0}. Check the address and the internet connection.', u));
     }
-    if (info?.product !== 'ZEO') { throw new Error(T('No ZEO server answered at {0}. Check the address and the internet connection.', u)); }
+    if (info?.product !== 'ZEO') { throw new Error(T('No ZEO Books server answered at {0}. Check the address and the internet connection.', u)); }
     info.url = u;
     return info;
   }
@@ -222,7 +222,7 @@ export class ZeoMobileService {
   /** Fingerprint → unlock key from the keystore → new login from the server. */
   async unlock(): Promise<void> {
     const { NativeBiometric } = await import('@capgo/capacitor-native-biometric');
-    const c = await NativeBiometric.getSecureCredentials({ server: this.server(), reason: T('Sign in to ZEO'), title: T('Sign in to ZEO'), negativeButtonText: T('Use password') });
+    const c = await NativeBiometric.getSecureCredentials({ server: this.server(), reason: T('Sign in to ZEO Books'), title: T('Sign in to ZEO Books'), negativeButtonText: T('Use password') });
     const [dev, uid] = String(c.username).split(':');
     try {
       const r: any = await this.post('/mobile/api/unlock/', { device: Number(dev), uid, key: c.password }, false);

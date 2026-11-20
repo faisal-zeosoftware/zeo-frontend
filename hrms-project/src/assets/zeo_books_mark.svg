@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ZEO Books">
+  <defs><linearGradient id="zbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b34ad"/><stop offset="1" stop-color="#4a1769"/></linearGradient></defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#zbg)"/>
+  <path d="M32 21.5c-4.6-3.2-10.4-4.2-16-3.4v24.6c5.6-.8 11.4.2 16 3.4z" fill="#fff"/>
+  <path d="M32 21.5c4.6-3.2 10.4-4.2 16-3.4v24.6c-5.6-.8-11.4.2-16 3.4z" fill="#f3dfe0"/>
+  <path d="M19.5 25.2c3-.3 6 .2 8.8 1.4M19.5 30.2c3-.3 6 .2 8.8 1.4M19.5 35.2c3-.3 6 .2 8.8 1.4" stroke="#5c1e81" stroke-width="2" stroke-linecap="round" fill="none"/>
+  <rect x="35.5" y="33" width="3" height="6.5" rx="1.2" fill="#5c1e81"/>
+  <rect x="40" y="29.5" width="3" height="9.4" rx="1.2" fill="#5c1e81"/>
+  <rect x="44.5" y="25.5" width="3" height="12.8" rx="1.2" fill="#5c1e81"/>
+</svg>

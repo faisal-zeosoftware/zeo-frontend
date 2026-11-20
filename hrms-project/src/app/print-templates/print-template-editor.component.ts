@@ -30,7 +30,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
     <button class="lp-btn primary" *ngIf="!t.is_sample" (click)="save()" [disabled]="busy || !dirty"><mat-icon aria-hidden="true">save</mat-icon>{{ 'Save' | t }}</button>
   </div>
   <div class="lp-msg" *ngIf="msg" [class.err]="err" role="status">{{ msg }}</div>
-  <div class="lp-msg pt-ro" *ngIf="t.is_sample" role="note">{{ 'This is a sample of ZEO – it is read only. Make a copy to change it; you can try changes here and see them in the preview.' | t }}</div>
+  <div class="lp-msg pt-ro" *ngIf="t.is_sample" role="note">{{ 'This is a sample of ZEO Books – it is read only. Make a copy to change it; you can try changes here and see them in the preview.' | t }}</div>
 
   <div class="pt-split">
     <section class="pt-left">

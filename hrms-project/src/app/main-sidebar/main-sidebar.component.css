@@ -1861,6 +1861,9 @@ body.sidebar-open {
 .zcm-branches { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 12px; }
 .zcm-count { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #6b7185; margin-bottom: 2px; }
 .zcm-all { border: 0; background: none; color: #5b4fe0; font-weight: 600; font-size: 12px; cursor: pointer; padding: 2px 0; }
+.zcm-all:disabled { color: #a9abc0; cursor: default; }
+.zcm-btns { display: inline-flex; gap: 12px; }
+.zcm-hint { width: 100%; font-size: 12px; color: #b4560b; margin: 0 0 4px; }
 .zcm-branches .branch-option { margin: 0; padding: 4px 10px 4px 6px; border-radius: 16px; gap: 6px; }
 .zcm-branches .branch-option.on { border-color: #5b4fe0; background: #eef0ff; }
 .zcm-branches .branch-option mat-icon.check-box { font-size: 17px; width: 17px; height: 17px; color: #5b4fe0; }

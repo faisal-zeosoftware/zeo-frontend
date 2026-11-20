@@ -23,6 +23,7 @@ import { ZFormConfig, openZForm } from '../shared-ui/z-form.component';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { zToast } from '../shared-ui/z-toast';
 import { i18nT } from '../shared-ui/i18n-core';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 const REC = '/payroll-plus/api/recoveries/';
 const SPL = '/payroll-plus/api/pay-splits/';
@@ -67,7 +68,7 @@ const TABS = [
 @Component({
   selector: 'app-pay163',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [`
 .pc-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 12px; }
@@ -195,15 +196,16 @@ const TABS = [
     <div class="t62-body" *ngIf="tab === 'rec-import' || tab === 'split-import'">
       <div class="pc-card">
         <h2>{{ tab === 'rec-import' ? T('Recoveries from Excel') : T('Salary splits from Excel') }}</h2>
-        <p *ngIf="tab === 'rec-import'">One row per recovery: employee code, component code (a deduction), total, start month (YYYY-MM), months or amount per month, monthly cap, exit action (deduct / write_off), reason. Check the file first (dry run) – nothing is saved; then apply the rows without errors.</p>
-        <p *ngIf="tab === 'split-import'">One row per split: employee code, method (bank_transfer, cash, cheque, an own method code or none), IBAN or account, bank name, routing code, amount or percent, from date, note. The IBAN is checked (UAE: AE + 21 digits, check digits). Check the file first (dry run) – nothing is saved; then apply the rows without errors.</p>
+        <p *ngIf="tab === 'rec-import'">One row per recovery: employee code, component code (a deduction), total, start month (YYYY-MM), months or amount per month, monthly cap, exit action (deduct / write_off), reason. Press Test first – every row is checked and nothing is saved (green: all correct; red: each line with what to fix, and a file to download); then import the correct rows.</p>
+        <p *ngIf="tab === 'split-import'">One row per split: employee code, method (bank_transfer, cash, cheque, an own method code or none), IBAN or account, bank name, routing code, amount or percent, from date, note. The IBAN is checked (UAE: AE + 21 digits, check digits). Press Test first – every row is checked and nothing is saved (green: all correct; red: each line with what to fix, and a file to download); then import the correct rows.</p>
         <div class="pc-row">
           <label>File (Excel or CSV)<input type="file" accept=".csv,.xlsx" (change)="pick($event)" data-p163-file></label>
           <button type="button" class="t62-btn" (click)="template()" data-p163-template>Download the template</button>
-          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-p163-dry>Check the file (dry run)</button>
-          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-p163-apply>Apply the rows without errors</button>
+          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-p163-dry>Test</button>
+          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-p163-apply>Import the correct rows</button>
         </div>
         <p class="pc-sum" *ngIf="imp" data-p163-imp-sum>{{ impSummary() }}</p>
+        <z-import-check [result]="imp" [file]="file" [table]="false"></z-import-check>
       </div>
       <div class="table-responsive" *ngIf="imp">
         <table class="table hr-table" data-p163-imp>

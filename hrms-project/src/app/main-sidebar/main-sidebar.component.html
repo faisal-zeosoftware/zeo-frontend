@@ -64,9 +64,9 @@
     <div class="nav_mov">
       <a class="navbar-brand d-flex align-items-center m-0">
         <img
-          src="assets/zeo_logo_new.png"
-          height="40"
-          alt="HRMS Logo"
+          src="assets/zeo_books_logo_light.svg"
+          height="38"
+          alt="ZEO Books"
           loading="lazy"
         />
       </a>
@@ -333,9 +333,9 @@
       <div class="nav_mov">
         <a class="navbar-brand m-0">
           <img
-            src="assets/zeo_logo_new.png"
-            height="32"
-            alt="HRMS Logo"
+            src="assets/zeo_books_logo_light.svg"
+            height="30"
+            alt="ZEO Books"
             loading="lazy"
           />
         </a>
@@ -665,7 +665,11 @@
         <div class="branch-wrapper zcm-branches" *ngIf="expandedSchemaIndex === userDetailss.indexOf(data) && data.branches?.length > 1">
           <div class="zcm-count">
             <span>{{ '{0} of {1} branches' | t: branchesOn(data) : data.branches.length }}</span>
-            <button type="button" class="zcm-all" *ngIf="data.schema_name === selectedSchema && branchesOn(data) < data.branches.length" (click)="allBranches(data, $event)">{{ 'All branches' | t }}</button>
+            <span class="zcm-btns" *ngIf="data.schema_name === selectedSchema"><!-- v1.73.20 Select all / Unselect all -->
+              <button type="button" class="zcm-all" data-zcm-all [disabled]="branchesOn(data) === data.branches.length" (click)="allBranches(data, $event)">{{ 'Select all' | t }}</button>
+              <button type="button" class="zcm-all" data-zcm-none [disabled]="branchesOn(data) === 0" (click)="unselectAllBranches(data, $event)">{{ 'Unselect all' | t }}</button></span>
+          </div>
+          <div class="zcm-hint" *ngIf="noneTicked && data.schema_name === selectedSchema">{{ 'Tick the branches to work in.' | t }}
           </div>
           <div class="branch-option multi-select" *ngFor="let branch of data.branches" [class.on]="isBranchOn(data, branch)"
                (click)="!isLoadingEss && toggleBranchSelection(data, branch, $event)">

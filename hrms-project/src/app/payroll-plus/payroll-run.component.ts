@@ -21,6 +21,8 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
+import { PayProgressComponent, progressToken } from './pay-progress.component';   // v1.75.1 calculation progress
+import { HttpHeaders } from '@angular/common/http';
 import { exportExcel } from '../shared-ui/z-export';   // v1.62.10 (item 173)
 import { zToast } from '../shared-ui/z-toast';
 import { i18nT } from '../shared-ui/i18n-core';
@@ -29,7 +31,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 @Component({
   selector: 'app-payroll-run',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent, TPipe],   // v1.62.0 ui t
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent, TPipe, PayProgressComponent],   // v1.62.0 ui t
   styleUrls: ['../leave-policy/leave-policy.css', './pay162.css'],
   template: `
 <div class="container">
@@ -52,6 +54,12 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
     <div class="com_list mt-4" *ngIf="r">
       <p class="py-msg" *ngIf="msg" [class.err]="msgErr" role="status">{{ msg }}</p>
       <p class="py-msg err" *ngFor="let w of warnings()">{{ w.text }}</p>
+      <!-- v1.75.1 calculated in the background: "Calculating 500 of 5,000 employees"; a stopped calculation is continued -->
+      <py-progress *ngIf="progressTok()" [token]="progressTok()" (ended)="calcEnded($event)"></py-progress>
+      <div class="py-msg err" *ngIf="!progressTok() && r.missing_payslips" data-py-missing>
+        {{ r.missing_payslips | number }} {{ 'employees of this run have no payslip yet – the calculation stopped before them.' | t }}
+        <button type="button" class="py-btn sm primary" style="margin-inline-start:8px" [disabled]="busy" (click)="continueCalc()" data-py-continue>{{ 'Continue calculation' | t }}</button>
+      </div>
 
       <div class="py-tiles" data-py-tiles>
         <div class="py-tile"><span>Employees</span><b>{{ r.tiles.employees }}</b><small *ngIf="r.previous">{{ r.previous.headcount }} in {{ r.previous.period }}</small></div>
@@ -196,6 +204,24 @@ export class PayrollRunComponent implements OnInit {
     this.route.paramMap.subscribe(p => { this.id = Number(p.get('id')); this.load(); });
   }
 
+  // v1.75.1 background calculation
+  calcTok = '';
+  progressTok(): string { return this.calcTok || this.r?.calculating?.token || ''; }
+  calcEnded(p: any): void {
+    this.calcTok = '';
+    if (p && p.status === 'done') { this.say(`The payroll is calculated – ${p.total} employee(s).`); }
+    this.load();
+  }
+  async continueCalc(): Promise<void> {
+    this.busy = true; this.msg = '';
+    const tok = progressToken();
+    try {
+      const d: any = await firstValueFrom(this.http.post(apiUrl(`payroll-plus/api/run-progress/continue/${this.id}/`), {}, { headers: new HttpHeaders({ 'X-Zeo-Progress': tok }) }));
+      this.calcTok = d.progress_token || tok;
+    } catch (e) { this.say(errText(e, 'The calculation could not be continued.'), true); }
+    this.busy = false; this.cd.markForCheck();
+  }
+
   async load(): Promise<void> {
     this.loading = true;
     try { this.r = await firstValueFrom(this.http.get(wsUrl(`runs/${this.id}/`))); }
@@ -325,7 +351,9 @@ export class PayrollRunComponent implements OnInit {
     if (!(await zConfirm('Recalculate this payroll? The payslips are calculated again from the current salaries, attendance, leave, loans and overtime.'))) { return; }
     this.busy = true; this.msg = '';
     try {
-      const n: any = await firstValueFrom(this.http.post(wsUrl(`runs/${this.id}/recalculate/`), {}));
+      const tok = progressToken();
+      const n: any = await firstValueFrom(this.http.post(wsUrl(`runs/${this.id}/recalculate/`), { background: true }, { headers: new HttpHeaders({ 'X-Zeo-Progress': tok }) }));
+      if (n.background) { this.calcTok = n.progress_token || tok; await this.load(); this.busy = false; this.cd.markForCheck(); return; }
       await this.load();
       this.say(`The payroll is calculated again – ${n.payslips} payslip(s).`);
     } catch (e) { this.say(errText(e, 'The payroll could not be recalculated.'), true); }

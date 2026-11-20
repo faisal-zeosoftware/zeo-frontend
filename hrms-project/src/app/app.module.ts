@@ -40,6 +40,8 @@ import { ToastrModule } from 'ngx-toastr';
 import { AuthGuard } from './auth.guard';
 import { AuthenticationService } from './login/authentication.service';
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
+import { ZJobInterceptor } from './shared-ui/z-job.interceptor';
+import { ZImportCheckComponent } from './shared-ui/z-import-check';
 import { ErrorHandler } from '@angular/core';
 import { ZStaleBuildHandler } from './shared-ui/z-stale-build.handler';   // v1.32.1: reload once after a deploy
 import { ZBusyInterceptor } from './shared-ui/z-busy.interceptor';   // v1.28.1
@@ -114,6 +116,7 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { EmployeeDashboardComponent } from './employee-dashboard/employee-dashboard.component';
 import { EssDashboardComponent } from './hr-modules/dashboards/ess-dashboard.component';
 import { ZListDirective } from './shared-ui/z-list.directive';
+import { ZMultiAllDirective } from './shared-ui/z-multi-all.directive';   // v1.73.20 Select all / Unselect all in every multi-choice list
 import { ZImportButtonComponent } from './shared-ui/z-import-button.component';   // v1.67.17
 import { ZAskComponent } from './shared-ui/z-ask.component';
 import { ZAppLauncherComponent } from './shared-ui/z-app-launcher.component';   // v1.20.0
@@ -196,6 +199,7 @@ import { NotificationSettingsComponent } from './notification-settings/notificat
 import { SalaryOptionsComponent } from './salary-options/salary-options.component';
 import { LeaveBalanceComponent } from './leave-balance/leave-balance.component';
 import { EmailConfigurationComponent } from './email-configuration/email-configuration.component';
+import { ZCompanyEmailComponent } from './shared-ui/z-company-email.component';   // v1.79.5
 import { ImmediateRejectionComponent } from './immediate-rejection/immediate-rejection.component';
 import { LeaveApprovalsReportComponent } from './leave-approvals-report/leave-approvals-report.component';
 import { EmployeeLeaveRejoinComponent } from './employee-leave-rejoin/employee-leave-rejoin.component';
@@ -538,12 +542,15 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
 
   ],
   imports: [
+    ZCompanyEmailComponent,   // v1.79.5
+    ZImportCheckComponent,   // v1.79.2 the Test result on the older upload screens
     ZOrgFiltersComponent,   // v1.73.7
     ZEmpSalaryFieldsComponent,   // v1.73.8 salary in New employee the shared Branch / Category / Department / Location / Employee filters
     ZImpBannerComponent,   // v1.52.0
     ZJobProgressComponent,   // v1.62.1 company job progress
     EssDashboardComponent,
     ZListDirective,
+    ZMultiAllDirective,
     ZImportButtonComponent,   // v1.67.17 Import on screens without a list table
     ZAskComponent,
     ZAppLauncherComponent,   // v1.20.0 app launcher (HRMS / Projects / Settings)
@@ -613,6 +620,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
       useClass: AuthInterceptor,
       multi: true,
     },
+    { provide: HTTP_INTERCEPTORS, useClass: ZJobInterceptor, multi: true },   // v1.79.1 large uploads of the screens' own imports: followed in the background
     { provide: HTTP_INTERCEPTORS, useClass: ZListRecorderInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: ZQuickSourceInterceptor, multi: true },   // v1.73.5: which API each drop-down list came from
     { provide: HTTP_INTERCEPTORS, useClass: I18nInterceptor, multi: true },   // v1.15.0: X-Language on every API call

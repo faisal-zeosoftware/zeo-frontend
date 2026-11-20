@@ -336,7 +336,7 @@ export class ZMyAccountComponent extends ZAdminBase implements OnInit {
       this.say(`Cleared (${r.cleared} recently viewed).`);
     });
   }
-  async myData(): Promise<void> { await this.act(() => downloadBlob(this.http, this.u('/zeo-admin/api/privacy/export/me/'), 'zeo-my-data.zip'), 'The zip is downloaded.'); }
+  async myData(): Promise<void> { await this.act(() => downloadBlob(this.http, this.u('/zeo-admin/api/privacy/export/me/'), 'zeo-books-my-data.zip'), 'The zip is downloaded.'); }
   copyCodes(): void { try { navigator.clipboard.writeText(this.codes.join('\n')); this.say('Copied.'); } catch { this.say('Select the codes and copy them.', true); } }
   async endOne(s: any): Promise<void> { if (await this.act(() => this.post('/users/sessions/', { action: 'end', id: s.id }), 'Signed out there.')) { await this.loadSessions(); } }
   async endOthers(): Promise<void> {
@@ -437,7 +437,7 @@ export class ZMyAccountComponent extends ZAdminBase implements OnInit {
   <ng-container *ngIf="p">   <!-- v1.62.0 -->
   <section class="zad-card" data-sessions62>
     <h3><mat-icon>timer</mat-icon>Sessions</h3>
-    <p class="zad-muted">{{ 'Sign-in tokens last {0} minutes and are renewed while ZEO is in use; a used refresh token cannot be used again. HTTPS on the server: {1}.' | t:[p.access_minutes, p.https ? ('yes' | t) : ('no – ask the server administrator (ZEO_HTTPS)' | t)] }}</p>
+    <p class="zad-muted">{{ 'Sign-in tokens last {0} minutes and are renewed while ZEO Books is in use; a used refresh token cannot be used again. HTTPS on the server: {1}.' | t:[p.access_minutes, p.https ? ('yes' | t) : ('no – ask the server administrator (ZEO_HTTPS)' | t)] }}</p>
     <div class="zad-grid">
       <label>Sign out after … minutes without use (0 = off)<input type="number" min="0" max="1440" [(ngModel)]="p.idle_minutes" data-idle></label>
       <label>Administrators: sign in again every … hours (0 = like everybody)<input type="number" min="0" max="720" [(ngModel)]="p.admin_session_hours" data-admin-hours></label>

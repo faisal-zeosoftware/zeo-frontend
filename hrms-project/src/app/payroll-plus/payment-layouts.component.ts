@@ -132,7 +132,7 @@ const schema = () => localStorage.getItem('selectedSchema') || '';
         </div>
 
         <h3 style="font-size:14px;margin:16px 0 4px">{{ 'Check against a sample' | t }}</h3>
-        <p class="bf-muted" style="margin:0 0 6px">{{ 'Upload the bank’s sample file: ZEO compares its records, the number of fields of each record, the widths (fixed width), the separator and the line ends with this layout.' | t }}</p>
+        <p class="bf-muted" style="margin:0 0 6px">{{ 'Upload the bank’s sample file: ZEO Books compares its records, the number of fields of each record, the widths (fixed width), the separator and the line ends with this layout.' | t }}</p>
         <div class="bf-bar"><input type="file" (change)="sample($any($event.target).files?.[0])" data-pl-sample [disabled]="busy"></div>
         <div *ngIf="cmp" data-pl-compare>
           <div class="bf-note" [style.background]="cmp.ok ? '#ecfdf3' : null" [style.color]="cmp.ok ? '#1f7a4d' : null">{{ cmp.file }}: {{ cmp.ok ? ('The sample matches the layout' | t) : ('Differences found' | t) }} · {{ cmp.records }} {{ 'records' | t }}</div>

@@ -14,11 +14,16 @@ export const ZA_APPS: Record<string, { title: string; icon: string }> = {
   'zeo-people': { title: 'People', icon: 'diversity_3' },   // v1.36.0
   'zeo-masters': { title: 'Business partners', icon: 'diversity_2' },   // v1.41.0 shared masters under every business app
   'zeo-hr': { title: 'HR operations', icon: 'gavel' },   // v1.48.0
+  'zeo-inventory': { title: 'Inventory', icon: 'warehouse' },   // v1.75.0
+  'zeo-ledger': { title: 'Accounting', icon: 'account_balance' },   // v1.76.0
+  'zeo-sales': { title: 'Sales', icon: 'point_of_sale' },   // v1.77.0
+  'zeo-purchase': { title: 'Purchase', icon: 'shopping_cart' },   // v1.78.0
+  'zeo-manufacturing': { title: 'Manufacturing', icon: 'precision_manufacturing' },   // v1.79.0
 };
 
 /** The app (slug) of a page URL: /main-sidebar/zeo-crm/... → zeo-crm. */
 export function appOf(url: string): string {
-  const m = /\/(zeo-crm|zeo-property|zeo-maintenance|zeo-assets|zeo-people|zeo-masters|zeo-hr)(\/|$|\?)/.exec(url || '');
+  const m = /\/(zeo-crm|zeo-property|zeo-maintenance|zeo-assets|zeo-people|zeo-masters|zeo-hr|zeo-inventory|zeo-ledger|zeo-sales|zeo-purchase|zeo-manufacturing)(\/|$|\?)/.exec(url || '');
   return m ? m[1] : 'zeo-crm';
 }
 
@@ -61,6 +66,13 @@ export class ZaClient {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
   download(fileId: number, name: string): Promise<void> { return this.file(`files/${fileId}/`, name); }
+  /** v1.79.3 the notice "Export ready" downloads the file written in the background */
+  async jobFile(token: string, name: string): Promise<void> {
+    const blob = await firstValueFrom(this.http.get(`${environment.apiBaseUrl}/tools/api/import/job/${encodeURIComponent(token)}/file/?schema=${encodeURIComponent(this.schema)}`, { responseType: 'blob' }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
 }
 
 @Injectable({ providedIn: 'root' })

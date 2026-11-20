@@ -339,7 +339,7 @@ type Tab = 'company' | 'policy' | 'fares' | 'check' | 'provision' | 'travel' | '
   <!-- ================= v1.67.22 (pending C12): family relations ================= -->
   <ng-container *ngIf="tab === 'relations'">
     <div class="card" style="margin-top:16px">
-      <p class="mut" style="padding:14px 18px 0;margin:0;font-size:12.5px">{{ 'Family tickets cover the spouse and the children. The relation of a family record is free text; ZEO reads spouse / child from the words (English and Arabic). Set it here when the words are not clear – your choice wins.' | t }}</p>
+      <p class="mut" style="padding:14px 18px 0;margin:0;font-size:12.5px">{{ 'Family tickets cover the spouse and the children. The relation of a family record is free text; ZEO Books reads spouse / child from the words (English and Arabic). Set it here when the words are not clear – your choice wins.' | t }}</p>
       <label class="sw" style="padding:8px 18px 0"><input type="checkbox" [(ngModel)]="relOpen" (change)="loadRelations()" data-rel-open> <span>{{ 'Only the ones not recognised' | t }}</span></label>
       <div class="tblw">
       <table class="lt" *ngIf="rels.length" data-rels>

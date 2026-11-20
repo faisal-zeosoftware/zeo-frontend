@@ -200,6 +200,29 @@ export function i18nT(text: any, params?: any[] | Record<string, any> | null): s
   return fill(v ?? s, params);
 }
 
+/** v1.73.21 – the name of a master record ZEO seeds (leave types, document types, public holidays, nationalities, default
+ *  dashboards): its pack term when the name is exactly a term ("Annual Leave" → "إجازة سنوية"), also with a year and
+ *  "(expected)" after it ("Eid al-Fitr 2027 (expected)"). A name the company typed itself has no term and stays as entered –
+ *  no word-by-word or template translation of data. */
+export function i18nName(name: any): string {
+  if (name === null || name === undefined) { return ''; }
+  const s = String(name);
+  if (PACK.lang === 'en' || !HAS_LETTER.test(s)) { return s; }
+  const exact = (x: string): string | null => {
+    const k = x.replace(WS, ' ').trim();
+    const v = MAP.get(k) ?? LOWER.get(k.toLowerCase());
+    return v !== undefined && !/\{\d+\}/.test(k) ? v : null;
+  };
+  const whole = exact(s);
+  if (whole !== null) { return whole; }
+  const m = /^(.+?)(?:\s+(\d{4}))?(?:\s+\((expected|estimated)\))?$/i.exec(s.trim());
+  if (m && (m[2] || m[3])) {
+    const base = exact(m[1]);
+    if (base !== null) { return base + (m[2] ? ' ' + m[2] : '') + (m[3] ? ' ' + (exact('(' + m[3].toLowerCase() + ')') ?? '(' + m[3] + ')') : ''); }
+  }
+  return s;
+}
+
 /** A message for alert() / confirm(): whole text, else its first line / the part before ': ' translated. */
 export function i18nMessage(msg: any): any {
   if (typeof msg !== 'string' || PACK.lang === 'en') { return msg; }

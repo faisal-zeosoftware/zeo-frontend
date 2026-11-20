@@ -81,7 +81,7 @@ const FLAG_LABEL: Record<string, string> = { gratuity: 'Gratuity', pension: 'Pen
         <span class="zc-err" *ngIf="nerr['like']">{{ nerr['like'] }}</span></label>
       <button type="button" class="lv-btn primary" (click)="add()" [disabled]="busy" data-zc-add>{{ 'Add category' | t }}</button>
     </div>
-    <p *ngIf="kind === 'payroll'" style="font-size:12px;color:var(--mut);margin:12px 0 0">{{ 'The ticks start as ZEO calculated before: gratuity, leave salary and encashment on Basic; pension on Basic, housing and transport; bonus, commission, overtime and other one-off pay as WPS variable pay.' | t }}</p>
+    <p *ngIf="kind === 'payroll'" style="font-size:12px;color:var(--mut);margin:12px 0 0">{{ 'The ticks start as ZEO Books calculated before: gratuity, leave salary and encashment on Basic; pension on Basic, housing and transport; bonus, commission, overtime and other one-off pay as WPS variable pay.' | t }}</p>
   </div>
 </div>`,
 })

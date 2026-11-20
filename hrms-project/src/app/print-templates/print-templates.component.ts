@@ -55,7 +55,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
         <header class="pt-ghead">
           <div>
             <h2>{{ current?.label | t }} <span class="pt-ar">{{ current?.label_ar }}</span></h2>
-            <p>{{ 'Samples of ZEO are read only – make a copy to change one. The default is used for every print of this document.' | t }}</p>
+            <p>{{ 'Samples of ZEO Books are read only – make a copy to change one. The default is used for every print of this document.' | t }}</p>
           </div>
         </header>
         <p class="lp-muted" *ngIf="loading">{{ 'Loading the designs…' | t }}</p>
@@ -88,7 +88,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
                 <button class="lp-btn" *ngIf="!t.is_sample && renaming !== t.id" (click)="startRename(t)">{{ 'Rename' | t }}</button>
                 <button class="lp-btn" *ngIf="renaming === t.id" (click)="rename(t)">{{ 'Save name' | t }}</button>
                 <button class="lp-btn danger" *ngIf="!t.is_sample" (click)="remove(t)">{{ 'Delete' | t }}</button>
-                <button class="lp-btn" *ngIf="t.is_sample" (click)="reset(t)" [title]="'Back to the design of ZEO' | t">{{ 'Reset' | t }}</button>
+                <button class="lp-btn" *ngIf="t.is_sample" (click)="reset(t)" [title]="'Back to the design of ZEO Books' | t">{{ 'Reset' | t }}</button>
               </div>
             </div>
           </article>
@@ -276,8 +276,8 @@ export class PrintTemplatesComponent implements OnInit, OnDestroy {
   }
 
   async reset(t: PtTemplate): Promise<void> {
-    if (!(await zConfirm(i18nT('Bring this sample back to the design of ZEO?')))) { return; }
-    this.api.reset(t.id).subscribe({ next: () => { this.ok(i18nT('The sample is back to the design of ZEO.')); this.load(); }, error: e => this.fail(e) });
+    if (!(await zConfirm(i18nT('Bring this sample back to the design of ZEO Books?')))) { return; }
+    this.api.reset(t.id).subscribe({ next: () => { this.ok(i18nT('The sample is back to the design of ZEO Books.')); this.load(); }, error: e => this.fail(e) });
   }
 
   refreshMeta(): void { this.api.meta().subscribe(m => { this.meta = m; this.cd.markForCheck(); }); }

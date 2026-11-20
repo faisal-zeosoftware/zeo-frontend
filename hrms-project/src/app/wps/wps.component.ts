@@ -2,7 +2,8 @@ import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar da
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { errText, wsUrl } from '../payroll-plus/pay162';   // v1.62.0 payroll
+import { apiUrl, errText, wsUrl } from '../payroll-plus/pay162';   // v1.62.0 payroll
+import { i18nT } from '../shared-ui/i18n-core';   // v1.73.24
 import { CountryService } from '../country.service';
 import { AuthenticationService } from '../login/authentication.service';
 import { HttpClient } from '@angular/common/http';
@@ -251,6 +252,7 @@ fetchSIFData(): void {
 
   const payload: any = { payroll_run_id: this.selectedPayrollId };
   if (this.estBranches.length) { payload.branch_ids = this.estBranches; }   // v1.67.19: the file of one WPS establishment
+  if (this.visaPick.length) { payload.visa_branch_ids = this.visaPick; }   // v1.73.24: only the chosen visa branches
 
   this.leaveervice.postSIFData(payload, selectedSchema).subscribe(
     (response: any) => {
@@ -526,6 +528,7 @@ downloadSIFFile(): void {
     try {
       const d: any = await firstValueFrom(this.http2.get(wsUrl('runs/')));
       this.wpsRuns = d.runs || [];
+      this.visaBranches = d.visa_branches || []; this.wpsBy = d.wps_by || 'branch';   // v1.73.24
       const q = Number(this.route.snapshot.queryParamMap.get('run') || 0);
       if (q && !this.sifData && this.wpsRuns.some(r => r.id === q)) { this.make(this.wpsRuns.find(r => r.id === q)); }
     } catch (e) { this.wpsMsg = errText(e, 'The payroll runs could not be loaded.'); }
@@ -542,6 +545,30 @@ downloadSIFFile(): void {
   pickEst(g: any): void { this.estBranches = [...g.branch_ids]; this.sifData = null; this.fetchSIFData(); }
   make(r: any): void { this.selectedPayrollId = r.id; this.estBranches = []; this.sifData = null; this.fetchSIFData(); }
   download(r: any): void { this.selectedPayrollId = r.id; this.estBranches = []; this.sifData = null; this.downloadAfterFetch = true; this.fetchSIFData(); }
+  // v1.73.24: visa branch filter and every establishment's file in one ZIP
+  visaBranches: { id: number; name: string }[] = [];
+  visaPick: number[] = [];
+  wpsBy = 'branch';
+  zipBusy = false;
+  zipMsg = '';
+  visaNames(): string { return this.visaBranches.filter(b => this.visaPick.includes(b.id)).map(b => b.name).join(', '); }
+  visaToggle(id: number): void { const i = this.visaPick.indexOf(id); if (i > -1) { this.visaPick.splice(i, 1); } else { this.visaPick.push(id); } this.visaChanged(); }
+  visaAll(): void { this.visaPick = []; this.visaChanged(); }
+  private visaChanged(): void { this.zipMsg = ''; if (this.sifData && this.selectedPayrollId) { this.estBranches = []; this.sifData = null; this.fetchSIFData(); } this.cd.markForCheck(); }
+  async downloadZip(r: any): Promise<void> {
+    if (!r) { return; }
+    this.zipBusy = true; this.zipMsg = ''; this.wpsMsg = ''; this.cd.markForCheck();
+    try {
+      const d: any = await firstValueFrom(this.http2.post(apiUrl('payroll-plus/api/bank-files/zip/'), { run: r.id, visa_branch_ids: this.visaPick }));
+      const bin = atob(d.content_b64); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+      FileSaver.saveAs(new Blob([bytes], { type: 'application/zip' }), d.file_name);
+      const n = (d.files || []).length; const emp = (d.files || []).reduce((a: number, f: any) => a + (f.employees || 0), 0);
+      this.zipMsg = i18nT('{0} file(s) in {1} – {2} employees.', [n, d.file_name, emp]);
+      this.loadRuns();
+    } catch (e) { this.wpsMsg = errText(e, 'The ZIP could not be made.'); }
+    this.zipBusy = false; this.cd.markForCheck();
+  }
   closeFile(): void { this.sifData = null; this.estBranches = []; this.selectedPayrollId = null; this.router.navigate([], { relativeTo: this.route, queryParams: { run: null } }); }
   private async logMade(kind: string): Promise<void> {
     const s = this.sifData?.summary; const id = this.selectedPayrollId;

@@ -6,6 +6,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { ZaCameraComponent } from './za-assets.component';
 import { ZaApiService, ZaClient, base, day, stClass, when } from './za-api.service';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /** v1.34.0 – Asset Management release 2 screens: maintenance calendar, field (mobile) screen with offline queue,
  *  Excel import and the helpdesk mailbox. */
@@ -272,7 +273,7 @@ export class ZaFieldComponent implements OnInit, OnDestroy {
 @Component({
   selector: 'app-za-asset-import',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, FormsModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
@@ -287,10 +288,11 @@ export class ZaFieldComponent implements OnInit, OnDestroy {
         <p class="hs-muted">{{ kind === 'assets' ? 'Category and location by code; the HR asset is made for each line, like the New asset form.' : 'Parts by code (existing codes are updated); opening quantity goes into the store code with its unit cost.' }}</p>
         <div class="hs-acts"><button type="button" class="ex-btn" (click)="template()">Download template</button>
           <label class="ex-btn" style="cursor:pointer">{{ file ? file.name : 'Choose file…' }}<input type="file" accept=".xlsx" hidden (change)="file = $any($event.target).files[0]; res = null"></label></div>
-        <div class="hs-acts" style="margin-top:10px"><button type="button" class="ex-btn" [disabled]="!file || busy" (click)="run(true)">Check</button>
+        <div class="hs-acts" style="margin-top:10px"><button type="button" class="ex-btn" [disabled]="!file || busy" (click)="run(true)" data-za-test>Test</button>
           <button type="button" class="ex-btn primary" [disabled]="!file || busy" (click)="run(false)">Import</button></div>
         <p class="hs-note err" *ngIf="msg">{{ msg }}</p>
         <ng-container *ngIf="res">
+        <z-import-check [result]="res" [file]="file" [table]="false"></z-import-check>
           <p class="hs-note" [ngClass]="res.errors.length ? 'info' : 'ok'">{{ res.checked !== undefined ? res.checked + ' line(s) are fine' : res.imported + ' line(s) imported' }}{{ res.errors.length ? ', ' + res.errors.length + ' with errors' : '' }}.</p>
           <table class="hs-table" zPlain *ngIf="res.errors.length"><tr><th>Line</th><th>Error</th></tr><tr *ngFor="let e of res.errors"><td>{{ e.line }}</td><td>{{ e.error }}</td></tr></table>
         </ng-container>

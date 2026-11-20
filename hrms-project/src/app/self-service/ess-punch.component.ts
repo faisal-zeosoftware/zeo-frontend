@@ -240,7 +240,7 @@ export class EssPunchComponent implements OnInit, OnDestroy {
     <label class="sub">{{ 'Face match threshold (lower is stricter)' | t }}
       <input type="number" min="0.3" max="0.7" step="0.05" [(ngModel)]="s.threshold" [disabled]="!s.face" class="es-input" style="max-width:110px" data-eps-threshold></label>
     <label class="sub"><input type="checkbox" [(ngModel)]="s.liveness" [disabled]="!s.face" data-eps-liveness> {{ 'Liveness check: the employee blinks once before the punch (a photo held to the camera is refused)' | t }}</label>
-    <p class="es-muted">{{ 'Faces registered:' | t }} {{ s.faces_registered || 0 }}. {{ 'A recorded video could still pass the face check – use it together with the location (geofence) or IP rules of the attendance rule.' | t }} {{ 'Switch it on once every phone has the updated ZEO app – an older app cannot send the blink and its face punches would be refused.' | t }}</p>
+    <p class="es-muted">{{ 'Faces registered:' | t }} {{ s.faces_registered || 0 }}. {{ 'A recorded video could still pass the face check – use it together with the location (geofence) or IP rules of the attendance rule.' | t }} {{ 'Switch it on once every phone has the updated ZEO Books app – an older app cannot send the blink and its face punches would be refused.' | t }}</p>
     <div><button type="button" class="es-btn primary" (click)="save()" [disabled]="busy" data-eps-save>{{ 'Save' | t }}</button></div>
   </div>
 </div>`,

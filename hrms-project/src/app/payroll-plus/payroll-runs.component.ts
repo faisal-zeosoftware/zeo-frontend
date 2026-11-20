@@ -6,18 +6,20 @@
  * API: payroll-plus/api/workspace/runs/?year=   (read-only summary)
  */
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
+import { PayProgressComponent, progressToken } from './pay-progress.component';   // v1.75.1 calculation progress
+import { HttpHeaders } from '@angular/common/http';
 
 @Component({
   selector: 'app-payroll-runs',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, PayStepsComponent, PayProgressComponent],
   styleUrls: ['../leave-policy/leave-policy.css', './pay162.css'],
   template: `
 <div class="container">
@@ -41,6 +43,12 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
 
     <div class="com_list mt-4">
       <p class="py-msg" *ngIf="msg" [class.err]="msgErr" role="status">{{ msg }}</p>
+      <!-- v1.75.1 calculations running in the background (any user's) – "500 of 5,000 employees" -->
+      <div *ngFor="let j of jobs; trackBy: jobKey" data-py-jobs>
+        <div class="py-muted" style="margin:0 0 4px"><b>{{ j.label || 'Payroll run' }}</b><span *ngIf="j.by"> · started by {{ j.by }}</span>
+          · <a class="py-link" (click)="openId(j.run_id)">Open the run</a></div>
+        <py-progress [token]="j.token" (ended)="jobEnded()"></py-progress>
+      </div>
       <div class="py-runs" *ngIf="shown().length" data-py-runs>
         <ng-container *ngFor="let r of shown(); let i = index">
           <div class="py-month" *ngIf="i === 0 || shown()[i - 1].period !== r.period">{{ r.period }}</div>
@@ -53,7 +61,7 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
             </div>
             <div class="stg">
               <py-steps [steps]="r.steps" [mini]="true"></py-steps>
-              <div class="txt" [class.done]="r.stage === 'done'" data-py-stage>{{ r.stage_text }}</div>
+              <div class="txt" [class.done]="r.stage === 'done'" data-py-stage>{{ r.calculating ? ('Calculating ' + (r.calculating.done | number) + ' of ' + (r.calculating.total | number) + ' employees') : r.stage_text }}</div>
               <div class="py-muted" *ngIf="r.prepared_by"><span>Prepared by</span> {{ short(r.prepared_by) }}</div>
             </div>
             <div class="fig"><span>Employees</span><b>{{ r.headcount }}</b></div>
@@ -78,7 +86,7 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
   </div>
 </div>
 
-<div class="py-dlg-back" *ngIf="dlg" (click)="dlg = false" data-py-dialog>
+<div class="py-dlg-back" *ngIf="dlg" (click)="calcToken ? closeCalc() : (dlg = false)" data-py-dialog>
   <div class="py-dlg" role="dialog" aria-modal="true" aria-labelledby="pyNewT" (click)="$event.stopPropagation()">
     <header>
       <div><h2 id="pyNewT">New payroll run</h2>
@@ -87,7 +95,8 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
     </header>
     <div class="body">
       <p class="py-msg err" *ngIf="dlgErr" role="alert">{{ dlgErr }}</p>
-      <div class="py-form">
+      <py-progress *ngIf="calcToken" [token]="calcToken" (ended)="calcEnded($event)"></py-progress>
+      <div class="py-form" *ngIf="!calcToken">
         <label>Month *
           <select [(ngModel)]="f.month" (ngModelChange)="autoName()" data-py-month>
             <option *ngFor="let m of months; let i = index" [ngValue]="i + 1">{{ m }}</option></select></label>
@@ -100,8 +109,8 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
           <input type="text" [(ngModel)]="f.name" (input)="nameTouched = true" data-py-name>
           <span class="hint">Shown on the payslips and the WPS list.</span></label>
       </div>
-      <div class="py-sec">Who is paid</div>
-      <div class="py-form four">
+      <div class="py-sec" *ngIf="!calcToken">Who is paid</div>
+      <div class="py-form four" *ngIf="!calcToken">
         <label>Branch *
           <select multiple [(ngModel)]="f.branches" (ngModelChange)="autoName()" data-py-branches>
             <option *ngFor="let b of opts.branches" [ngValue]="b.id">{{ b.name }}</option></select></label>
@@ -117,14 +126,18 @@ import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
       </div>
     </div>
     <footer>
+      <ng-container *ngIf="!calcToken">
       <button type="button" class="py-btn" (click)="dlg = false">Cancel</button>
       <button type="button" class="py-btn primary" [disabled]="busy || payBad || !f.branches.length || !f.month || !f.year" (click)="create()" data-py-create>
-        {{ busy ? 'Calculating…' : 'Calculate payroll' }}</button>
+        {{ busy ? 'Saving…' : 'Calculate payroll' }}</button></ng-container>
+      <ng-container *ngIf="calcToken">
+      <button type="button" class="py-btn" (click)="closeCalc()" data-py-calc-close>Close – keep calculating</button>
+      <button type="button" class="py-btn primary" (click)="openId(calcRun)" data-py-calc-open>Open the run</button></ng-container>
     </footer>
   </div>
 </div>`,
 })
-export class PayrollRunsComponent implements OnInit {
+export class PayrollRunsComponent implements OnInit, OnDestroy {
   runs: any[] = [];
   years: number[] = [new Date().getFullYear()];
   year = new Date().getFullYear();
@@ -140,6 +153,29 @@ export class PayrollRunsComponent implements OnInit {
   constructor(private http: HttpClient, private router: Router, private cd: ChangeDetectorRef) {}
 
   ngOnInit(): void { this.load(); }
+  ngOnDestroy(): void { if (this.jobTimer) { clearTimeout(this.jobTimer); } this.gone = true; }
+
+  // v1.75.1 background calculation
+  calcToken = ''; calcRun: any = null;
+  jobs: any[] = []; private jobTimer: any = null; private gone = false;
+  jobKey(_i: number, j: any): string { return j.token; }
+  async loadJobs(): Promise<void> {
+    try {
+      const d: any = await firstValueFrom(this.http.get(apiUrl('payroll-plus/api/run-progress/')));
+      const run = (d.jobs || []).filter((j: any) => ['queued', 'preparing', 'running', 'finishing'].includes(j.status) && j.token !== this.calcToken);
+      const keep = new Set(run.map((j: any) => j.token));
+      this.jobs = [...this.jobs.filter(j => keep.has(j.token)), ...run.filter((j: any) => !this.jobs.some(x => x.token === j.token))];
+    } catch { /* not shown */ }
+    this.cd.markForCheck();
+    if (!this.gone) { this.jobTimer = setTimeout(() => this.loadJobs(), this.jobs.length ? 5000 : 15000); }
+  }
+  jobEnded(): void { this.load(); }
+  openId(id: any): void { if (id) { this.dlg = false; this.router.navigate(['/main-sidebar/salary-options/payroll-run', id]); } }
+  calcEnded(p: any): void {
+    if (p && p.status === 'done') { this.openId(this.calcRun); }
+    this.load();
+  }
+  closeCalc(): void { this.dlg = false; this.calcToken = ''; this.load(); this.loadJobs(); }
 
   async load(): Promise<void> {
     this.loading = true;
@@ -148,6 +184,7 @@ export class PayrollRunsComponent implements OnInit {
       this.runs = d.runs || []; this.years = d.years || this.years; this.canAdd = !!d.can_add; this.opts = { ...this.opts, ...(d.options || {}) };
     } catch (e) { this.msg = errText(e, 'The payroll runs could not be loaded.'); this.msgErr = true; }
     this.loading = false; this.cd.markForCheck();
+    if (!this.jobTimer && !this.gone) { this.loadJobs(); }
   }
 
   branchNames(): string[] { return Array.from(new Set(this.runs.flatMap(r => r.branches || []))).sort(); }
@@ -163,7 +200,7 @@ export class PayrollRunsComponent implements OnInit {
       branches: [], departments: [], categories: [], designations: [] };
   }
   openNew(): void {
-    this.f = this.blank(); this.nameTouched = false; this.payTouched = false; this.dlgErr = '';
+    this.f = this.blank(); this.nameTouched = false; this.payTouched = false; this.dlgErr = ''; this.calcToken = ''; this.calcRun = null;
     if (this.opts.branches.length === 1) { this.f.branches = [this.opts.branches[0].id]; }
     this.autoName(); this.dlg = true;
   }
@@ -198,9 +235,12 @@ export class PayrollRunsComponent implements OnInit {
   async create(): Promise<void> {
     this.busy = true; this.dlgErr = '';
     const body = { name: (this.f.name || '').slice(0, 100), year: Number(this.f.year), month: Number(this.f.month), payment_date: this.f.payment_date || null,
-      branch_ids: this.f.branches, department: this.f.departments, category: this.f.categories, designation: this.f.designations, employees: [] };
+      branch_ids: this.f.branches, department: this.f.departments, category: this.f.categories, designation: this.f.designations, employees: [],
+      background: true };   // v1.75.1: the server calculates a run of many employees in the background (a few stay in the request)
+    const tok = progressToken();
     try {
-      const r: any = await firstValueFrom(this.http.post(apiUrl('payroll/api/PayrollRun/'), body));
+      const r: any = await firstValueFrom(this.http.post(apiUrl('payroll/api/PayrollRun/'), body, { headers: new HttpHeaders({ 'X-Zeo-Progress': tok }) }));
+      if (r && r.background) { this.calcRun = r.id; this.calcToken = r.progress_token || tok; this.busy = false; this.cd.markForCheck(); return; }
       this.dlg = false;
       this.router.navigate(['/main-sidebar/salary-options/payroll-run', r.id]);
     } catch (e) { this.dlgErr = errText(e, 'The payroll run could not be created.'); }

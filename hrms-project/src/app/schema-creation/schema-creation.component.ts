@@ -29,16 +29,21 @@ export class SchemaCreationComponent {
 
   industry_type : string = '';
   // v1.21.0: apps the company uses (Settings › Apps can change them later)
-  appChoices = [
-    { key: 'hrms', label: 'HR', hint: 'People, time, leave, documents, self service', on: true },   // v1.67.3 (apps) an app of its own
-    { key: 'payroll', label: 'Payroll', hint: 'Salaries, payslips, WPS, gratuity', on: true },   // v1.23.0 own app
+  appChoices = [   // v1.79.5 (ZEO Books): ERP first, then Operations, then HR and payroll
+    { key: 'accounting', label: 'Accounting', hint: 'Ledger, invoices, bank, VAT, corporate tax', on: false },   // v1.76.0
+    { key: 'sales', label: 'Sales', hint: 'Quotations, orders, deliveries, invoices', on: false },   // v1.77.0
+    { key: 'purchase', label: 'Purchase', hint: 'Requests, purchase orders, receipts, supplier bills', on: false },   // v1.78.0
+    { key: 'inventory', label: 'Inventory', hint: 'Warehouses, stock, costing', on: false },   // v1.75.0
+    { key: 'manufacturing', label: 'Manufacturing', hint: 'Bills of materials, production orders, costs', on: false },   // v1.79.0
     { key: 'projects', label: 'Projects', hint: 'Tickets, AMC, delivery', on: false },
     { key: 'crm', label: 'CRM', hint: 'Contacts, pipelines, deals', on: false },
     { key: 'property', label: 'Property', hint: 'Units, leases, sales', on: false },
     { key: 'maintenance', label: 'Maintenance', hint: 'Work orders, plans', on: false },
     { key: 'assets', label: 'Asset Management', hint: 'Asset register, labels, counts, depreciation', on: false },   // v1.33.0
-    { key: 'people', label: 'People', hint: 'Benefits, e-signature, forms, surveys, recognition, chat, 360°', on: false },   // v1.36.0
     { key: 'hse', label: 'HSE', hint: 'Risk, permits, incidents', on: false },
+    { key: 'hrms', label: 'HR', hint: 'People, time, leave, documents, self service', on: true },   // v1.67.3 (apps) an app of its own
+    { key: 'payroll', label: 'Payroll', hint: 'Salaries, payslips, WPS, gratuity', on: true },   // v1.23.0 own app
+    { key: 'people', label: 'People', hint: 'Benefits, e-signature, forms, surveys, recognition, chat, 360°', on: false },   // v1.36.0
   ];
   // v1.67.3 (apps): apps work on their own – HR only when ticked or needed (Payroll and People need HR, as in Settings › Apps)
   static NEEDS: Record<string, string[]> = { payroll: ['hrms'], people: ['hrms'] };

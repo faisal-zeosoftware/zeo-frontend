@@ -71,6 +71,17 @@
               <option value="item">{{ colLabels[1] | t }}</option>
             </select>
           </div>
+          <!-- v1.79.3 report options: e.g. Accounting statements – include PDC, foreign currency -->
+          <div class="zq-period" *ngFor="let o of repOpts || []" [attr.data-report-option]="o.key">
+            <span class="zq-plabel">{{ o.label | t }}</span>
+            <button type="button" *ngFor="let c of o.choices" [class.on]="(optPick[o.key] || o.value) === c.value" (click)="optSet(o.key, c.value)" [attr.data-option-value]="c.value">{{ c.label | t }}</button>
+          </div>
+          <!-- v1.73.24 salary reports: the employees' visa branch (Employee › Visa location; the working branch when none is entered) -->
+          <div class="zq-period" *ngIf="visaOpts?.length" data-visa-filter>
+            <span class="zq-plabel">{{ 'Visa branch' | t }}</span>
+            <button type="button" [class.on]="!visaPick.length" (click)="visaAll()" data-visa-all>{{ 'All' | t }}</button>
+            <button type="button" *ngFor="let b of visaOpts" [class.on]="visaPick.includes(b.id)" (click)="visaToggle(b.id)" [attr.data-visa]="b.id">{{ b.name }}</button>
+          </div>
           <!-- v1.31.1 location level: the report's locations (defaults to the header switcher; a pick here runs the report for those only) -->
           <div class="zq-period" *ngIf="zloc.enabled && zloc.snapshot.locations.length">
             <span class="zq-plabel">{{ zloc.snapshot.label | t }}</span>
@@ -133,14 +144,56 @@
         <p class="zq-msg" *ngIf="loading"><span class="zq-spin" aria-hidden="true"></span>{{ 'Running the report…' | t }}</p>
         <p class="zq-msg zq-err" *ngIf="error && !loading">{{ error }}</p>
 
-        <ng-container *ngIf="!loading && !error">
+        <!-- v1.79.1 the PDF of a long report, made in the background -->
+        <div class="zl-prog zq-pdfjob" *ngIf="pdfJob" role="status" aria-live="polite" data-report-pdfjob>
+          <div class="zl-prog-bar" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="pdfJob.total" [attr.aria-valuenow]="pdfJob.done"><i [style.width.%]="pdfJob.total ? pdfJob.done * 100 / pdfJob.total : 0"></i></div>
+          <div class="zl-prog-txt"><span>{{ pdfJob.status === 'queued' ? ('Waiting to start…' | t) : ((pdfJob.kind === 'export' ? 'Making the file: rows {0} of {1}' : 'Making the PDF: rows {0} of {1}') | t:(pdfJob.done | number):(pdfJob.total | number)) }}<ng-container *ngIf="pdfJob.pages"> · {{ '{0} pages' | t:(pdfJob.pages | number) }}</ng-container></span>
+            <span class="zq-muted">{{ 'You can leave this page – a notice tells you when the PDF is ready.' | t }} <button type="button" class="zq-dx" (click)="stopPdf()">{{ 'Stop' | t }}</button></span></div>
+        </div>
+
+        <ng-container *ngIf="!loading && !error && big">
+          <!-- v1.79.1 a long report: 100 rows a page, search and sort over all rows, Excel / CSV of every row -->
+          <div class="zq-big" data-report-big>
+            <p class="zq-bignote">{{ 'A long report: {0} rows. It is shown {1} rows a page – grouping, columns and charts work up to {2} rows (narrow the period or branch for them).' | t:((paged ? paged.count : rows.length) | number):bigSize:(BIG | number) }}</p>
+            <div class="zq-bigbar">
+              <input type="search" class="zq-bigq" [value]="bigQ" (input)="bigSearch($any($event.target).value)" [attr.aria-label]="'Search the rows' | t" [placeholder]="'Search the rows' | t" data-big-search>
+              <span class="zq-grow"></span>
+              <button type="button" class="zq-dx" (click)="bigExport('xlsx')" data-big-xlsx>{{ 'Excel – every row' | t }}</button>
+              <button type="button" class="zq-dx" (click)="bigExport('csv')" data-big-csv>{{ 'CSV – every row' | t }}</button>
+            </div>
+            <table zPlain class="table table-hover mb-0 zq-table">
+              <thead><tr><th *ngFor="let c of columns; trackBy: trackCol" [class.zq-num]="c.type === 'number'" [attr.aria-sort]="bigSort?.key === c.key ? (bigSort!.dir > 0 ? 'ascending' : 'descending') : null">
+                <button type="button" class="zq-sortb" (click)="bigSortBy(c)">{{ c.label }}<span aria-hidden="true">{{ bigSort?.key === c.key ? (bigSort!.dir > 0 ? ' ▲' : ' ▼') : '' }}</span></button></th><th class="zq-open-h"></th></tr></thead>
+              <tbody>
+                <tr *ngFor="let row of bigShown()" [class.zq-row]="rowLink(row)" [class.zq-fb]="row._b" [class.zq-fs]="row._t === 'subtotal'" [class.zq-ft]="row._t === 'total'" [class.zq-fbl]="row._k === 'blank'" (click)="rowClick(row, $event)">
+                  <td *ngFor="let c of columns; trackBy: trackCol" [attr.data-label]="c.label" [class.zq-num]="c.type === 'number'" [class.zq-date]="c.type === 'date'" [class.zq-nw]="c.nowrap"><ng-container
+                    *ngIf="c.status && row[c.key]; else bv"><span class="zq-st" [attr.data-tone]="tone(row[c.key])">{{ row[c.key] | t }}</span></ng-container><ng-template #bv>{{ show(row, c) }}</ng-template></td>
+                  <td class="zq-open"><button *ngIf="rowLink(row)" type="button" class="zq-ob" (click)="open(row, $event)" [attr.aria-label]="'Open record' | t">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></td>
+                </tr>
+                <tr *ngIf="!bigShown().length"><td [attr.colspan]="columns.length + 1">{{ 'No rows match the search.' | t }}</td></tr>
+              </tbody>
+            </table>
+            <nav class="zq-bigpager" [attr.aria-label]="'Pages' | t">
+              <span>{{ '{0}–{1} of {2} rows' | t:(((bigPage - 1) * bigSize + 1) | number):((bigPage * bigSize > bigCount() ? bigCount() : bigPage * bigSize) | number):(bigCount() | number) }}</span>
+              <span class="zq-grow"></span>
+              <button type="button" class="zq-dx" (click)="bigGo(1)" [disabled]="bigPage <= 1" data-big-first>{{ 'First' | t }}</button>
+              <button type="button" class="zq-dx" (click)="bigGo(bigPage - 1)" [disabled]="bigPage <= 1" data-big-prev>{{ 'Previous' | t }}</button>
+              <span>{{ 'Page {0} of {1}' | t:(bigPage | number):(bigPages | number) }}</span>
+              <button type="button" class="zq-dx" (click)="bigGo(bigPage + 1)" [disabled]="bigPage >= bigPages" data-big-next>{{ 'Next' | t }}</button>
+              <button type="button" class="zq-dx" (click)="bigGo(bigPages)" [disabled]="bigPage >= bigPages" data-big-last>{{ 'Last' | t }}</button>
+            </nav>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="!loading && !error && !big">
           <ng-container *ngFor="let r of runs">
-            <table class="table table-hover mb-0 zq-table" [class.zq-hidden-table]="!rows.length">
+            <table class="table table-hover mb-0 zq-table" [class.zq-hidden-table]="!rows.length" [attr.data-zl-tree]="treeAttr()">
               <thead>
                 <tr><th *ngFor="let c of columns; trackBy: trackCol" [class.zq-num]="c.type === 'number'" [class.zq-empc]="isEmpCol(c)" [attr.data-zl-optional]="c.hidden ? '' : null">{{ c.label }}</th><th class="zq-open-h"></th></tr>
               </thead>
               <tbody>
-                <tr *ngFor="let row of rows" [class.zq-row]="rowLink(row)" (click)="rowClick(row, $event)">
+                <tr *ngFor="let row of rows" [class.zq-row]="rowLink(row)" [class.zq-fb]="row._b" [class.zq-fs]="row._t === 'subtotal'" [class.zq-ft]="row._t === 'total'" [class.zq-fbl]="row._k === 'blank'" (click)="rowClick(row, $event)">
                   <td *ngFor="let c of columns; trackBy: trackCol" [attr.data-label]="c.label" [attr.data-k]="c.key" [class.zq-num]="c.type === 'number'" [class.zq-date]="c.type === 'date'"
                       [class.zq-cl]="cellLink(row, c)" [class.zq-nw]="c.nowrap" [class.zq-long]="c.long" [class.zq-empc]="isEmpCol(c)" [attr.title]="c.long ? row[c.key] : null"><ng-container
                       *ngIf="isEmpCol(c) && empSplit(row[c.key]) as e; else plain"><span class="zq-emp">{{ e[0] }}<small>({{ e[1] }})</small></span></ng-container><ng-template #plain><ng-container

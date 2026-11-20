@@ -337,7 +337,7 @@ export class ZdDeveloperComponent implements OnInit {
   async doExport(): Promise<void> {
     try { const pkg = await this.api.post('developer/api/export/', { modules: this.exp });
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pkg, null, 1)], { type: 'application/json' }));
-      a.download = `zeo-package-${this.exp.join('-')}.json`; document.body.appendChild(a); a.click(); a.remove(); this.ok = 'Package downloaded.'; }
+      a.download = `zeo-books-package-${this.exp.join('-')}.json`; document.body.appendChild(a); a.click(); a.remove(); this.ok = 'Package downloaded.'; }
     catch (e) { this.err = ZApi.err(e); }
     this.cd.markForCheck();
   }

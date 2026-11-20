@@ -22,13 +22,14 @@ import { SpApiService, SpMeta } from '../shift-planner/sp-api.service';
 import { zToast } from '../shared-ui/z-toast';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { T, dmy } from './t62';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kind: 'off' } | { kind: 'clear' };
 
 @Component({
   selector: 'app-t62-month-roster',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, MatIconModule, ZOrgFiltersComponent],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, MatIconModule, ZOrgFiltersComponent],
   styleUrls: ['../hr-modules/hr-shared.css', './t62.css'],
   styles: [`
     .mr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
@@ -170,7 +171,8 @@ type Brush = { kind: 'shift'; id: number; code: string; colour: string } | { kin
     <div class="t62-veil" (click)="pat = null"></div>
     <div class="t62-box narrow" role="dialog" aria-modal="true">
       <div class="t62-head"><div><h2 class="t62-title">Apply a shift pattern</h2><p class="t62-sub">{{ ticked.size }} {{ t('employee(s) ticked') }}</p></div><button type="button" class="t62-x" (click)="pat = null" aria-label="Close">×</button></div>
-      <div class="t62-dbody"><div class="t62-fgrid">
+      <div class="t62-dbody">
+        <z-import-check [result]="imp.res" [file]="imp.file" [dry]="true" [table]="false" what="rows"></z-import-check><div class="t62-fgrid">
         <label class="t62-f full"><span class="t62-l">Shift pattern <span class="t62-req">*</span></span>
           <select [(ngModel)]="pat.pattern" [class.bad]="pat.err.pattern" data-mr-pat-select><option [ngValue]="null">Choose…</option><option *ngFor="let p of g?.patterns" [ngValue]="p.id">{{ p.name }}</option></select>
           <span class="t62-err" *ngIf="pat.err.pattern">{{ pat.err.pattern }}</span></label>

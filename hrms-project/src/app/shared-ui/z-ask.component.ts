@@ -101,6 +101,11 @@ export function renderAnswer(md: string): string {
         <p class="za-lead" *ngIf="suite === 'hse'">Ask about incidents, near misses, permits to work, risk assessments, inspections, corrective actions and audits.</p>
         <p class="za-lead" *ngIf="suite === 'crm'">Ask about contacts, leads and opportunities, the pipeline by stage, won and lost deals by agent, lead sources, quotations and sales orders.</p>
         <p class="za-lead" *ngIf="suite === 'property'">Ask about occupancy, the rent roll, leases and renewals, bills and cheques, receipts, aged receivables, reservations, sales and commissions.</p>
+        <p class="za-lead" *ngIf="suite === 'manufacturing'">Ask about orders in production, late orders, work in progress, work centre load, production costs and variances.</p>
+        <p class="za-lead" *ngIf="suite === 'purchase'">Ask about purchases this month, orders waiting for approval, late deliveries, goods received and not billed, and supplier performance.</p>
+        <p class="za-lead" *ngIf="suite === 'sales'">Ask about sales this month, open quotations, orders to deliver or invoice, best customers and items, and margins.</p>
+        <p class="za-lead" *ngIf="suite === 'accounting'">Ask about balances, profit, customers who owe, bills to pay, VAT this period and the bank.</p>
+        <p class="za-lead" *ngIf="suite === 'inventory'">Ask about stock on hand and its value, items below the reorder point, stock documents, landed costs and the stock ↔ GL reconciliation.</p>
         <p class="za-lead" *ngIf="suite === 'maintenance'">Ask about work orders, SLA by category, technician workload, preventive plans, inspections, assets and vendors.</p>
         <p class="za-lead" *ngIf="suite === 'assets'">Ask about the asset register, reservations, physical counts, depreciation, work orders, tickets, spare parts and stock movements.</p>
         <p class="za-lead" *ngIf="suite === 'projects'">Ask about support tickets, SLA, AMC contracts and renewals, projects, milestones, tasks and work logs.</p>

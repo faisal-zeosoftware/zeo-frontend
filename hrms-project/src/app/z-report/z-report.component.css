@@ -171,3 +171,22 @@ tr.zq-row:hover .zq-ob, .zq-ob:focus-visible { border-color: #c9c2ff; color: #43
 
 /* v1.73.7 Columns by */
 .zq-sel { height: 32px; border: 1px solid #dfe1ea; border-radius: 8px; padding: 0 8px; font: inherit; background: #fff; }
+
+/* v1.79.1 a long report: paged light table */
+.zq-big { margin-top: 6px; }
+.zq-bignote { font-size: 13px; color: var(--zq-muted, #6b7185); margin: 0 0 8px; }
+.zq-bigbar, .zq-bigpager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; font-size: 13px; }
+.zq-bigq { min-width: 220px; flex: 0 1 320px; padding: 6px 10px; border: 1px solid #d5d8e3; border-radius: 8px; font: inherit; }
+.zq-grow { flex: 1; }
+.zq-sortb { all: unset; cursor: pointer; font-weight: inherit; }
+.zq-sortb:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.zq-pdfjob { margin: 8px 0 12px; }
+.zq-muted { color: #6b7185; }
+@media (max-width: 600px) { .zq-bigq { min-width: 0; flex: 1 1 100%; } }
+
+/* v1.79.4 designed financial statements: headings and totals in bold, a rule above a subtotal, a double rule under a total */
+tr.zq-fb > td { font-weight: 700; }
+tr.zq-fs > td.zq-num { border-top: 1px solid #1f2430 !important; }
+tr.zq-ft > td.zq-num { border-top: 1px solid #1f2430 !important; border-bottom: 3px double #1f2430 !important; }
+tr.zq-ft > td { background: #fafafe; }
+tr.zq-fbl > td { height: 10px; padding-top: 0 !important; padding-bottom: 0 !important; }

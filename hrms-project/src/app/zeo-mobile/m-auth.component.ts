@@ -13,7 +13,7 @@ import { CLOUD_URL, errText, T, ZeoMobileService } from './m.service';
   styleUrls: ['./m.css'],
   template: `
 <div class="mf" style="align-items:center;justify-content:center;text-align:center">
-  <img class="mf-logo" style="align-self:center;height:44px" src="assets/zeo_logo_new.png" alt="ZEO">
+  <img class="mf-logo" style="align-self:center;height:36px" src="assets/zeo_books_logo_dark.svg" alt="ZEO Books">
   <div class="spin dark" *ngIf="!msg"></div>
   <ng-container *ngIf="msg">
     <div class="mmsg">{{ msg }}</div>
@@ -51,18 +51,18 @@ export class MStartComponent implements OnInit {
   styleUrls: ['./m.css'],
   template: `
 <form class="mf" (ngSubmit)="connect()">
-  <img class="mf-logo" src="assets/zeo_logo_new.png" alt="ZEO">
-  <h1>{{ 'Where is your ZEO?' | t }}</h1>
+  <img class="mf-logo" src="assets/zeo_books_logo_dark.svg" alt="ZEO Books">
+  <h1>{{ 'Where is your ZEO Books?' | t }}</h1>
   <p class="lead">{{ 'Choose once. You can change it later under More.' | t }}</p>
   <button type="button" class="mchoice" [class.on]="mode === 'cloud'" (click)="mode = 'cloud'; msg = ''">
     <span class="ic"><span class="material-icons" aria-hidden="true">cloud</span></span>
-    <span class="tx"><b>ZEO Cloud</b><span>{{ 'Your company signed up for ZEO online' | t }}</span></span></button>
+    <span class="tx"><b>ZEO Cloud</b><span>{{ 'Your company signed up for ZEO Books online' | t }}</span></span></button>
   <button type="button" class="mchoice" [class.on]="mode === 'own'" (click)="mode = 'own'; msg = ''">
     <span class="ic"><span class="material-icons" aria-hidden="true">dns</span></span>
     <span class="tx"><b>{{ 'Company server' | t }}</b><span>{{ 'ZEO runs on your company\\'s own server' | t }}</span></span></button>
   <label class="mfield" *ngIf="mode === 'own'">{{ 'Server address' | t }}
     <input name="url" [(ngModel)]="url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://hr.yourcompany.ae">
-    <small>{{ 'Ask your HR or IT team. It is the address you open ZEO with in the browser.' | t }}</small></label>
+    <small>{{ 'Ask your HR or IT team. It is the address you open ZEO Books with in the browser.' | t }}</small></label>
   <div class="mmsg" *ngIf="msg" role="alert">{{ msg }}</div>
   <div class="mmsg info" *ngIf="warnHttp()">{{ 'This address is not secure (http). Use https for real data.' | t }}</div>
   <button type="submit" class="mbtn" [disabled]="busy || !mode || (mode === 'own' && !url.trim())">
@@ -88,7 +88,7 @@ export class MConnectComponent {
       const info = await this.m.check(this.mode === 'cloud' ? CLOUD_URL : this.url);
       this.m.useServer(info);
       this.router.navigate(['/m/login']);
-    } catch (e: any) { this.msg = e?.message || T('No ZEO server answered.'); }
+    } catch (e: any) { this.msg = e?.message || T('No ZEO Books server answered.'); }
     this.busy = false; this.cd.detectChanges();
   }
 }
@@ -101,7 +101,7 @@ export class MConnectComponent {
   styleUrls: ['./m.css'],
   template: `
 <form class="mf" (ngSubmit)="submit()" autocomplete="on">
-  <img class="mf-logo" src="assets/zeo_logo_new.png" alt="ZEO">
+  <img class="mf-logo" src="assets/zeo_books_logo_dark.svg" alt="ZEO Books">
   <ng-container *ngIf="step === 1">
     <h1>{{ 'Sign in' | t }}</h1>
     <p class="lead">{{ where }}</p>
@@ -141,10 +141,10 @@ export class MConnectComponent {
   <ng-container *ngIf="step === 4">
     <span class="material-icons" style="font-size:56px;color:#5b2087" aria-hidden="true">fingerprint</span>
     <h1>{{ 'Use your fingerprint next time?' | t }}</h1>
-    <p class="lead">{{ 'Open ZEO with your {0} instead of the password and code. You can turn it off under More.' | t:bioKind }}</p>
+    <p class="lead">{{ 'Open ZEO Books with your {0} instead of the password and code. You can turn it off under More.' | t:bioKind }}</p>
   </ng-container>
   <div class="mmsg" *ngIf="msg" role="alert">{{ msg }}</div>
-  <div class="mmsg" *ngIf="old">{{ 'This app is older than your server allows. Update ZEO from the Play Store.' | t }}</div>
+  <div class="mmsg" *ngIf="old">{{ 'This app is older than your server allows. Update ZEO Books from the Play Store.' | t }}</div>
   <button type="submit" class="mbtn" [disabled]="busy" *ngIf="step !== 6 && (step !== 1 || !sso || sso.password)">
     <span class="spin" *ngIf="busy"></span>{{ label() | t }}</button>
   <button type="button" class="mlink" *ngIf="step === 4" (click)="done()">{{ 'Not now' | t }}</button>
@@ -296,7 +296,7 @@ export class MLoginComponent implements OnInit {
   styleUrls: ['./m.css'],
   template: `
 <div class="mf">
-  <img class="mf-logo" src="assets/zeo_logo_new.png" alt="ZEO">
+  <img class="mf-logo" src="assets/zeo_books_logo_dark.svg" alt="ZEO Books">
   <h1>{{ 'Choose a company' | t }}</h1>
   <p class="lead" *ngIf="list.length">{{ 'You have access to {0} companies.' | t:list.length }}</p>
   <div class="skel" *ngIf="loading"></div><div class="skel" *ngIf="loading"></div>

@@ -65,7 +65,7 @@ interface Row extends LpTerm { draft: string; saving: boolean; err: string; save
                 <p class="lg-facts">{{ '{0}% translated · {1} of {2} texts reviewed' | t:pct(l):l.terms_reviewed:l.terms_total }}
                   <a href="javascript:void(0)" (click)="openTranslations(l.code)">{{ 'Open translations' | t }}</a></p>
               </ng-container>
-              <p class="lg-facts" *ngIf="l.is_source">{{ 'The texts as written in ZEO HRMS. Other languages translate them.' | t }}</p>
+              <p class="lg-facts" *ngIf="l.is_source">{{ 'The texts as written in ZEO Books. Other languages translate them.' | t }}</p>
               <label class="lg-default">
                 <input type="radio" name="lg-default" [value]="l.code" [(ngModel)]="defaultLang" [disabled]="!used[l.code]">
                 {{ 'Company default' | t }}
@@ -364,7 +364,7 @@ export class LanguageSettingsComponent implements OnInit, OnDestroy {
       const blob = await firstValueFrom(this.api.exportFile(this.filter()));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `zeo-translations-${this.f.lang}.xlsx`;
+      a.download = `zeo-books-translations-${this.f.lang}.xlsx`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e: any) { this.fail(e, 'The Excel file could not be made.'); }

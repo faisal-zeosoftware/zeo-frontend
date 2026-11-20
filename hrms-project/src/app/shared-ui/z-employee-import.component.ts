@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { MatDialogRef } from '@angular/material/dialog';
 import { environment } from '../../environments/environment';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /**
  * v1.26.0 – employee bulk upload (rebuilt after the Falcon Demo test).
@@ -14,7 +15,7 @@ import { environment } from '../../environments/environment';
 @Component({
   selector: 'z-employee-import',
   standalone: true,
-  imports: [CommonModule],
+  imports: [ZImportCheckComponent, CommonModule],
   encapsulation: ViewEncapsulation.None,
   template: `
   <div class="zi-wrap">
@@ -46,7 +47,7 @@ import { environment } from '../../environments/environment';
         <label><input type="radio" name="zimode" [checked]="mode === 'all'" (change)="mode = 'all'"> Import nothing if any row has an error</label>
       </fieldset>
       <div class="zi-actions">
-        <button type="button" class="zr-btn" [disabled]="!file || busy" (click)="send(true)">Check only</button>
+        <button type="button" class="zr-btn" [disabled]="!file || busy" (click)="send(true)" data-zi-test>Test</button>
         <button type="button" class="zr-btn primary" [disabled]="!file || busy" (click)="send(false)">Import</button>
       </div>
       <p class="zi-err" *ngIf="error">{{ error }}</p>
@@ -61,6 +62,7 @@ import { environment } from '../../environments/environment';
       <div *ngIf="st?.state === 'failed'" class="zi-err">The file could not be read: {{ st?.error }}
         <div *ngIf="st?.unknown_columns?.length" class="zr-muted">Columns not understood: {{ st.unknown_columns.join(', ') }}</div></div>
       <div *ngIf="st?.state === 'done'">
+        <z-import-check [result]="st" [file]="file" [table]="false" [download]="false" what="rows"></z-import-check>
         <div class="zi-sum">
           <div><b>{{ st.total }}</b><span>rows in the file</span></div>
           <div class="ok" *ngIf="st.saved"><b>{{ st.created }}</b><span>created</span></div>

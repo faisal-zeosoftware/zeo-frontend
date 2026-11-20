@@ -1229,25 +1229,22 @@ buildRotatingCycleOptions(): void {
 
   const shiftSeq: number[] = rotCfg.shift_sequence || [];
   const offDays: number = rotCfg.off_days || 0;
+  const blocks: number = Math.max(1, +(rotCfg.blocks || 1));   // v1.73.24: the working days of each block, then its days off
+  const work: number = Math.max(1, +(rotCfg.work_days || Math.ceil(shiftSeq.length / blocks) || 1));
 
   let dayNum = 1;
-
-  // Working days, taken directly from shift_sequence
-  shiftSeq.forEach((shiftId: number) => {
-    this.rotatingCycleOptions.push({
-      label: `Day ${dayNum} - ${this.getShiftName(shiftId)}`,
-      value: dayNum - 1   // 0-based offset, matches backend's offset_days
+  for (let b = 0; b < blocks; b++) {
+    shiftSeq.slice(b * work, (b + 1) * work).forEach((shiftId: number) => {
+      this.rotatingCycleOptions.push({
+        label: `Day ${dayNum} - ${this.getShiftName(shiftId)}`,
+        value: dayNum - 1   // 0-based offset, matches backend's offset_days
+      });
+      dayNum++;
     });
-    dayNum++;
-  });
-
-  // Off days, appended after the work days in the cycle
-  for (let i = 0; i < offDays; i++) {
-    this.rotatingCycleOptions.push({
-      label: `Day ${dayNum} - Off`,
-      value: dayNum - 1
-    });
-    dayNum++;
+    for (let i = 0; i < offDays; i++) {
+      this.rotatingCycleOptions.push({ label: `Day ${dayNum} - Off`, value: dayNum - 1 });
+      dayNum++;
+    }
   }
 }
 

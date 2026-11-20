@@ -170,6 +170,19 @@ table.zl-table tr.zl-emptyrow > td { text-align: center; color: var(--zl-muted);
 .zl-sum.ok { background: var(--zl-good-bg); color: var(--zl-good); }
 .zl-sum.warn { background: var(--zl-warn-bg); color: var(--zl-warn); }
 .zl-sum.bad { background: var(--zl-bad-bg); color: var(--zl-bad); }
+/* v1.79.1 the test of an import: green / red with a border, the rows-to-fix download */
+.zl-sum[data-test-result] { border: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 35%, transparent); line-height: 1.5; }
+.zl-fix { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.zl-btn.danger { background: var(--zl-bad); border-color: var(--zl-bad); color: #fff; }
+.zl-btn.danger:hover { filter: brightness(.92); }
+.zl-ptable.zl-bad td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; width: 1%; }
+/* v1.79.1 the count of a background check / import ("1,240 of 5,000 rows") */
+.zl-prog { margin: 4px 0 12px; }
+.zl-prog-bar { height: 8px; border-radius: 4px; background: var(--zl-line, #e3e6ee); overflow: hidden; }
+.zl-prog-bar > i { display: block; height: 100%; background: var(--zl-primary); transition: width .4s ease; }
+.zl-prog-txt { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; margin-top: 6px; font-size: 13.5px; flex-wrap: wrap; }
+.zl-prog-txt b { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .zl-prog-bar > i { transition: none; } }
 .zl-warn { color: var(--zl-warn); font-size: 12.5px; }
 .zl-ptable { width: 100%; font-size: 12.5px; border-collapse: collapse; }
 .zl-ptable th { text-align: left; color: var(--zl-muted) !important; background: #fff !important; font-weight: 500; padding: 6px 8px !important; border-bottom: 1px solid var(--zl-line) !important; border-top: none !important; border-left: none !important; border-right: none !important; text-transform: none; }

@@ -148,7 +148,7 @@ export class HseFieldComponent implements OnChanges {
     if (this.open) { return; }
     const el = ev?.target as HTMLElement | undefined;
     if (el) { const r = el.getBoundingClientRect(); const box = (el.closest('.body, .ex-modal') as HTMLElement | null)?.getBoundingClientRect();
-      const below = Math.min(window.innerHeight, box ? box.bottom : window.innerHeight) - r.bottom; this.up = below < 250 && r.top > 260; }
+      const below = Math.min(window.innerHeight, box ? box.bottom : window.innerHeight) - r.bottom; const above = r.top - (box ? Math.max(0, box.top) : 0); this.up = below < 250 && above > 260 && above > below; }   // v1.77.0 room above inside the pop-up, not the window (the list went under the pop-up header)
     this.open = true; this.filter = ''; this.hi = Math.max(0, this.filtered().findIndex(o => o.id === this.value));
   }
   choose(id: any, ev?: Event): void { ev?.preventDefault(); this.set(id); this.open = false; this.filter = ''; }

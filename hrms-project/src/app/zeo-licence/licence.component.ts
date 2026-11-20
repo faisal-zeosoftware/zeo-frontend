@@ -61,7 +61,7 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
         <h2>{{ 'Renewal or changes' | t }}</h2>
         <p>{{ 'Enterprise licences come from Adept. Send the installation ID and what you need (renewal date, employees, companies, apps) to' | t }}
           <a [href]="mailto()">{{ st.adept_email }}</a>.</p>
-        <p class="zl2-muted">{{ 'After the end date everything works for {0} more days; then ZEO is read-only (view, export, print) until the new file is uploaded. Nothing is deleted.' | t:st.grace_days }}</p>
+        <p class="zl2-muted">{{ 'After the end date everything works for {0} more days; then ZEO Books is read-only (view, export, print) until the new file is uploaded. Nothing is deleted.' | t:st.grace_days }}</p>
       </section>
       <section class="zl2-card" *ngIf="st.files?.length">
         <h2>{{ 'Uploaded files' | t }}</h2>

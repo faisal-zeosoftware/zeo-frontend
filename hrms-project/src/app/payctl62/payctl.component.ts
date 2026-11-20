@@ -24,6 +24,7 @@ import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { zToast } from '../shared-ui/z-toast';
 import { i18nT } from '../shared-ui/i18n-core';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 const API = '/payroll-plus/api/payctl/';
 const T = (s: string, p?: any[]) => i18nT(s, p);
@@ -63,7 +64,7 @@ const TABS = [
 @Component({
   selector: 'app-payctl62',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZDateFieldComponent],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, ZPortalDirective, FormsModule, RouterModule, MatIconModule, ZDateFieldComponent],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [`
 .pc-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 12px; }
@@ -221,14 +222,15 @@ const TABS = [
     <div class="t62-body" *ngIf="tab === 'import'">
       <div class="pc-card">
         <h2>Salary revision history</h2>
-        <p>One row per change: employee code, component code, effective date, old amount, new amount, remarks. Check the file first (dry run) – nothing is saved; then apply the rows without errors.</p>
+        <p>One row per change: employee code, component code, effective date, old amount, new amount, remarks. Press Test first – every row is checked and nothing is saved (green: all correct; red: each line with what to fix, and a file to download); then import the correct rows.</p>
         <div class="pc-row">
           <label>File (CSV or Excel)<input type="file" accept=".csv,.xlsx" (change)="pick($event)" data-pc-file></label>
           <button type="button" class="t62-btn" (click)="template()" data-pc-template>Download the template</button>
-          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-pc-dry>Check the file (dry run)</button>
-          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-pc-apply>Apply the rows without errors</button>
+          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-pc-dry>Test</button>
+          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-pc-apply>Import the correct rows</button>
         </div>
         <p class="pc-sum" *ngIf="imp" data-pc-imp-sum>{{ impSummary() }}</p>
+        <z-import-check [result]="imp" [file]="file" [table]="false"></z-import-check>
       </div>
       <div class="table-responsive" *ngIf="imp">
         <table class="table hr-table" data-pc-imp>

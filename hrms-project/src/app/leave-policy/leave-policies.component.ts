@@ -10,6 +10,8 @@ import { firstValueFrom } from 'rxjs';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { ZListDirective } from '../shared-ui/z-list.directive';
 import { COUNTRY_PACK_UI } from '../shared-ui/country-pack.service';   // v1.14.0
+import { TPipe, ZNamePipe } from '../shared-ui/i18n.service';   // v1.73.23
+import { i18nT } from '../shared-ui/i18n-core';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 import { EFFECTIVE_HINT, openRuleHistory, zEffectiveParam } from '../shared-ui/z-rule-history';   // v1.67.12 (effective)
 
@@ -32,7 +34,7 @@ const BLANK_LINE = {
 @Component({
   selector: 'app-leave-policies',
   standalone: true,
-  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, TPipe, ZNamePipe, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent],
   styleUrls: ['./leave-policy.css'],
   template: `
 <div class="container">
@@ -45,6 +47,7 @@ const BLANK_LINE = {
         </div>
         <div class="lp-actions">
           <button type="button" class="lp-btn" *zCountry="'pack:AE'" (click)="openSetup()">Load UAE standard setup</button>
+          <button type="button" class="lp-btn" *zCountry="'pack:SA|QA|OM|BH|KW|IN'" (click)="openSetup()" data-lp-country-setup>Load the country’s standard setup</button>
           <button type="button" class="lp-btn" (click)="openRun('accrual')" title="Shows the days each employee earns for a month, then credits them when you confirm">Monthly accrual</button>
           <button type="button" class="lp-btn" (click)="openRun('year')" title="Shows the carry-forward of each balance, then closes the leave year when you confirm">Leave year end</button>
           <button type="button" class="lp-btn" (click)="startLedger()" title="Writes an opening line for every balance that has no ledger yet">Start ledger from balances</button>
@@ -96,7 +99,7 @@ const BLANK_LINE = {
           <b>Branch copies of leave types:</b> <span>{{ coverNames(cover.branch_copies) }}</span>.
           <span>Each follows the policy line of the leave type with the same name – employees earn and take the leave on the copy of their own branch.</span>
         </div>
-        <p class="lp-muted" *ngIf="!policies.length">No policies yet. <ng-container *zCountry="'pack:AE'">Press <b>Load UAE standard setup</b> to add the UAE leave types and an Office staff and a Labour policy.</ng-container><ng-container *zCountry="'!pack:AE'">Press <b>+ New policy</b>. An administrator can load your country's leave types under Settings → Country settings → Apply country defaults.</ng-container></p>
+        <p class="lp-muted" *ngIf="!policies.length">No policies yet. <ng-container *zCountry="'pack:AE'">Press <b>Load UAE standard setup</b> to add the UAE leave types and an Office staff and a Labour policy.</ng-container><ng-container *zCountry="'pack:SA|QA|OM|BH|KW|IN'">Press <b>Load the country’s standard setup</b> to add the leave types of your country’s labour law and a Standard staff policy.</ng-container><ng-container *zCountry="'!pack:AE|SA|QA|OM|BH|KW|IN'">Press <b>+ New policy</b>.</ng-container></p>
 
         <ng-container *ngIf="edit">
           <div class="lp-form">
@@ -303,16 +306,18 @@ const BLANK_LINE = {
   </div>
 </div>
 
-<!-- UAE setup -->
+<!-- UAE / country setup (v1.73.23: SA, QA, OM, BH, KW, IN) -->
 <div class="lp-modal-back" *ngIf="setup" (click)="setup = null">
-  <div class="lp-modal" (click)="$event.stopPropagation()" role="dialog" aria-label="Load UAE standard setup">
-    <header><h2>Load UAE standard setup</h2><button type="button" class="lp-btn" (click)="setup = null">Close</button></header>
+  <div class="lp-modal" (click)="$event.stopPropagation()" role="dialog" [attr.aria-label]="setup.country && setup.country !== 'AE' ? 'Load the country’s standard setup' : 'Load UAE standard setup'" data-lp-setup>
+    <header><h2>{{ setup.country && setup.country !== 'AE' ? ('Load the standard setup of {0}' | t:(setup.country_name | zname)) : 'Load UAE standard setup' }}</h2><button type="button" class="lp-btn" (click)="setup = null">Close</button></header>
     <div class="body">
-      <p class="lp-muted">Adds what is missing – existing leave types and policies are not changed. New leave types get a reporting-manager approval workflow for every branch. Company categories that no policy names are given one: labour / worker / skilled / site / driver categories go to Labour, the others to Office staff.</p>
+      <p class="lp-muted" *ngIf="!setup.country || setup.country === 'AE'">Adds what is missing – existing leave types and policies are not changed. New leave types get a reporting-manager approval workflow for every branch. Company categories that no policy names are given one: labour / worker / skilled / site / driver categories go to Labour, the others to Office staff.</p>
+      <p class="lp-muted" *ngIf="setup.country && setup.country !== 'AE'">Adds what is missing – existing leave types and policies are not changed. New leave types get a reporting-manager approval workflow for every branch. The Standard staff policy holds the labour-law minimums ({{ setup.law }}); it is the default policy when the company has none. Change the days for your own terms on Leave › Setup.</p>
       <table zPlain class="lp-mini"><thead><tr><th>Leave type</th><th>Rule</th><th></th></tr></thead>
-        <tbody><tr *ngFor="let t of setup.leave_types"><td>{{ t.name }}</td><td>{{ t.description }}</td><td [class.lp-ok]="t.exists">{{ t.exists ? 'Exists' : 'Will be added' }}</td></tr></tbody></table>
+        <tbody><tr *ngFor="let t of setup.leave_types"><td>{{ t.name | zname }}</td><td>{{ t.description }}</td><td [class.lp-ok]="t.exists">{{ t.exists ? 'Exists' : 'Will be added' }}</td></tr></tbody></table>
       <table zPlain class="lp-mini" style="margin-top:12px"><thead><tr><th>Policy</th><th>Categories</th><th></th></tr></thead>
-        <tbody><tr *ngFor="let p of setup.policies"><td>{{ p.name }}</td><td>{{ p.categories.join(', ') }}</td><td [class.lp-ok]="p.exists">{{ p.exists ? 'Exists' : 'Will be added' }}</td></tr></tbody></table>
+        <tbody><tr *ngFor="let p of setup.policies"><td>{{ p.name }}</td><td>{{ p.categories.length ? p.categories.join(', ') : 'Every employee (default policy)' }}</td><td [class.lp-ok]="p.exists">{{ p.exists ? 'Exists' : 'Will be added' }}</td></tr></tbody></table>
+      <p class="lp-muted" *ngIf="setup.left_out?.length" data-lp-left-out>Not loaded – check with your adviser and add them yourself if they apply: {{ setup.left_out.join('; ') }}.</p>
     </div>
     <footer><button type="button" class="lp-btn" (click)="setup = null">Cancel</button><button type="button" class="lp-btn primary" [disabled]="busy" (click)="loadSetup()">Load</button></footer>
   </div>
@@ -636,18 +641,18 @@ export class LeavePoliciesComponent implements OnInit {
   // ---------------- setup, accrual, year end
   async openSetup(): Promise<void> {
     this.toBody();
-    try { this.setup = await firstValueFrom(this.http.get<any>(this.url('leave-policy/api/uae-setup/'))); } catch (e: any) { this.say(this.err(e), true); }
+    try { this.setup = await firstValueFrom(this.http.get<any>(this.url('leave-policy/api/country-setup/'))); } catch (e: any) { this.say(this.err(e), true); }
     this.cd.detectChanges();
   }
   async loadSetup(): Promise<void> {
     this.busy = true;
     try {
-      const r = await firstValueFrom(this.http.post<any>(this.url('leave-policy/api/uae-setup/'), {}));
+      const r = await firstValueFrom(this.http.post<any>(this.url('leave-policy/api/country-setup/'), {}));
       this.setup = null; await this.reload();
       try { this.types = await firstValueFrom(this.http.get<any[]>(this.url('calendars/api/leave-type/'))); } catch { /* keep */ }
       const mapped = (r.categories_mapped || []).map((m: any) => `${m.category} → ${m.policy}`);
-      this.say(`Loaded: ${r.created_leave_types.length} leave types, ${r.created_policies.length} policies, ${r.workflows_added} approval workflows added.`
-        + (mapped.length ? ` Categories given a policy: ${mapped.join(', ')}.` : ''));
+      this.say(i18nT('Loaded: {0} leave types, {1} policies, {2} approval workflows added.', [r.created_leave_types.length, r.created_policies.length, r.workflows_added])
+        + (mapped.length ? ' ' + i18nT('Categories given a policy: {0}.', [mapped.join(', ')]) : ''));
     } catch (e: any) { this.say(this.err(e), true); }
     this.busy = false; this.cd.detectChanges();
   }

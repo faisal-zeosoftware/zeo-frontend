@@ -1,9 +1,28 @@
-<!-- v1.22.2: new sign-in page – sign in on the left, the ZEO apps on the right; messages on the page instead of pop-ups -->
+<!-- v1.79.5: brand panel with the apps by group on the start side, bolder form. v1.22.2: new sign-in page – sign in on the left, the ZEO apps on the right; messages on the page instead of pop-ups -->
 <div class="zl-page" data-no-help>
+
+  <!-- v1.79.5: the brand panel on the start side – headline, the apps by group (ERP = Accounting, Sales, Purchase, Inventory, Manufacturing) -->
+  <aside class="zl-brand" aria-label="ZEO apps">
+    <div class="zl-glow" aria-hidden="true"></div>
+    <img src="assets/zeo_books_logo_light.svg" class="zl-brand-logo" alt="ZEO Books">
+    <div class="zl-brand-in">
+      <div class="zl-groups">
+        <section class="zl-group" *ngFor="let g of appGroups" [attr.data-app-group]="g.key">
+          <h3>{{ g.name | t }}</h3>
+          <ul>
+            <li *ngFor="let a of g.apps"><i class="material-icons" aria-hidden="true">{{ a.icon }}</i>{{ a.name | t }}</li>
+          </ul>
+        </section>
+      </div>
+      <p class="zl-ai"><i class="material-icons" aria-hidden="true">auto_awesome</i>{{ 'Ask ZEO – AI answers from your own data' | t }}</p>
+      <h2>{{ 'Your whole company in one book.' | t }}</h2>
+      <p class="zl-made">{{ 'Accounting, operations and HR & payroll for companies in the UAE, India and the GCC – in English and Arabic.' | t }}</p>
+    </div>
+  </aside>
 
   <main class="zl-form-side">
     <div class="zl-form-wrap">
-      <img src="assets/zeo_logo_new.png" class="zl-logo" alt="ZEO">
+      <img src="assets/zeo_books_logo_dark.svg" class="zl-logo" alt="ZEO Books">
 
       <!-- STEP 1: user name and password -->
       <form *ngIf="step === 1" (ngSubmit)="validateCredentials()" novalidate aria-labelledby="zl-title">
@@ -46,8 +65,10 @@
         <button type="submit" class="zl-btn" [class.zl-btn-2]="sso" [disabled]="isLoading">
           <span class="zl-spin" *ngIf="isLoading" aria-hidden="true"></span>{{ (isLoading ? 'Signing in…' : 'Sign in') | t }}
         </button>
-        <button type="button" class="zl-link" (click)="startForgot()">{{ 'Forgot password?' | t }}</button>   <!-- v1.28.1 -->
-        <a class="zl-link" routerLink="/activate" data-activate-link>{{ 'No e-mail? Activate your login or reset it with a code' | t }}</a>   <!-- v1.62.0 -->
+        <div class="zl-links">
+          <button type="button" class="zl-link" (click)="startForgot()">{{ 'Forgot password?' | t }}</button>   <!-- v1.28.1 -->
+          <a class="zl-link" routerLink="/activate" data-activate-link [attr.title]="'No e-mail? Activate your login or reset it with a code' | t">{{ 'No e-mail? Activate with a code' | t }}</a>   <!-- v1.62.0 -->
+        </div>
         </ng-container>
       </form>
 
@@ -110,7 +131,7 @@
       <!-- v1.52.0 STEP 4: the code of the authenticator app (or a recovery code) -->
       <form *ngIf="step === 4" (ngSubmit)="verifyAuthenticator()" novalidate>
         <h1>{{ 'Authenticator code' | t }}</h1>
-        <p class="zl-sub">{{ 'Open the authenticator app on your phone and type the 6-digit code shown for ZEO. Lost the phone? Type one of your recovery codes.' | t }}</p>
+        <p class="zl-sub">{{ 'Open the authenticator app on your phone and type the 6-digit code shown for ZEO Books. Lost the phone? Type one of your recovery codes.' | t }}</p>
         <div class="zl-msg" *ngIf="error" role="alert">{{ error }}</div>
         <label class="zl-field">
           <span>{{ 'Code' | t }}</span>
@@ -149,22 +170,13 @@
         <button type="button" class="zl-link" (click)="backToStart()">{{ 'Use another user' | t }}</button>
       </form>
 
-      <p class="zl-signup" *ngIf="cloudSignup && step === 1">{{ 'New to ZEO?' | t }} <a routerLink="/signup">{{ 'Start a free trial' | t }}</a></p>   <!-- v1.23.0 -->
+      <p class="zl-signup" *ngIf="cloudSignup && step === 1">{{ 'New to ZEO Books?' | t }} <a routerLink="/signup">{{ 'Start a free trial' | t }}</a></p>   <!-- v1.23.0 -->
       <div class="zl-foot">
-        <z-lang-picker class="zl-lang" variant="select" [reload]="false"></z-lang-picker>
+        <z-lang-picker class="zl-lang" variant="select" [reload]="false" [showAlways]="true"></z-lang-picker>
         <span>{{ 'Version' | t }} {{ version }}</span>
       </div>
     </div>
   </main>
 
-  <aside class="zl-brand" aria-label="ZEO apps">
-    <div class="zl-brand-in">
-      <p class="zl-kicker">{{ 'One login for the whole company' | t }}</p>
-      <h2>{{ 'People, payroll, projects, sales, property, assets and safety – in one place.' | t }}</h2>
-      <ul class="zl-apps">
-        <li *ngFor="let a of apps"><i class="material-icons" aria-hidden="true">{{ a.icon }}</i><div><b>{{ a.name | t }}</b><span>{{ a.text | t }}</span></div></li>
-      </ul>
-      <p class="zl-made">{{ 'Made for companies in the UAE and the GCC – English and Arabic.' | t }}</p>
-    </div>
-  </aside>
+
 </div>

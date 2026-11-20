@@ -114,15 +114,12 @@ export class LoginComponent implements OnInit {
   notice = '';
   tried = false;
   version = APP_VERSION;
-  apps = [   // v1.38.0: every app, with its icon
-    { icon: 'groups', name: 'HR and Payroll', text: 'Employees, attendance, leave, self service, salaries, WPS, benefits, surveys, recognition, e-signature and 360°' },
-    { icon: 'account_tree', name: 'Projects', text: 'Support tickets with SLA, AMC contracts and delivery' },
-    { icon: 'handshake', name: 'CRM', text: 'Leads, pipelines, quotations, sales orders and targets' },
-    { icon: 'apartment', name: 'Property', text: 'Units, leases, cheques, owners and the tenant portal' },
-    { icon: 'build', name: 'Maintenance', text: 'Work orders, preventive plans, assets and vendors' },
-    { icon: 'inventory_2', name: 'Asset Management', text: 'Register, labels, counts, depreciation, helpdesk and spare parts' },
-    { icon: 'health_and_safety', name: 'HSE', text: 'Permits to work, incidents, inspections and actions' },
-    { icon: 'auto_awesome', name: 'Ask ZEO and AI assistants', text: 'Answers from your own data, payroll audit, rosters, CV matching, forecasts' },
+  appGroups = [   // v1.79.5: every app by group (ZeoApps.services.APPS) – ERP (Accounting and the supply apps), Operations, HR and payroll
+    { key: 'erp', name: 'ERP', apps: [{ icon: 'account_balance', name: 'Accounting' }, { icon: 'point_of_sale', name: 'Sales' },
+      { icon: 'shopping_cart', name: 'Purchase' }, { icon: 'warehouse', name: 'Inventory' }, { icon: 'precision_manufacturing', name: 'Manufacturing' }] },
+    { key: 'ops', name: 'Operations', apps: [{ icon: 'account_tree', name: 'Projects' }, { icon: 'handshake', name: 'CRM' }, { icon: 'apartment', name: 'Property' },
+      { icon: 'build', name: 'Maintenance' }, { icon: 'inventory_2', name: 'Asset Management' }, { icon: 'health_and_safety', name: 'HSE' }] },
+    { key: 'hr', name: 'HR and payroll', apps: [{ icon: 'groups', name: 'HR' }, { icon: 'payments', name: 'Payroll' }, { icon: 'diversity_3', name: 'People' }] },
   ];
   private say(msg: string): void { this.error = i18nT(msg); this.notice = ''; }
   /** v1.28.1: employees land on the same Home as everyone (the classic employee dashboard stays at /employee-dashboard

@@ -124,19 +124,54 @@ export class ZRecordService {
   rowRecord(tr: HTMLTableRowElement): { endpoint: string; id: string; item: any } | null {
     const cells = Array.from(tr.cells).map(c => rawText(c).trim().toLowerCase()).filter(x => x.length > 1);   // v1.62.0 ui: the values as the API sent them
     if (!cells.length) { return null; }
-    const lists = this.z.recordedLists();
+    // v1.79.2: the loaded records are indexed once (value → records); a row is compared only with the records that share its rarest
+    // value – before, every row was compared with every record (20,000 leave balances: 400 million comparisons, the tab froze)
+    const ix = this.recIndex();
+    const zid = tr.dataset['zId'];
+    // the records holding one of the row's distinctive values (shared by at most 200 records) and of its two rarest ones; a value
+    // shared by thousands of records (a leave type, "0") does not tell the record anyway
+    const posts = Array.from(new Set(cells)).map(c => ix.byVal.get(c)).filter((x): x is number[] => !!x).sort((a, b) => a.length - b.length);
+    const pick = new Set<number>();
+    posts.forEach((p, i) => { if (i < 2 || p.length <= 200) { p.forEach(k => pick.add(k)); } });
+    if (zid !== undefined) { (ix.byId.get(zid) || []).forEach(k => pick.add(k)); }
+    if (!pick.size) { return null; }
     let best: { endpoint: string; id: string; item: any } | null = null; let bestN = 0;
+    for (const k of Array.from(pick).sort((a, b) => a - b)) {   // list order, as before: on a tie the first record wins
+      const e = ix.items[k];
+      // v1.62.10 (item 171): a row may name its record (<tr data-z-id="…">) – that record wins over another one whose values match as many cells
+      const hits = cells.filter(c => e.vals.has(c)).length;
+      const n = hits + (zid !== undefined && zid === String(e.item.id) && hits > 0 ? 1000 : 0);
+      if (n > bestN) { bestN = n; best = e.ref; }
+    }
+    return best && bestN >= Math.min(2, cells.length) ? best : null;
+  }
+
+  private _ix: { key: any; sig: string; items: { item: any; vals: Set<string>; ref: { endpoint: string; id: string; item: any } }[];
+    byVal: Map<string, number[]>; byId: Map<string, number[]> } | null = null;
+
+  /** the index of the recorded lists, made again when they change */
+  private recIndex() {
+    const lists = this.z.recordedLists();
+    // recordedLists() gives a new array each time: the index is kept while the lists are the same (address, count, first and last record)
+    const sig = lists.map(l => `${l.path}:${l.items.length}:${l.items[0]?.id ?? ''}:${l.items[l.items.length - 1]?.id ?? ''}:${l.items[l.items.length >> 1]?.id ?? ''}`).join('|');
+    if (this._ix && this._ix.sig === sig && this._ix.key.length === lists.length && this._ix.key.every((l: any, i: number) => l.items === lists[i].items)) { return this._ix; }
+    const items: { item: any; vals: Set<string>; ref: { endpoint: string; id: string; item: any } }[] = [];
+    const byVal = new Map<string, number[]>(), byId = new Map<string, number[]>();
     for (const l of lists) {
+      const ep = l.path.endsWith('/') ? l.path : l.path + '/';
       for (const it of l.items) {
         if (!it || typeof it !== 'object' || it.id === undefined) { continue; }
         const vals = new Set<string>();
         for (const v of Object.values(it)) { if (v !== null && typeof v !== 'object') { vals.add(String(v).trim().toLowerCase()); } }
-        // v1.62.10 (item 171): a row may name its record (<tr data-z-id="…">) – that record wins over another one whose values match as many cells
-        const n = cells.filter(c => vals.has(c)).length + (tr.dataset['zId'] !== undefined && tr.dataset['zId'] === String(it.id) && cells.some(c => vals.has(c)) ? 1000 : 0);
-        if (n > bestN) { bestN = n; best = { endpoint: l.path.endsWith('/') ? l.path : l.path + '/', id: String(it.id), item: it }; }
+        const k = items.length;
+        const ref = { endpoint: ep, id: String(it.id), item: it };
+        items.push({ item: it, vals, ref });
+        for (const v of vals) { let a = byVal.get(v); if (!a) { a = []; byVal.set(v, a); } a.push(k); }
+        const sid = String(it.id); let b = byId.get(sid); if (!b) { b = []; byId.set(sid, b); } b.push(k);
       }
     }
-    return best && bestN >= Math.min(2, cells.length) ? best : null;
+    this._ix = { key: lists, sig, items, byVal, byId };
+    return this._ix;
   }
 
   /** The list API of the screen (for a Create form). */

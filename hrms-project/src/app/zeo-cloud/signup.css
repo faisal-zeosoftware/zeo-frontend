@@ -3,6 +3,7 @@
 .su-top { height: 60px; display: flex; align-items: center; padding: 0 24px; background: #fff; border-bottom: 1px solid var(--line); }
 .su-top a { color: var(--plum); font-weight: 500; }
 .su-logo { font-size: 26px; font-weight: 600; color: var(--plum); }
+.su-logo-img { height: 34px; width: auto; display: block; }   /* v1.79.5 ZEO Books */
 .zk-sp { flex: 1; }
 .su-main { width: 100%; max-width: 980px; margin: 0 auto; padding: 32px 20px; box-sizing: border-box; flex: 1; }
 .su-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 22px; font-size: 13px; }

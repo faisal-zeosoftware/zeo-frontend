@@ -134,8 +134,8 @@ import { Subscription } from 'rxjs';
     <z-get-started [ov]="ov" [gate]="gate"></z-get-started>
     <aside class="zgs-side">
       <ng-container *ngTemplateOutlet="gateCard"></ng-container>
-      <section class="zgs-sidecard" *ngIf="ov?.live_at" data-gs-live><h3><mat-icon style="color:#2e9d6a">verified</mat-icon>{{ 'ZEO is live' | t }}</h3>
-        <p>{{ 'ZEO is live since {0}.' | t:[ov.live_at.slice(0, 10)] }}</p></section>
+      <section class="zgs-sidecard" *ngIf="ov?.live_at" data-gs-live><h3><mat-icon style="color:#2e9d6a">verified</mat-icon>{{ 'ZEO Books is live' | t }}</h3>
+        <p>{{ 'ZEO Books is live since {0}.' | t:[ov.live_at.slice(0, 10)] }}</p></section>
       <section class="zgs-sidecard"><h3><mat-icon>table_view</mat-icon>{{ 'Have the data in Excel?' | t }}</h3>
         <p>{{ 'Branches, departments, employees, leave balances and salaries can be loaded in one go.' | t }}</p>
         <a class="zgs-sec" routerLink="/main-sidebar/settings/data-workbook" data-setup-workbook>{{ 'Load it with the data workbook' | t }}<mat-icon class="zgs-chev" style="font-size:18px;width:18px;height:18px">chevron_right</mat-icon></a>   <!-- v1.62.0 workbook -->
@@ -152,7 +152,7 @@ import { Subscription } from 'rxjs';
       <h1 data-step-title>{{ st.name }} <span>– {{ st.title }}</span></h1></div>
     <span class="zgs-pill" [class.req]="!st.can_skip" [class.skip]="st.can_skip">{{ (st.can_skip ? 'Can skip' : 'Required') | t }}</span>
     <span class="zgs-pill" [class.done]="st.status === 'done'" [class.skipped]="st.status === 'skipped'" [class.open]="!st.status" data-gs-stepstate>
-      {{ (st.status === 'done' ? 'Completed' : st.status === 'skipped' ? 'Skipped' : 'Pending') | t }}</span>
+      {{ (st.not_used && st.status !== 'done' ? 'Not used' : st.status === 'done' ? 'Completed' : st.status === 'skipped' ? 'Skipped' : 'Pending') | t }}</span>
   </div>
   <nav class="zgs-dots" [attr.aria-label]="'Setup steps' | t" data-gs-dots>
     <button type="button" class="zgs-dot" *ngFor="let s of ov?.steps || []; let i = index" [class.on]="s.key === key" [class.done]="s.status === 'done'"
@@ -173,6 +173,15 @@ import { Subscription } from 'rxjs';
     <section class="zad-card" *ngIf="st.apps?.length">
       <h3><mat-icon>apps</mat-icon>Apps</h3>
       <div class="zsg-apps"><span *ngFor="let a of st.apps" [class.on]="a.active">{{ a.title }}</span></div>
+    </section>
+
+    <!-- v1.75.1: a step of a feature that is off (shifts, approval hierarchy …) -->
+    <p class="zad-warn" *ngIf="st.not_used" data-gs-notused>{{ 'This feature is switched off – the step is not needed. Switch it on in HR settings › HR features when your company needs it.' | t }}</p>
+    <!-- v1.75.1 HR features: standard on, advanced off until switched on -->
+    <section class="zad-card" *ngIf="st.features?.length" data-gs-features>
+      <h3><mat-icon>toggle_on</mat-icon>{{ 'HR features' | t }}</h3>
+      <p class="zad-muted" style="margin:0 0 6px">{{ 'Advanced features are off for a new company – requests are approved when they are made until the approval hierarchy is switched on.' | t }}</p>
+      <div class="zsg-apps"><span *ngFor="let f of st.features" [class.on]="f.on" [title]="f.help">{{ f.title }}</span></div>
     </section>
 
     <!-- fields -->
@@ -280,7 +289,7 @@ import { Subscription } from 'rxjs';
         <p *ngIf="st.trial">{{ st.trial.name }} – {{ st.trial.status | titlecase }}. <a routerLink="/main-sidebar/zeo-ai/payroll-auditor">{{ 'Check it with the AI payroll auditor' | t }}</a></p>
         <p class="zad-muted" *ngIf="!st.trial">Run the payroll of the first month (status Processed) and check the payslips and the bank file before paying.</p></section>
       <section class="zad-card"><h3><mat-icon>info</mat-icon>Good to know</h3><ul style="margin:0;padding-inline-start:18px;font-size:12.5px"><li *ngFor="let x of st.info">{{ x }}</li></ul></section>
-      <p class="zad-msg" *ngIf="st.live_at">{{ 'ZEO is live since {0}.' | t:[st.live_at.slice(0, 10)] }}</p>
+      <p class="zad-msg" *ngIf="st.live_at">{{ 'ZEO Books is live since {0}.' | t:[st.live_at.slice(0, 10)] }}</p>
     </ng-container>
 
     <!-- actions, templates, links -->
@@ -362,7 +371,7 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
   /** opens a step through the URL (a new history entry, so the browser's Back returns) */
   go(key: string): void { this.router.navigate([], { relativeTo: this.route, queryParams: key ? { step: key } : {} }); }
   home(message = ''): void { this.go(''); if (message) { setTimeout(() => this.say(message), 0); } }
-  stateText(s: any): string { return i18nT(s.status === 'done' ? 'Completed' : s.status === 'skipped' ? 'Skipped' : 'Pending'); }
+  stateText(s: any): string { return i18nT(s.not_used && s.status !== 'done' ? 'Not used' : s.status === 'done' ? 'Completed' : s.status === 'skipped' ? 'Skipped' : 'Pending'); }
   doneCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status === 'done').length; }
   pendingCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status !== 'done').length; }
   /** after Save and continue / Skip: the next step not completed yet; none after this one → back to the landing */
@@ -516,7 +525,7 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
     ev.preventDefault();
     try {
       const b = await firstValueFrom(this.http.get(this.tplUrl(kind), { responseType: 'blob' }));
-      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `zeo-setup-${kind}.xlsx`; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `zeo-books-setup-${kind}.xlsx`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { this.say(httpErrorText(e), true); }
   }

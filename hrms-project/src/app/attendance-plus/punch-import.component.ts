@@ -1,14 +1,15 @@
 import { ChangeDetectorRef, Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { ApApi } from './ap-api';
+import { ZListService } from '../shared-ui/z-list.service';
 
 /** Bulk import of punches (v1.12.0): check the file first (preview with the problem of every row), then import the valid rows. */
 @Component({
   selector: 'app-punch-import',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DecimalPipe],
   styleUrls: ['./attendance-plus.css'],
   template: `
 <div class="ap-wrap">
@@ -19,6 +20,14 @@ import { ApApi } from './ap-api';
     <div class="ap-tools"><button type="button" class="ap-btn" (click)="template()">Download template</button></div>
   </div>
   <p class="ap-msg" *ngIf="msg" [class.err]="err">{{ msg }}</p>
+  <!-- v1.79.1 a large file is saved in the background: the count of punches, Stop; the window may be left (a notice says when it is done) -->
+  <div class="ap-card" *ngIf="job" role="status" aria-live="polite">
+    <div class="zl-prog"><div class="zl-prog-bar" role="progressbar" aria-valuemin="0" [attr.aria-valuemax]="job.total" [attr.aria-valuenow]="job.done"><i [style.width.%]="job.total ? job.done * 100 / job.total : 0"></i></div>
+      <div class="zl-prog-txt"><span>{{ job.status === 'queued' ? 'Waiting to start…' : 'Importing ' }}<b *ngIf="job.status !== 'queued'">{{ job.done | number }}</b>{{ job.status === 'queued' ? '' : ' of ' }}<b *ngIf="job.status !== 'queued'">{{ job.total | number }}</b>{{ job.status === 'queued' ? '' : ' punches' }}</span>
+        <span class="ap-muted" *ngIf="job.step === 'days'" data-ap-days>Punches saved – calculating the attendance days: <b>{{ job.step_done | number }}</b> of <b>{{ job.step_total | number }}</b> (the reports show the days when this is done).</span>
+        <span class="ap-muted">You can leave this page – the import goes on, and a notice tells you when it is done.</span></div></div>
+    <button type="button" class="ap-btn" (click)="stop()" [disabled]="stopping">{{ stopping ? 'Stopping…' : 'Stop' }}</button>
+  </div>
   <div class="ap-card">
     <div class="ap-tools">
       <input type="file" accept=".csv,.xlsx" (change)="pick($event)">
@@ -49,8 +58,12 @@ export class PunchImportComponent {
   msg = '';
   err = false;
   busy = false;
+  job: any = null;
+  stopping = false;
 
-  constructor(http: HttpClient, rec: ZRecordService, private cdr: ChangeDetectorRef) { this.api = new ApApi(http, rec); }
+  constructor(http: HttpClient, rec: ZRecordService, private cdr: ChangeDetectorRef, private zl: ZListService) { this.api = new ApApi(http, rec); }
+
+  stop(): void { if (!this.job?.token) { return; } this.stopping = true; this.zl.stopImport(this.job.token).subscribe({ error: () => { this.stopping = false; } }); }
 
   tag(s: string): string { return ({ ok: 'blue', imported: 'green', duplicate: 'grey', error: 'red' } as Record<string, string>)[s] || 'grey'; }
 
@@ -66,10 +79,19 @@ export class PunchImportComponent {
     const fd = new FormData(); fd.append('file', this.file); if (commit) fd.append('commit', '1');
     this.busy = true; this.msg = '';
     try {
-      this.res = await this.api.post('punches/import/', fd);
+      fd.append('page', location.pathname);
+      let r: any = await this.api.post('punches/import/', fd);
+      if (r?.job?.token) {   // v1.79.1 saved in the background – follow the count
+        this.job = r.job; this.cdr.markForCheck();
+        const fin = await this.zl.followImport(r.job.token, (j: any) => { this.job = j; this.cdr.markForCheck(); });
+        this.job = null; this.stopping = false;
+        r = fin?.results && fin.results.totals ? fin.results : { totals: { ok: 0, imported: fin?.ok || 0, duplicate: 0, error: 0 }, rows: [], note: '' };
+        if (fin?.stopped) { this.res = r; this.err = true; this.msg = fin.message; this.busy = false; this.cdr.markForCheck(); return; }
+      }
+      this.res = r;
       this.err = false;
       this.msg = commit ? `${this.res.totals.imported} punches imported. ${this.res.note || 'The days were recalculated.'}` : `File checked – ${this.res.total_rows || this.res.rows.length} punch rows (${this.res.totals.error} with errors). Review the rows below, then import.`;
-    } catch (e) { this.err = true; this.msg = ApApi.err(e, 'The file could not be read.'); }
+    } catch (e: any) { this.job = null; this.stopping = false; this.err = true; this.msg = e?.error?.detail || ApApi.err(e, 'The file could not be read.'); }
     this.busy = false; this.cdr.markForCheck();
   }
 }

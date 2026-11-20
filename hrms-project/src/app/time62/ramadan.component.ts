@@ -73,6 +73,9 @@ import { T, dmy } from './t62';
         </table>
         <p class="t62-err" *ngFor="let e of periodErrors()">{{ e }}</p>
         <button type="button" class="t62-btn small" style="margin-top:8px" (click)="addYear()" data-rm-add>+ Add a year</button>
+        <!-- v1.73.25 (pending E): the expected dates of the coming Ramadan (from Eid al-Fitr of the holiday calendar) – HR confirms them -->
+        <p class="t62-hint" *ngIf="v.expected?.length" data-rm-expected>{{ t('Expected Ramadan {0}: {1} – {2} (from the expected Eid al-Fitr; confirm with the announcement).', [v.expected[0].year, (v.expected[0].from | date:'dd/MM/yyyy'), (v.expected[0].to | date:'dd/MM/yyyy')]) }}
+          <button type="button" class="t62-btn small" (click)="addExpected()" data-rm-add-expected>{{ t('Add the expected dates') }}</button></p>
       </div>
 
       <div class="rm-sec">
@@ -121,6 +124,7 @@ export class T62RamadanComponent implements OnInit {
     this.excluded = new Set(v.exclude_category_ids || []);
   }
   days(p: any): string { if (!p.from || !p.to) { return '–'; } const n = Math.round((+new Date(p.to) - +new Date(p.from)) / 86400000) + 1; return n > 0 ? String(n) : '–'; }
+  addExpected(): void { for (const e of this.v.expected || []) { if (!this.v.periods.some((p: any) => +p.year === +e.year)) { this.v.periods.push({ ...e }); } } this.v.expected = []; }
   addYear(): void { const y = Math.max(new Date().getFullYear(), ...this.v.periods.map((p: any) => +p.year + 1)); this.v.periods.push({ year: y, from: '', to: '', note: '' }); }
   toggle(id: number): void { if (this.excluded.has(id)) { this.excluded.delete(id); } else { this.excluded.add(id); } }
   periodErrors(): string[] { return Object.entries(this.err).filter(([k]) => k.startsWith('periods')).map(([, m]) => m); }

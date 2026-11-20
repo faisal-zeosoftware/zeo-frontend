@@ -138,7 +138,7 @@ export class MainSidebarComponent implements OnDestroy {
     if (link && suiteForUrl(this.router.url) !== next) { this.router.navigateByUrl(link); }
   }
   suite: AppSuite = 'hrms';
-  get suiteName(): string { return SUITES.find(x => x.key === this.suite)?.label || 'HRMS'; }
+  get suiteName(): string { return SUITES.find(x => x.key === this.suite)?.label || 'HR and payroll'; }
 
   // ---------- main menu (shared config, grouped, by user rights) ----------
   private menuAccess: { admin: boolean; codes: Set<string> } | null = null;
@@ -318,10 +318,12 @@ export class MainSidebarComponent implements OnDestroy {
     // Close desktop company dropdown when clicking outside
     if (
       this.dropdownContainer &&
-      !this.dropdownContainer.nativeElement.contains(event.target)
+      !this.dropdownContainer.nativeElement.contains(event.target) &&
+      this.isCompanyDropdownOpen   // v1.73.20: only when the desktop menu was open – on the phone the same click folded the branches of the menu just opened
     ) {
       this.isCompanyDropdownOpen = false;
       this.expandedSchemaIndex = -1;
+      this.noneTicked = false;   // v1.73.20 closed without a tick: the branches in use stay
     }
 
     // Close mobile notification dropdown when clicking outside
@@ -333,6 +335,7 @@ export class MainSidebarComponent implements OnDestroy {
     // Close mobile company dropdown when clicking outside
     const mobileCompanyDropdown = document.querySelector('.mobview .Company_pro');
     if (mobileCompanyDropdown && !mobileCompanyDropdown.contains(event.target as Node)) {
+      if (this.isMobileCompanyDropdownOpen) { this.noneTicked = false; }   // v1.73.20
       this.isMobileCompanyDropdownOpen = false;
     }
   }
@@ -886,10 +889,11 @@ export class MainSidebarComponent implements OnDestroy {
   private groupsKey = '';
   private groupsVal: { title: string; items: any[] }[] = [];
   private static APP_LABEL: Record<string, string> = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property',
-    maintenance: 'Maintenance', assets: 'Assets', people: 'People', hse: 'HSE' };
+    maintenance: 'Maintenance', assets: 'Assets', people: 'People', hse: 'HSE', inventory: 'Inventory', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', manufacturing: 'Manufacturing' };
   private recentCompanies(): string[] { try { return JSON.parse(localStorage.getItem('zeoRecentCompanies') || '[]'); } catch { return []; } }
   /** the menu opened: the current company unfolded, the search empty */
   companyMenuOpened(): void {
+    this.noneTicked = false;   // v1.73.20
     this.companyQuery = '';
     const i = (this.userDetailss || []).findIndex((c: any) => c.schema_name === this.selectedSchema);
     if (i >= 0) { this.expandedSchemaIndex = i; }
@@ -919,10 +923,25 @@ export class MainSidebarComponent implements OnDestroy {
   branchesOn(c: any): number {
     const all = (c?.branches || []).length;
     if (c?.schema_name !== this.selectedSchema) { return all; }
+    if (this.noneTicked) { return 0; }   // v1.73.20
     return this.selectedBranchIds.length ? (c.branches || []).filter((b: any) => this.selectedBranchIds.includes(b.id)).length : all;
+  }
+  /** v1.73.20: "Unselect all" in the company menu – every box is unticked so a few branches can be ticked from nothing. The
+   *  company always works in at least one branch, so nothing is applied until a branch is ticked (closing the menu keeps
+   *  the branches in use). */
+  noneTicked = false;
+  unselectAllBranches(c: any, ev: Event): void {
+    ev.stopPropagation();
+    if (c?.schema_name !== this.selectedSchema) { return; }
+    clearTimeout(this.applyTimer); this.isLoadingEss = false;
+    this.noneTicked = true;
   }
   allBranches(c: any, ev: Event): void {
     ev.stopPropagation();
+    const wasNone = this.noneTicked;
+    this.noneTicked = false;
+    const all = (c.branches || []).map((b: any) => b.id);
+    if (wasNone && (!this.selectedBranchIds.length || all.every((i: number) => this.selectedBranchIds.includes(i)))) { return; }   // already every branch: nothing to reload
     this.selectedBranchIds = (c.branches || []).map((b: any) => b.id);
     localStorage.setItem('selectedBranchIds', JSON.stringify(this.selectedBranchIds));
     this.applySelection();
@@ -964,6 +983,7 @@ export class MainSidebarComponent implements OnDestroy {
   selectedBranchIds: number[] = [];
   /** v1.62.0: the company's branch is in use – no stored choice means every branch (the boxes showed none ticked) */
   isBranchOn(data: any, branch: any): boolean {
+    if (this.noneTicked && this.selectedSchema === data?.schema_name) { return false; }   // v1.73.20 Unselect all
     return this.selectedSchema === data?.schema_name && (!this.selectedBranchIds.length || this.selectedBranchIds.includes(branch?.id));
   }
 
@@ -990,7 +1010,11 @@ export class MainSidebarComponent implements OnDestroy {
     event.stopPropagation();
     this.isLoadingEss = true;
     const newSchema = data.schema_name;
-    if (this.selectedSchema !== newSchema) {
+    if (this.noneTicked && this.selectedSchema === newSchema) {   // v1.73.20: after Unselect all the first tick starts from nothing
+      this.noneTicked = false;
+      this.selectedBranchIds = [];
+    } else if (this.selectedSchema !== newSchema) {
+      this.noneTicked = false;
       this.selectedBranchIds = [];
       this.selectedSchema = newSchema;
       localStorage.setItem('selectedSchema', this.selectedSchema ?? '');
@@ -1002,6 +1026,11 @@ export class MainSidebarComponent implements OnDestroy {
     const index = this.selectedBranchIds.indexOf(branch.id);
     if (index > -1) {
       this.selectedBranchIds.splice(index, 1);
+      if (!this.selectedBranchIds.length) {   // v1.73.20: the last box unticked = nothing ticked (it meant every branch); applied on the next tick
+        this.noneTicked = true; this.isLoadingEss = false; clearTimeout(this.applyTimer);
+        this.selectedBranchIds = [branch.id];   // what is in use stays as it was until a branch is ticked
+        return;
+      }
     } else {
       this.selectedBranchIds.push(branch.id);
     }

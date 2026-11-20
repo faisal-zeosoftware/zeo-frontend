@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { TPipe, I18nService } from '../shared-ui/i18n.service';
 import { FLOW_CSS } from '../zeo-flow/flow.service';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /**
  * v1.62.7 (item 18) – Payroll › Accounting › Accrue now – pay later.
@@ -53,7 +54,7 @@ function err(e: any): string {
 @Component({
   selector: 'app-accrue-pay-later',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styles: [CSS],
   template: `
 <div class="ap-wrap" data-accrue-pay-later>
@@ -114,7 +115,7 @@ function err(e: any): string {
   <!-- opening balance -->
   <div class="fw-card" *ngIf="d?.can_opening" data-ap-opening>
     <h2>{{ 'Opening balance (go-live)' | t }}</h2>
-    <p class="lp-muted" style="margin:0">{{ 'The balance each employee had accrued before ZEO payroll started. Entering it again replaces it; 0 removes it.' | t }}</p>
+    <p class="lp-muted" style="margin:0">{{ 'The balance each employee had accrued before ZEO Books payroll started. Entering it again replaces it; 0 removes it.' | t }}</p>
     <!-- v1.62.11 (item 18b): one employee / all employees of a component / Excel import -->
     <div class="ap-tabs">
       <button type="button" class="ap-tab" [class.on]="oTab === 'one'" (click)="oTab = 'one'" data-ap-o-tab="one">{{ 'One employee' | t }}</button>
@@ -155,14 +156,15 @@ function err(e: any): string {
     </div>
     <!-- v1.62.11 (item 18b): Excel import -->
     <div *ngIf="oTab === 'import'" data-ap-o-import>
-      <p class="lp-muted" style="margin:10px 0 0">{{ 'One row per employee and component: employee_code, component_code, amount, as_of_date. Check the file first (dry run) – nothing is saved; then apply the rows without errors.' | t }}</p>
+      <p class="lp-muted" style="margin:10px 0 0">{{ 'One row per employee and component: employee_code, component_code, amount, as_of_date. Press Test first – every row is checked and nothing is saved (green: all correct; red: each line with what to fix, and a file to download); then import the correct rows.' | t }}</p>
       <div class="ap-bar" style="margin-top:10px">
         <button type="button" class="lp-btn" (click)="oTemplate()" data-ap-i-template>{{ 'Excel template' | t }}</button>
         <label>{{ 'File (Excel or CSV)' | t }}<input type="file" accept=".xlsx,.csv" (change)="oPick($event)" data-ap-i-file></label>
-        <button type="button" class="lp-btn" [disabled]="!oFile || busy" (click)="oImport(false)" data-ap-i-dry>{{ 'Check the file (dry run)' | t }}</button>
-        <button type="button" class="lp-btn primary" [disabled]="!oFile || busy || !oImp || !oImp.ok" (click)="oImport(true)" data-ap-i-apply>{{ 'Apply the rows without errors' | t }}</button>
+        <button type="button" class="lp-btn" [disabled]="!oFile || busy" (click)="oImport(false)" data-ap-i-dry>{{ 'Test' | t }}</button>
+        <button type="button" class="lp-btn primary" [disabled]="!oFile || busy || !oImp || !oImp.ok" (click)="oImport(true)" data-ap-i-apply>{{ 'Import the correct rows' | t }}</button>
       </div>
       <p *ngIf="oImp" data-ap-i-sum style="font-size:13px;margin:4px 0 8px">{{ oImpSummary() }}</p>
+        <z-import-check [result]="oImp" [file]="oFile" [table]="false"></z-import-check>
       <div class="ap-wide" *ngIf="oImp">
         <table class="fw-table" zPlain data-ap-i-rows>
           <thead><tr><th>{{ 'Row' | t }}</th><th>{{ 'Employee' | t }}</th><th>{{ 'Component' | t }}</th><th class="ap-num">{{ 'Amount (AED)' | t }}</th><th>{{ 'Balance on' | t }}</th><th>{{ 'Check' | t }}</th></tr></thead>

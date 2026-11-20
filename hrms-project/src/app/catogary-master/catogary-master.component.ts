@@ -19,6 +19,7 @@ import { DesignationService } from '../designation-master/designation.service';
 import { environment } from '../../environments/environment';
 import { combineLatest, Subscription } from 'rxjs';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { openListImport } from '../shared-ui/z-list-open';   // v1.79.2
 
 
 interface Permission {
@@ -481,7 +482,8 @@ async deleteSelectedEmployees() {
 
 
 OpenBulkuploadModal():void{
-  this.isBulkuploadCatogaryModalOpen = true;
+  // v1.79.2 the list Import of this screen (Test, rows to fix, background); the old window only when the list cannot be imported
+  openListImport(ok => { if (!ok) { this.isBulkuploadCatogaryModalOpen = true; } });
 }
 
 closeBulkuploadModal():void{

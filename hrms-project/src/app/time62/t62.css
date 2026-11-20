@@ -74,3 +74,6 @@
 .t62-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
 @media (max-width: 640px) { .t62-fgrid, .t62-fgrid.three { grid-template-columns: 1fr; } }
 .t62-help { display: block; color: #6b6f85; font-size: 12px; margin-top: 4px; line-height: 1.4; }   /* v1.67.24 */
+/* v1.73.24 rotation blocks */
+.t62-tbl tr.t62-blk td { border-top: 2px solid #d9dcf0; }
+.t62-fill { display: block; margin-top: 4px; font-size: 12px; max-width: 190px; }

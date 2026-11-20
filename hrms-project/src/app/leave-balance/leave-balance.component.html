@@ -41,6 +41,7 @@
           <input type="file" accept=".xlsx,.csv" (change)="onFileSelected($event)" [class.bad]="importErr && !selectedFile" data-lb-file>
           <small class="lb-err" *ngIf="importTried && !selectedFile">{{ 'Choose the file to import.' | t }}</small>
         </label>
+        <z-import-check *ngIf="importCheck" [result]="importCheck" [dry]="importDry" [file]="selectedFile" [table]="true"></z-import-check>
         <div class="lb-msg ok" *ngIf="importResult" data-lb-result>{{ importResult }}</div>
         <div class="lb-msg bad" *ngIf="importErr" role="alert">
           {{ importErr }}
@@ -50,11 +51,20 @@
       <div class="lb-foot">
         <button type="button" class="lb-btn" (click)="closeImport()" [disabled]="importBusy">{{ (importResult ? 'Close' : 'Cancel') | t }}</button>
         <span class="lb-grow"></span>
+        <button type="button" class="lb-btn" (click)="bulkUploadLeaveBalance(true)" [disabled]="importBusy || !selectedFile" data-lb-test>{{ 'Test' | t }}</button>
         <button type="button" class="lb-btn primary" (click)="bulkUploadLeaveBalance()" [disabled]="importBusy" data-lb-upload>{{ (importBusy ? 'Importing…' : 'Import') | t }}</button>
       </div>
     </div>
 
     <div class="com_list mt-4">
+      <!-- v1.79.2 a long list (1,000 employees × leave types = 20,000 rows froze the tab): 1,000 rows at a time; search finds in all -->
+      <div class="lb-big" *ngIf="LeaveBalances.length > bigLimit" data-zl="own-pager" data-lb-big>
+        <span>{{ 'Long list: {0} balances – {1} at a time. Search finds in all of them.' | t: [LeaveBalances.length.toLocaleString(), bigLimit.toLocaleString()] }}</span>
+        <input type="search" class="lb-big-q" [(ngModel)]="searchQuery" (ngModelChange)="onSearchChange()" [placeholder]="'Search all balances (employee, code, leave type)' | t" data-lb-search>
+        <span class="lb-big-pg">{{ 'Rows {0}–{1} of {2}' | t: [((currentPage - 1) * itemsPerPage + 1).toLocaleString(), Math.min(currentPage * itemsPerPage, filteredLeaveBalances.length).toLocaleString(), filteredLeaveBalances.length.toLocaleString()] }}</span>
+        <button type="button" class="lb-btn" [disabled]="currentPage <= 1" (click)="bigGo(-1)" data-lb-prev>{{ 'Previous' | t }}</button>
+        <button type="button" class="lb-btn" [disabled]="currentPage >= totalPages" (click)="bigGo(1)" data-lb-next>{{ 'Next' | t }}</button>
+      </div>
       <table width="100%" data-zl-own-import><!-- v1.62.10 (item 170): the shared Import menu offers only this screen's upload (ledger first) -->
         <thead>
           <tr>

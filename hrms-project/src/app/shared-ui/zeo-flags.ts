@@ -6,7 +6,8 @@
  *   licence:admin the server is an Enterprise installation and the user is a server administrator (Settings → Licence)
  * Set by ZSuiteService (apps) and ZeoCloudService (cloud). Unknown while loading → apps shown, cloud items hidden.
  */
-export const ZEO_FLAGS: { apps: string[] | null; cloudOwner: boolean; cloudLinked: boolean; licenceAdmin: boolean; payCycles: string[]; bareLogin: boolean; devMode: boolean } = { apps: null, cloudOwner: false, cloudLinked: false, licenceAdmin: false, payCycles: [], bareLogin: false, devMode: false };
+export const ZEO_FLAGS: { apps: string[] | null; cloudOwner: boolean; cloudLinked: boolean; licenceAdmin: boolean; payCycles: string[]; bareLogin: boolean; devMode: boolean;
+  features: Record<string, Record<string, boolean>> | null } = { apps: null, cloudOwner: false, cloudLinked: false, licenceAdmin: false, payCycles: [], bareLogin: false, devMode: false, features: null };
 
 /** true / false for app: and cloud: expressions, null for anything else (country features). */
 export function flagAllows(k: string): boolean | null {
@@ -18,6 +19,12 @@ export function flagAllows(k: string): boolean | null {
   if (k === 'dev:on') { return ZEO_FLAGS.devMode; }   // v1.74.0 ZEO Developer: the company switched Developer mode on   // v1.28.0 Enterprise server, server administrator
   if (k === 'pay:cycles') { return ZEO_FLAGS.payCycles.length > 0; }   // v1.55.0 weekly / bi-weekly / semi-monthly switched on in Payroll controls
   if (k.startsWith('pay:')) { return ZEO_FLAGS.payCycles.includes(k.slice(4)); }
+  // v1.75.0 Settings › Features: "feat:inventory.lots|bins" – any of the features of the app is on (shown while not known)
+  if (k.startsWith('feat:')) {
+    const [app, list] = k.slice(5).split('.');
+    const f = ZEO_FLAGS.features && ZEO_FLAGS.features[app];
+    return !f || (list || '').split('|').some(x => f[x] !== false);
+  }
   return null;
 }
 

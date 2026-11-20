@@ -20,14 +20,14 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
   styleUrls: ['./signup.css'],
   template: `
 <div class="su-page" data-no-help>
-  <header class="su-top"><span class="su-logo">zeo</span><span class="zk-sp"></span><a routerLink="/login">{{ 'Sign in' | t }}</a></header>
+  <header class="su-top"><img class="su-logo-img" src="assets/zeo_books_logo_dark.svg" alt="ZEO Books"><span class="zk-sp"></span><a routerLink="/login">{{ 'Sign in' | t }}</a></header>
   <main class="su-main">
     <ol class="su-steps" [attr.aria-label]="'Steps' | t">
       <li *ngFor="let s of steps; let i = index" [class.on]="step === i + 1" [class.dn]="step > i + 1">{{ i + 1 }} · {{ s | t }}</li>
     </ol>
     <div class="su-msg" *ngIf="error" role="alert">{{ error }}</div>
     <p class="su-muted" *ngIf="!ready && !error">{{ 'Loading…' | t }}</p>
-    <p class="su-muted" *ngIf="ready && !cloud">{{ 'Sign-up is not available on this server. Ask Adept for a ZEO account.' | t }}</p>
+    <p class="su-muted" *ngIf="ready && !cloud">{{ 'Sign-up is not available on this server. Ask Adept for a ZEO Books account.' | t }}</p>
 
     <section *ngIf="ready && cloud && step === 1">
       <h1>{{ 'Your company' | t }}</h1>
@@ -118,11 +118,11 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
           </div>
         </div>
       </z-job-progress>
-      <p class="su-muted" *ngIf="state === 'running' && offlineSince" role="status">{{ 'ZEO cannot be reached at the moment – still trying…' | t }}</p>
+      <p class="su-muted" *ngIf="state === 'running' && offlineSince" role="status">{{ 'ZEO Books cannot be reached at the moment – still trying…' | t }}</p>
       <div class="su-act" *ngIf="state === 'done'"><a class="su-btn" routerLink="/login" [queryParams]="{ u: f.email }">{{ 'Sign in' | t }}</a></div>
     </section>
   </main>
-  <footer class="su-foot">ZEO · {{ 'Version' | t }} {{ version }}</footer>
+  <footer class="su-foot">ZEO Books · {{ 'Version' | t }} {{ version }}</footer>
 </div>`,
 })
 export class CloudSignupComponent implements OnInit, OnDestroy {
@@ -157,7 +157,7 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
       this.countries = r.countries || []; this.f.country = r.default_country ?? (this.countries[0]?.id ?? null);   // v1.67.2 (signup)
       this.support = { email: r.support_email || '', phone: r.support_phone || '' }; this.expected = r.expected || null;
       if (!this.plans.some(p => p.code === this.f.plan)) { this.f.plan = this.plans[0]?.code || ''; }
-    } catch { this.error = T('ZEO could not be reached. Try again in a moment.'); }
+    } catch { this.error = T('ZEO Books could not be reached. Try again in a moment.'); }
     this.ready = true;
   }
   ngOnDestroy(): void { if (this.poll) { clearInterval(this.poll); } }
@@ -213,7 +213,7 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
     this.step = 2;
   }
   mailto(): string {
-    const sub = T('ZEO sign-up – the company could not be created');
+    const sub = T('ZEO Books sign-up – the company could not be created');
     const body = `${this.f.company}\n${this.f.email}\n${T('Reference')}: ${this.jobId}\n${this.jobSt?.error || ''}`;
     return `mailto:${this.support.email}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`;
   }

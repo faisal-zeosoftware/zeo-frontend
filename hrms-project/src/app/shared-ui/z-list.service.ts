@@ -164,32 +164,74 @@ export class ZListService {
     return this.http.post(`${this.api}/organisation/api/masters/standard/?schema=${this.schema}`, { kind });
   }
 
-  importRows(endpoint: string, rows: any[], dryRun: boolean, extra: any = {}): Observable<any> {
+  /**
+   * v1.79.1: a file of more than 200 rows is checked / imported as ONE job in the background: the window shows the count
+   * ("1,240 of 5,000 rows") from `onProgress`, the import goes on when the window is closed (a notice says when it is done),
+   * and it can be stopped or continued. Before, the parts of 200 rows were sent one after the other with nothing on the
+   * screen – minutes for 1,000+ rows, and a part that reached the server's time limit stopped the import half-way.
+   */
+  importRows(endpoint: string, rows: any[], dryRun: boolean, extra: any = {}, onProgress?: (job: any) => void): Observable<any> {
     const url = `${this.api}/tools/api/import/?schema=${this.schema}`;
-    const PART = 200;   // v1.73.4: a large file goes in parts – one request may take at most 300 s (2,795 documents took longer)
+    const PART = 200;
     if (rows.length <= PART) {
       return this.http.post(url, { endpoint, rows, dry_run: dryRun, ...extra });
     }
-    // the rows of the earlier parts go with the check (without file contents) so links and duplicates across parts are found;
-    // the parts of an import are kept as one import (one Undo)
-    const lean = (r: any) => { const o: any = {}; Object.keys(r || {}).forEach(k => { const v = r[k]; o[k] = (typeof v === 'string' && v.startsWith('data:')) ? '' : v; }); return o; };
+    // v1.79.1: the file goes in pieces of about 1.5 MB (a request may carry 2.5 MB; a file of 500,000 rows is far more)
+    const pieces: any[][] = [];
+    { let cur: any[] = [], size = 0;
+      for (const r of rows) { const n = JSON.stringify(r).length + 1; if (cur.length && (size + n > 1_500_000 || cur.length >= 20000)) { pieces.push(cur); cur = []; size = 0; } cur.push(r); size += n; }
+      if (cur.length) { pieces.push(cur); } }
+    const body = { endpoint, rows: pieces[0], dry_run: dryRun, background: true, page: location.pathname, total: rows.length, more: pieces.length > 1, ...extra };
     return new Observable<any>(sub => {
+      let stopped = false;
       (async () => {
-        const all: any = { dry_run: dryRun, total: rows.length, ok: 0, failed: 0, results: [], batch: null };
         try {
-          for (let s = 0; s < rows.length; s += PART) {
-            const body: any = { endpoint, rows: rows.slice(s, s + PART), dry_run: dryRun, row_offset: s, ...extra };
-            if (dryRun && s) { body.prior_rows = rows.slice(0, s).map(lean); }
-            if (!dryRun && all.batch) { body.batch = all.batch; }
-            const r: any = await firstValueFrom(this.http.post(url, body));
-            all.ok += r.ok || 0; all.failed += r.failed || 0; all.results.push(...(r.results || []));
-            if (r.batch) { all.batch = r.batch; }
+          const st: any = await firstValueFrom(this.http.post(url, body));
+          const job = st?.job;
+          if (!job?.token) { sub.next(st); sub.complete(); return; }   // an older server answered in one go
+          let sent = pieces[0].length;
+          for (let k = 1; k < pieces.length; k++) {
+            onProgress?.({ ...job, status: 'uploading', received: sent });
+            await firstValueFrom(this.http.post(`${this.api}/tools/api/import/job/${job.token}/rows/?schema=${this.schema}`, { rows: pieces[k], last: k === pieces.length - 1 }));
+            sent += pieces[k].length;
           }
-          sub.next(all); sub.complete();
+          onProgress?.(job);
+          const final = await this.followImport(job.token, onProgress, () => stopped);
+          if (final) { sub.next(final); sub.complete(); }
         } catch (e) { sub.error(e); }
       })();
+      return () => { stopped = true; };
     });
   }
+
+  /** v1.79.1 – follows a background import until it ends; the result has the shape of a one-request import. */
+  async followImport(token: string, onProgress?: (job: any) => void, cancelled: () => boolean = () => false): Promise<any> {
+    const ju = (x = '') => `${this.api}/tools/api/import/job/${token}/${x}?schema=${this.schema}`;
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1500));
+      if (cancelled()) { return null; }
+      let j: any;
+      try { j = await firstValueFrom(this.http.get(ju())); } catch (e: any) { if (e?.status === 404) { throw e; } continue; }   // a missed poll is retried
+      onProgress?.(j);
+      if (!['queued', 'running'].includes(j.status)) {
+        const full: any = await firstValueFrom(this.http.get(ju() + '&results=1'));
+        if (full.status === 'failed' || full.status === 'stalled') {
+          throw { error: { detail: full.message, job: full } };
+        }
+        return { dry_run: full.dry_run, total: full.total, ok: full.ok, failed: full.failed, results: full.results || [], batch: full.batch,
+                 only_problems: !!full.only_problems, stopped: full.status === 'stopped', message: full.message, job: full };
+      }
+    }
+  }
+
+  stopImport(token: string): Observable<any> {
+    return this.http.post(`${this.api}/tools/api/import/job/${token}/stop/?schema=${this.schema}`, {});
+  }
+
+  continueImport(token: string): Observable<any> {
+    return this.http.post(`${this.api}/tools/api/import/job/${token}/continue/?schema=${this.schema}`, {});
+  }
+
   /** v1.52.0 – the column mapping remembered for this file layout, and undo of an import. */
   importMapping(endpoint: string, headers: string[]): Observable<any> {
     return this.http.get(`${this.api}/zeo-admin/api/import-mapping/?schema=${this.schema}&endpoint=${encodeURIComponent(endpoint)}&headers=${encodeURIComponent(JSON.stringify(headers))}`);

@@ -183,7 +183,7 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
     const home = this.tiles(key).find(t => t.key !== 'cal' && t.key !== 'todo') || this.tiles(key)[0];
     if (home) { this.go(home.link, key, home.key); }
   }
-  suiteLabel(s: AppSuite): string { return SUITES.find(x => x.key === s)?.label || 'HRMS'; }
+  suiteLabel(s: AppSuite): string { return SUITES.find(x => x.key === s)?.label || 'HR and payroll'; }
   private mark(): void { this.current = appForUrl(this.router.url)?.key || ''; }
 
   /** The module tiles of an app: every module the user may open. */

@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { I18N_UI, i18nT } from './i18n.service';
+import { packLang } from './i18n-core';
 import { ZCommandService } from './z-command.service';
 
 const KIND_ICON: Record<string, string> = { bday: 'cake', anniv: 'workspace_premium', join: 'waving_hand', ann: 'campaign' };
@@ -127,7 +128,7 @@ export class ZWallComponent implements OnInit {
     if (days === 0) { return i18nT('Today'); }
     if (days === 1) { return i18nT('Tomorrow'); }
     if (days === -1) { return i18nT('Yesterday'); }
-    const s = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    const s = d.toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });   // v1.73.21 in the user's language (was the browser's)
     return it.kind === 'join' ? i18nT('Joined {0}', [s]) : s;
   }
   reacted(it: any): string[] { return Object.keys(it.reactions || {}).filter(e => it.reactions[e].n > 0); }

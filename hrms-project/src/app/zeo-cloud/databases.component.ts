@@ -270,7 +270,7 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     const ok = await zConfirm(T('The database {0} is deleted with these {1} companies and everything in them. A backup of the whole database is made first and downloaded to this computer; the server keeps a copy too.', d.title, d.company_list.length), {
       title: T('Delete {0}?', d.title), ok: 'Delete database', danger: true, typed: d.title,
       items: d.company_list.map((c: any) => ({ label: c.name })), typedLabel: T('Type the database name "{0}" to confirm', d.title),
-      note: T('Every user loses access to these companies at once (their logins stay). The names are free again straight away. Only the ZEO server administrator can bring the database back within {0} days.', 30) });
+      note: T('Every user loses access to these companies at once (their logins stay). The names are free again straight away. Only the ZEO Books server administrator can bring the database back within {0} days.', 30) });
     if (!ok) { return; }
     this.busy = true; this.say(T('Making the backup and deleting the database…'), false);
     try {
@@ -286,10 +286,10 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     this.http.get(`${environment.apiBaseUrl}${url}`, { responseType: 'blob' }).subscribe({
       next: blob => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name || 'zeo-backup.zip'; a.setAttribute('data-backup-download', '');
+        a.href = URL.createObjectURL(blob); a.download = name || 'zeo-books-backup.zip'; a.setAttribute('data-backup-download', '');
         document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
       },
-      error: () => this.say(T('The backup could not be downloaded. The server keeps its copy – ask your ZEO administrator.'), true),
+      error: () => this.say(T('The backup could not be downloaded. The server keeps its copy – ask your ZEO Books administrator.'), true),
     });
   }
   openDup(d: any): void { this.dup = { key: d.key, label: T('Copy of {0}', d.title), suffix: 'Test', neutralize: true }; }

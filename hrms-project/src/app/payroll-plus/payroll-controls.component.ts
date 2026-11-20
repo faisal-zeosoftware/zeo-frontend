@@ -48,6 +48,10 @@ import { i18nT } from '../shared-ui/i18n.service';   // v1.62.11 (item 230)
             <option value="share">Share of the calendar month</option>
             <option value="days">Days employed (full month = fixed days)</option></select>
           <span><b>Part months (joiners and leavers)</b><p><i>Share of the calendar month:</i> the days not employed are taken off as a share of the month (16 of 31 days employed pays 15.48 of 30 days). <i>Days employed:</i> the days employed are paid, at most the fixed days (16 days employed pays 16 of 30; a full month always pays 30).</p></span></div>
+        <div class="pc-row"><select [(ngModel)]="s.wps_by" [disabled]="!s.can_edit" aria-label="WPS establishment of an employee" class="pc-sel" data-pc-wpsby>
+            <option value="branch">The working branch</option>
+            <option value="visa">The visa branch</option></select>
+          <span><b>WPS establishment of an employee</b><p><i>The working branch:</i> an employee is paid in the WPS file of the establishment of the branch he works in (as before). <i>The visa branch:</i> in the file of the establishment that holds his visa (Employee › Visa location) – the working branch when no visa branch is entered. Each branch's employer ID and bank are below.</p></span></div>   <!-- v1.73.24 -->
         <div class="pc-row"><select [(ngModel)]="s.wps_period" [disabled]="!s.can_edit" aria-label="WPS pay period" class="pc-sel">
             <option value="month">The salary month (1st – last day)</option>
             <option value="attendance">The attendance cycle of the run</option></select>

@@ -53,7 +53,7 @@ function err(e: any): string {
   <div class="lr-top">
     <div>
       <h1>{{ 'Legal rates' | t }}</h1>
-      <p>{{ 'The legal figures ZEO uses in its own payroll calculations, each with a value from a date. When the law changes, add the new value from the day it starts; earlier months keep the old value. Without a value here the built-in figure applies.' | t }}</p>
+      <p>{{ 'The legal figures ZEO Books uses in its own payroll calculations, each with a value from a date. When the law changes, add the new value from the day it starts; earlier months keep the old value. Without a value here the built-in figure applies.' | t }}</p>
     </div>
     <label class="lr-on">{{ 'Rules on' | t }}<input type="date" [(ngModel)]="on" (change)="load()" data-rules-on></label>
   </div>

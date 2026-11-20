@@ -15,6 +15,7 @@ import { environment } from '../../environments/environment';
 import { combineLatest, Subscription } from 'rxjs';
 import { EmployeeService } from '../employee-master/employee.service';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { openListImport } from '../shared-ui/z-list-open';   // v1.79.2
 
 
 @Component({
@@ -441,7 +442,8 @@ if (this.userId !== null) {
 
 
 OpenBulkuploadModal():void{
-  this.isBulkuploadDesignationModalOpen = true;
+  // v1.79.2 the list Import of this screen (Test, rows to fix, background); the old window only when the list cannot be imported
+  openListImport(ok => { if (!ok) { this.isBulkuploadDesignationModalOpen = true; } });
 }
 
 

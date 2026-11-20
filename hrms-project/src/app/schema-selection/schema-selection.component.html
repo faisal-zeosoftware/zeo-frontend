@@ -2,7 +2,7 @@
 <!-- v1.22.2: after sign-in every company of the user is listed – open one with a click (was a drop-down) -->
 <div class="zc-page" data-no-help>
   <header class="zc-top">
-    <img src="assets/zeo_logo_new.png" class="zc-logo" alt="ZEO">
+    <img src="assets/zeo_books_logo_dark.svg" class="zc-logo" alt="ZEO Books">
     <div class="zc-user" *ngIf="me">
       <span class="zc-avatar" aria-hidden="true">{{ initials(me.name || me.username) }}</span>
       <span class="zc-who"><b>{{ me.name || me.username }}</b><small *ngIf="me.email">{{ me.email }}</small></span>
@@ -137,7 +137,7 @@
             <span class="zc-meta">{{ (c.creating?.step || 'Creating the company') | t }} · {{ 'It can be opened when it is ready – this list refreshes by itself.' | t }}</span>
           </span>
         </div>
-        <button type="button" class="zc-row" *ngIf="c.state !== 'inactive' && c.state !== 'creating'" (click)="open(c)" [disabled]="opening || c.moving" [attr.aria-label]="('Open company' | t) + ' ' + c.name">
+        <button type="button" class="zc-row" *ngIf="c.state !== 'inactive' && c.state !== 'creating'" (click)="open(c)" [disabled]="opening || c.moving" [attr.aria-label]="('Open company' | t) + ' ' + c.name + (c.apps?.length ? ' – ' + appsText(c) : '')">
           <span class="zc-mark" [ngClass]="'t' + tint(c.name)">
             <img *ngIf="c.logo" [src]="c.logo" alt="">
             <ng-container *ngIf="!c.logo">{{ initials(c.name) }}</ng-container>
@@ -152,7 +152,15 @@
               <em class="zc-test" *ngIf="c.neutralized && !c.demo" [title]="'E-mails are not sent from this company' | t">{{ 'Test copy – no e-mails' | t }}</em></span>
             <span class="zc-copyof" *ngIf="c.copy_of">{{ 'Copy of {0}' | t:c.copy_of }}</span>
             <span class="zc-meta">{{ meta(c) }}</span>
-            <span class="zc-apps" *ngIf="c.apps?.length"><span *ngFor="let a of c.apps">{{ a | t }}</span></span>
+            <!-- v1.79.5: the apps as one "N apps" pill – the list by group when the pointer is on it (was every app as a chip) -->
+            <span class="zc-appcount" *ngIf="c.apps?.length" data-app-count>
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M2 2h4v4H2zM10 2h4v4h-4zM2 10h4v4H2zM10 10h4v4h-4z"/></svg>
+              {{ c.apps.length === 1 ? ('1 app' | t) : ('{0} apps' | t:c.apps.length) }}
+              <span class="zc-pop" role="tooltip" data-app-pop>
+                <span class="zc-pop-t">{{ 'Apps of this company' | t }}</span>
+                <span class="zc-pop-g" *ngFor="let g of appGroups(c)"><b>{{ g.name | t }}</b><span class="zc-pop-a"><span *ngFor="let a of g.apps">{{ a | t }}</span></span></span>
+              </span>
+            </span>
           </span>
           <span class="zc-open">
             <span class="zc-spin" *ngIf="opening === c.schema_name" aria-hidden="true"></span>{{ (opening === c.schema_name ? 'Opening…' : 'Open company') | t }}
@@ -234,12 +242,12 @@
   <div class="zc-dialog" *ngIf="dup" role="dialog" aria-modal="true" aria-labelledby="zc-dup-title">
     <ng-container *ngIf="dup.state === 'ask'">
       <h2 id="zc-dup-title">{{ 'Duplicate {0}' | t:dup.source.name }}</h2>
-      <p class="zc-dsub">{{ 'ZEO makes a new company with a copy of all the data of this company – employees, payroll, leave, settings and the records of every app. The original does not change.' | t }}</p>
+      <p class="zc-dsub">{{ 'ZEO Books makes a new company with a copy of all the data of this company – employees, payroll, leave, settings and the records of every app. The original does not change.' | t }}</p>
       <label class="zc-dfield"><span>{{ 'Name of the copy' | t }}</span>
         <input type="text" [(ngModel)]="dup.name" maxlength="100" (keydown.enter)="runDuplicate()" autofocus></label>
       <label class="zc-dcheck"><input type="checkbox" [(ngModel)]="dup.neutralize">
         <span><b>{{ 'Neutralize the copy (recommended for testing)' | t }}</b>
-          <small>{{ 'No e-mails leave ZEO from the copy, the support mailbox is not read and outside AI is off.' | t }}</small></span></label>
+          <small>{{ 'No e-mails leave ZEO Books from the copy, the support mailbox is not read and outside AI is off.' | t }}</small></span></label>
       <div class="zc-msg" *ngIf="dup.error" role="alert">{{ dup.error }}</div>
       <div class="zc-dact">
         <button type="button" class="zc-dbtn ghost" (click)="closeDuplicate()">{{ 'Cancel' | t }}</button>
@@ -263,7 +271,7 @@
     <ng-container *ngIf="dup.state === 'failed'">
       <h2 id="zc-dup-title">{{ 'The copy could not be made' | t }}</h2>
       <div class="zc-msg" role="alert">{{ dup.error }}</div>
-      <p class="zc-dsub">{{ 'Nothing was created. Try again, or ask your ZEO administrator.' | t }}</p>
+      <p class="zc-dsub">{{ 'Nothing was created. Try again, or ask your ZEO Books administrator.' | t }}</p>
       <div class="zc-dact"><button type="button" class="zc-dbtn" (click)="closeDuplicate()">{{ 'Close' | t }}</button></div>
     </ng-container>
   </div>
@@ -276,5 +284,5 @@
     <span class="zc-spin big" aria-hidden="true"></span>
   </div>
 
-  <footer class="zc-foot">ZEO · {{ 'Version' | t }} {{ version }}</footer>
+  <footer class="zc-foot">ZEO Books · {{ 'Version' | t }} {{ version }}</footer>
 </div>

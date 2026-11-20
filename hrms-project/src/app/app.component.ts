@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';   // v1.25.0
-import { Component } from '@angular/core';
+import { Component, NgZone } from '@angular/core';
+import { installNativeMultiAll } from './shared-ui/z-multi-all.directive';   // v1.73.20
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthenticationService } from './login/authentication.service';
@@ -18,7 +19,8 @@ export class AppComponent {
 
 
   constructor(private auth: AuthenticationService, router: Router, formSettings: FormSettingsService, injector: ZRecordInjector, rec: ZRecordService,
-              fieldHelp: FieldHelpService) {
+              fieldHelp: FieldHelpService, zone: NgZone) {
+    installNativeMultiAll(zone);   // v1.73.20 Select all / Unselect all under every <select multiple>
     // v1.16.0: help next to every field the user puts the cursor in (one document listener, lazy catalogue)
     fieldHelp.start();
     // the company's form designer settings (labels, mandatory, hidden fields) for every user and browser

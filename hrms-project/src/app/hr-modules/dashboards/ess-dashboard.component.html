@@ -35,7 +35,7 @@
             <div class="ess2-tags">
               <span title="Employee code"><mat-icon>badge</mat-icon>{{ d.employee.code }}</span>
               <span *ngIf="d.employee.branch" title="Branch"><mat-icon>location_on</mat-icon>{{ d.employee.branch }}</span>
-              <span *ngIf="d.employee.joined" title="Joined"><mat-icon>event</mat-icon>Joined {{ d.employee.joined | date:'dd/MM/yyyy' }}<b *ngIf="d.employee.service_years !== null"> · {{ d.employee.service_years }} yrs</b></span>
+              <span *ngIf="d.employee.joined" title="Joined"><mat-icon>event</mat-icon>{{ 'Joined {0}' | t:(d.employee.joined | zdate) }}<b *ngIf="d.employee.service_years !== null"> · {{ '{0} yrs' | t:d.employee.service_years }}</b></span>
               <span *ngIf="d.employee.manager_name" title="Reports to"><mat-icon>supervisor_account</mat-icon>{{ d.employee.manager_name }}</span>
             </div>
           </div>
@@ -47,12 +47,12 @@
           </div>
         </div>
         <div class="ess2-stats">
-          <button type="button" class="ess2-s" (click)="drill('my_leave', 'My leave')"><mat-icon>beach_access</mat-icon><small>{{ annual?.name || 'Leave balance' }}</small><b>{{ annual ? (annual.balance | number:'1.0-1') : '–' }}<em> days</em></b><span>{{ annual ? (annual.used | number:'1.0-1') + ' used' : 'No leave types' }}</span></button>
+          <button type="button" class="ess2-s" (click)="drill('my_leave', 'My leave')"><mat-icon>beach_access</mat-icon><small>{{ annual ? (annual.name | zname) : ('Leave balance' | t) }}</small><b>{{ annual ? (annual.balance | number:'1.0-1') : '–' }}<em> {{ 'days' | t }}</em></b><span>{{ annual ? ('{0} used' | t:(annual.used | number:'1.0-1')) : ('No leave types' | t) }}</span></button>
           <button type="button" class="ess2-s" (click)="drill('my_attendance', 'My attendance')"><mat-icon>how_to_reg</mat-icon><small>Attendance</small><b>{{ d.attendance?.present ?? 0 }}<em> / {{ d.attendance?.working_days ?? 0 }}</em></b><span>{{ d.attendance?.month_label }}</span></button>
           <button type="button" class="ess2-s" (click)="drill('my_payslips', 'My payslips')"><mat-icon>payments</mat-icon><small>Last net pay</small><b>{{ d.payslip ? (d.payslip.net | number:'1.0-0') : '–' }}<em *ngIf="d.payslip"> AED</em></b><span>{{ d.payslip?.period || 'No payslip yet' }}</span></button>
-          <button type="button" class="ess2-s" (click)="drill('my_tasks', 'My tasks and to-dos')"><mat-icon>task_alt</mat-icon><small>Open tasks</small><b>{{ d.tasks?.open ?? 0 }}</b><span>{{ d.tasks?.overdue ? d.tasks.overdue + ' overdue' : 'none overdue' }}</span></button>
-          <div class="ess2-s"><mat-icon>celebration</mat-icon><small>Next holiday</small><b class="sm">{{ d.holidays?.[0]?.name || '–' }}</b><span>{{ d.holidays?.[0]?.from | date:'dd/MM/yyyy' }}</span></div>
-          <button type="button" class="ess2-s" (click)="drill('my_documents', 'My documents')"><mat-icon>description</mat-icon><small>Next document expiry</small><b class="sm">{{ nextDoc?.type || 'All valid' }}</b><span>{{ nextDoc ? 'in ' + nextDoc.days + ' days' : '' }}</span></button>
+          <button type="button" class="ess2-s" (click)="drill('my_tasks', 'My tasks and to-dos')"><mat-icon>task_alt</mat-icon><small>Open tasks</small><b>{{ d.tasks?.open ?? 0 }}</b><span>{{ d.tasks?.overdue ? ('{0} overdue' | t:d.tasks.overdue) : ('none overdue' | t) }}</span></button>
+          <div class="ess2-s"><mat-icon>celebration</mat-icon><small>Next holiday</small><b class="sm">{{ (d.holidays?.[0]?.name | zname) || '–' }}</b><span>{{ d.holidays?.[0]?.from | zdate }}</span></div>
+          <button type="button" class="ess2-s" (click)="drill('my_documents', 'My documents')"><mat-icon>description</mat-icon><small>Next document expiry</small><b class="sm">{{ nextDoc ? (nextDoc.type | zname) : ('All valid' | t) }}</b><span>{{ nextDoc ? ('in {0} days' | t:nextDoc.days) : '' }}</span></button>
         </div>
       </section>
       <!-- v1.16.0: period of the dashboard, drag & drop, sizes, a period per card -->
@@ -123,7 +123,7 @@
           <p class="muted" *ngIf="!d.leave_balances.length">No leave balance set up yet.</p>
           <div class="meters">
             <button type="button" class="meter" *ngFor="let b of d.leave_balances" (click)="drill('my_leave_ledger', b.name, {leave_type: b.leave_type_id})" [title]="'Open the statement of this leave type' | t">
-              <div class="m-top"><span data-no-translate>{{ b.name }}</span><b>{{ b.balance | number:'1.0-2' }} <small>{{ b.openings ? ('of {0} days' | t:b.openings) : ('days left' | t) }}</small></b></div>
+              <div class="m-top"><span data-no-translate>{{ b.name | zname }}</span><b>{{ b.balance | number:'1.0-2' }} <small>{{ b.openings ? ('of {0} days' | t:b.openings) : ('days left' | t) }}</small></b></div>
               <div class="m-track"><div class="m-fill" [style.width.%]="pct(b)"></div></div>
               <small class="muted" *ngIf="b.used">{{ '{0} taken this year' | t:b.used }}</small>
             </button>
@@ -188,7 +188,7 @@
         <section data-widget="ess-docs-assets" data-widget-title="Documents &amp; assets" class="card" data-widget-timed="0" data-widget-now="Expiry and assets as of today.">
           <div class="card-h"><h2>Documents &amp; assets</h2><button type="button" class="zbtn link" (click)="drill('my_documents', 'My documents')">All</button></div>
           <p class="muted small" *ngIf="!d.documents.length">No documents on file.</p>
-          <div class="kv zgo" *ngFor="let x of d.documents" role="link" tabindex="0" (click)="openRec(x)" (keydown.enter)="openRec(x)"><span data-no-translate>{{ x.type }}</span><span [class]="docClass(x)">{{ x.days < 0 ? ('expired {0}' | t:(x.expiry | zdate)) : (x.days <= 60 ? ('{0} days left' | t:x.days) : ('until {0}' | t:(x.expiry | zdate))) }}</span></div>
+          <div class="kv zgo" *ngFor="let x of d.documents" role="link" tabindex="0" (click)="openRec(x)" (keydown.enter)="openRec(x)"><span data-no-translate>{{ x.type | zname }}</span><span [class]="docClass(x)">{{ x.days < 0 ? ('expired {0}' | t:(x.expiry | zdate)) : (x.days <= 60 ? ('{0} days left' | t:x.days) : ('until {0}' | t:(x.expiry | zdate))) }}</span></div>
           <h3 class="sub">With me</h3>
           <p class="muted small" *ngIf="!d.assets.length">No company assets.</p>
           <p class="small zgo" *ngFor="let a of d.assets" role="link" tabindex="0" (click)="openRec(a)" (keydown.enter)="openRec(a)"><span data-no-translate>{{ a.name }}</span><span class="muted">&nbsp;· {{ 'since {0}' | t:(a.since | zdate) }}</span></p>
@@ -222,7 +222,7 @@
               <p class="small muted">{{ 'Leave policy' | t }}: <span data-no-translate>{{ en.leave.policy }}</span></p>
               <ng-container *ngFor="let l of leaveLines(en.leave.lines)">
                 <div class="kv zgo" role="link" tabindex="0" (click)="drill('my_leave_ledger', l.name, {leave_type: l.leave_type_id})" (keydown.enter)="drill('my_leave_ledger', l.name, {leave_type: l.leave_type_id})">
-                  <span data-no-translate>{{ l.name }}</span><b>{{ '{0} days a year' | t:(l.days | number:'1.0-2') }}</b></div>
+                  <span data-no-translate>{{ l.name | zname }}</span><b>{{ '{0} days a year' | t:(l.days | number:'1.0-2') }}</b></div>
               </ng-container>
               <button type="button" class="zbtn link ent-more" *ngIf="leaveMore(en.leave.lines)" (click)="allLeave = !allLeave">{{ allLeave ? ('Show fewer' | t) : ('Show all {0} leave types' | t:leaveMore(en.leave.lines)) }}</button>
             </ng-container>
@@ -292,7 +292,7 @@
           <div class="card-h"><h2>Company news</h2></div>
           <div class="news zgo" *ngFor="let n of d.announcements" role="link" tabindex="0" (click)="goUrl('/main-sidebar/self-service/announcements')" (keydown.enter)="goUrl('/main-sidebar/self-service/announcements')" data-no-translate><b>{{ n.title }}</b><p class="small muted">{{ n.message }}</p></div>
           <h3 class="sub" *ngIf="d.holidays.length">Coming holidays</h3>
-          <p class="small zgo" *ngFor="let h of d.holidays" role="link" tabindex="0" (click)="goUrl('/main-sidebar/unified-calendar')" (keydown.enter)="goUrl('/main-sidebar/unified-calendar')"><span data-no-translate>{{ h.name }}</span> <span class="muted">&nbsp;· {{ h.from | zdate }}<span *ngIf="h.to !== h.from">&nbsp;– {{ h.to | zdate }}</span></span></p>
+          <p class="small zgo" *ngFor="let h of d.holidays" role="link" tabindex="0" (click)="goUrl('/main-sidebar/unified-calendar')" (keydown.enter)="goUrl('/main-sidebar/unified-calendar')"><span data-no-translate>{{ h.name | zname }}</span> <span class="muted">&nbsp;· {{ h.from | zdate }}<span *ngIf="h.to !== h.from">&nbsp;– {{ h.to | zdate }}</span></span></p>
         </section>
       </div>
       </div>

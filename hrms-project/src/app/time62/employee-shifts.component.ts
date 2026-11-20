@@ -150,7 +150,7 @@ export class T62EmployeeShiftsComponent extends T62Base {
 
   offsets(r: any): void {
     const p = this.pattern(r.shift_pattern) || { pattern_config: r.shift_pattern_config, work_days: r.shift_pattern_work_days, off_days: r.shift_pattern_off_days }; const x = p?.pattern_config?.rotating || {};
-    const len = Math.max(1, Number(x.work_days ?? p?.work_days ?? 1) + Number(x.off_days ?? p?.off_days ?? 0));
+    const len = Math.max(1, (Number(x.work_days ?? p?.work_days ?? 1) + Number(x.off_days ?? p?.off_days ?? 0)) * Math.max(1, Number(x.blocks || 1)));   // v1.73.24: every block of the cycle
     const list = (r.employee_names || []).map((e: any) => ({ id: e.id, name: empName(e) }));
     const v: Record<number, number> = {};
     list.forEach((e: any) => { v[e.id] = Math.min(len - 1, Number((r.employee_offsets || {})[e.id] ?? 0)); });

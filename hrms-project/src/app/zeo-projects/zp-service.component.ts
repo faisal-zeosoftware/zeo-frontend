@@ -8,6 +8,7 @@ import { ZListDirective } from '../shared-ui/z-list.directive';
 import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.67.17
 import { zConfirm } from '../shared-ui/z-confirm';
 import { PRIORITY_CLASS, STAGE_CLASS, ZP_BASE, ZpApiService, day, money, slaText, when } from './zp-api.service';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /** v1.67.13 (service) – customer sites, customer equipment (QR labels, import), equipment categories, AMC types and
  *  industry packs of Projects. */
@@ -308,7 +309,7 @@ export async function printQrLabels(rows: any[]): Promise<void> {
 @Component({
   selector: 'app-zp-equipment',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZpEquipmentFormComponent, ZListDirective],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, FormsModule, ZpEquipmentFormComponent, ZListDirective],
   styleUrls: ['../expense/expense.css', './zp.css'],
   template: `
 <div class="container">
@@ -346,11 +347,13 @@ export async function printQrLabels(rows: any[]): Promise<void> {
         <div class="zp-acts" style="margin-top:8px">
           <button type="button" class="ex-btn sm" (click)="template()">Download template</button>
           <input type="file" accept=".csv,text/csv" (change)="readCsv($any($event.target).files)">
+          <button type="button" class="ex-btn sm" *ngIf="csvRows?.length" (click)="runImport(false)" data-zp-test>Test</button>
           <button type="button" class="ex-btn sm primary" *ngIf="imp?.ok && !imp.applied" (click)="runImport(true)">Import {{ imp.ok }} rows</button>
           <button type="button" class="ex-btn sm" (click)="importing = false; imp = null">Close</button>
         </div>
-        <div *ngIf="imp" style="margin-top:8px">{{ imp.applied ? 'Imported' : 'Checked' }}: {{ imp.ok }} fine, {{ imp.failed }} with errors.
-          <div *ngFor="let r of imp.rows" [hidden]="r.ok" class="zp-muted">Row {{ r.row }}: {{ r.error }}</div></div>
+        <div *ngIf="imp" style="margin-top:8px">
+        <z-import-check [result]="imp" [file]="impFile" rowIs="data" [table]="false"></z-import-check>{{ imp.applied ? 'Imported' : 'Checked' }}: {{ imp.ok }} fine, {{ imp.failed }} with errors.
+          <div *ngFor="let r of imp.rows" [hidden]="r.ok" class="zp-muted">Line {{ r.row + 1 }} of your file: {{ r.error }}</div></div>
       </div>
       <div class="zp-scroll"><table class="zp-table zl-zp">
         <thead><tr><th><input type="checkbox" [checked]="rows.length && selected.size === rows.length" (change)="all($any($event.target).checked)" aria-label="Select all"></th>
@@ -420,9 +423,11 @@ export class ZpEquipmentComponent implements OnInit {
     a.href = URL.createObjectURL(new Blob([head + '\n'], { type: 'text/csv' }));
     a.download = 'equipment-import.csv'; a.click();
   }
+  impFile: File | null = null;   // v1.79.1 the rows to fix keep the columns of the file
   readCsv(files: FileList | null): void {
     const f = files?.[0];
     if (!f) return;
+    this.impFile = f;
     const rd = new FileReader();
     rd.onload = async () => {
       const lines = String(rd.result || '').replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());

@@ -11,6 +11,7 @@ import { environment } from '../../environments/environment';
 import { TPipe, I18nService } from '../shared-ui/i18n.service';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { zToast } from '../shared-ui/z-toast';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /**
  * v1.62.11 (item 18b) – Payroll › Monthly inputs.
@@ -32,7 +33,7 @@ function errText(e: any): string {
 @Component({
   selector: 'app-monthly-inputs',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
+  imports: [ZImportCheckComponent, ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, MatIconModule, TPipe],
   styleUrls: ['../hr-modules/hr-shared.css', '../time62/t62.css'],
   styles: [`
 .mi-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
@@ -112,13 +113,14 @@ function errText(e: any): string {
       <!-- import -->
       <div class="mi-card" *ngIf="showImport" data-mi-import>
         <h2>{{ 'Import monthly inputs' | t }}</h2>
-        <p>{{ 'One row per employee and input: employee_code, input_code, value (days or hours). Check the file first (dry run) – nothing is saved; then apply the rows without errors.' | t }}</p>
+        <p>{{ 'One row per employee and input: employee_code, input_code, value (days or hours). Press Test first – every row is checked and nothing is saved (green: all correct; red: each line with what to fix, and a file to download); then import the correct rows.' | t }}</p>
         <div class="mi-row">
           <label>{{ 'File (Excel or CSV)' | t }}<input type="file" accept=".xlsx,.csv" (change)="pick($event)" data-mi-file></label>
-          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-mi-dry>{{ 'Check the file (dry run)' | t }}</button>
-          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-mi-apply>{{ 'Apply the rows without errors' | t }}</button>
+          <button type="button" class="t62-btn" [disabled]="!file || busy" (click)="runImport(false)" data-mi-dry>{{ 'Test' | t }}</button>
+          <button type="button" class="t62-btn primary" [disabled]="!file || busy || !imp || !imp.ok" (click)="runImport(true)" data-mi-apply>{{ 'Import the correct rows' | t }}</button>
         </div>
         <p class="pc-sum" *ngIf="imp" data-mi-imp-sum style="margin:10px 0 6px">{{ impSummary() }}</p>
+        <z-import-check [result]="imp" [file]="file" [table]="false"></z-import-check>
         <div class="mi-wrap" *ngIf="imp">
           <table class="mi-tbl mi-imp" data-mi-imp>
             <thead><tr><th>{{ 'Row' | t }}</th><th>{{ 'Employee' | t }}</th><th>{{ 'Input' | t }}</th><th class="mi-num">{{ 'Days / hours' | t }}</th><th>{{ 'Check' | t }}</th></tr></thead>

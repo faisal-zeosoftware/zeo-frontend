@@ -17,7 +17,7 @@ const IMPORTS = [CommonModule, FormsModule, RouterModule, TPipe, ZListDirective,
   selector: 'z-flow-dashboard', standalone: true, imports: IMPORTS, styles: [FLOW_CSS],
   template: `
 <div class="fw">
-  <div class="fw-head"><div><h1>{{ 'Automation' | t }}</h1><p>{{ 'Rules that run by themselves: triggers, conditions, actions, approvals and scheduled actions for every ZEO app.' | t }}</p></div>
+  <div class="fw-head"><div><h1>{{ 'Automation' | t }}</h1><p>{{ 'Rules that run by themselves: triggers, conditions, actions, approvals and scheduled actions for every ZEO Books app.' | t }}</p></div>
     <span class="sp"></span><a class="fw-btn primary" routerLink="/main-sidebar/automation/rules/new">+ {{ 'New rule' | t }}</a></div>
   <p class="fw-msg err" *ngIf="msg">{{ msg }}</p>
   <div class="fw-kpis" *ngIf="d">

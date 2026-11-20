@@ -106,6 +106,11 @@ export const HR_MODULE_ROUTES: Routes = [
   { path: 'zeo-crm', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },
   { path: 'zeo-property', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },
   { path: 'zeo-maintenance', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },
+  { path: 'zeo-inventory', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_INVENTORY_LAZY) },   // v1.75.0 Inventory
+  { path: 'zeo-ledger', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },   // v1.76.0 Accounting
+  { path: 'zeo-sales', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },   // v1.77.0 Sales
+  { path: 'zeo-purchase', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },   // v1.78.0 Purchase
+  { path: 'zeo-manufacturing', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_APP_LAZY) },   // v1.79.0 Manufacturing
   { path: 'zeo-assets', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_ASSETS_LAZY) },   // v1.33.0
   { path: 'zeo-people', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_PEOPLE_LAZY) },   // v1.36.0
   { path: 'zeo-hr', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_HR_LAZY) },   // v1.48.0 HR operations

@@ -7,6 +7,8 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ZApi } from '../shared-ui/z-api';
 import { zConfirm } from '../shared-ui/z-confirm';
+import { TPipe, ZNamePipe } from '../shared-ui/i18n.service';   // v1.73.23
+import { ZMoneyPipe, cpPack } from '../shared-ui/country-pack.service';
 
 /** v1.68.0 (pending items 29 – 40) – Payroll › Payroll extras: commission plans, retention bonus with clawback, service charge pool,
  *  Ramadan / Eid advance for many employees, hourly / daily pay, ILOE, Emiratisation and Nafis, GCC nationals' pension, cost to company.
@@ -14,7 +16,7 @@ import { zConfirm } from '../shared-ui/z-confirm';
 @Component({
   selector: 'z168-payroll-extras',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZNamePipe, ZMoneyPipe],
   styleUrls: ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css'],
   styles: [`.pe-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
     .pe-tabs button { font: inherit; font-size: 13px; border: 1px solid #d5d8e2; background: #fff; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
@@ -164,31 +166,40 @@ import { zConfirm } from '../shared-ui/z-confirm';
           <td [class]="'flag-' + r.flag">{{ flagText(r.flag) }}</td></tr></table></div>
     </ng-container>
 
-    <!-- Emiratisation -->
+    <!-- Emiratisation / nationalisation (v1.73.23 item 157: every country pack) -->
     <ng-container *ngIf="tab === 'emiratisation' && emi">
-      <div class="pe-kpis"><div><b>{{ emi.quota.skilled }}</b><small>Skilled workforce</small></div><div><b data-pe-e-nat>{{ emi.quota.nationals_skilled }}</b><small>Emiratis in skilled jobs ({{ emi.quota.share_pct }} %)</small></div>
+      <h3 class="pe-prog" data-pe-e-prog>{{ emi.programme.programme | zname }}</h3>
+      <div class="pe-kpis"><div><b data-pe-e-base>{{ emi.quota.skilled }}</b><small>{{ emi.programme.basis === 'skilled' ? 'Skilled workforce' : 'Workforce counted' }}</small></div>
+        <div><b data-pe-e-nat>{{ emi.quota.nationals_skilled }}</b><small>{{ emi.programme.basis === 'skilled' ? ('{0} in skilled jobs' | t:(emi.programme.nationals | zname)) : (emi.programme.nationals | zname) }} ({{ emi.quota.share_pct }} %)</small></div>
         <div><b>{{ emi.quota.required }}</b><small>Required ({{ emi.quota.target_pct }} %)</small></div><div><b data-pe-e-gap>{{ emi.quota.gap }}</b><small>Still to hire</small></div>
-        <div><b>AED {{ emi.quota.exposure_month | number:'1.0-0' }}</b><small>Contribution a month</small></div><div><b>{{ emi.quota.skill_not_set }}</b><small>Skill level not set</small></div></div>
-      <p class="hs-muted">{{ emi.help }}</p>
-      <div class="hs-card"><h3>Target from MOHRE's notice</h3><div class="z26-form">
-        <label>Target (% of the skilled workforce)<input type="number" [(ngModel)]="emi.settings.target_pct" data-pe-e-target></label>
+        <div *ngIf="emi.programme.country === 'AE' || emi.quota.fine_per_head_month"><b>{{ emi.quota.exposure_month | zmoney:'1.0-0' }}</b><small>Contribution a month</small></div>
+        <div *ngIf="emi.programme.basis === 'skilled'"><b>{{ emi.quota.skill_not_set }}</b><small>Skill level not set</small></div></div>
+      <p class="hs-muted" data-pe-e-help>{{ emi.help }}</p>
+      <div class="hs-card" *ngIf="emi.programme.air_ticket as at" data-pe-e-ticket><h3>Return ticket at the end of employment</h3>
+        <p>{{ at.text }}</p><p class="hs-muted">{{ at.law }}</p></div>
+      <div class="hs-card"><h3 data-pe-e-thead>{{ emi.programme.authority ? ('Target from the notice of {0}' | t:emi.programme.authority) : 'Company target' }}</h3><div class="z26-form">
+        <label>{{ emi.programme.basis === 'skilled' ? 'Target (% of the skilled workforce)' : 'Target (% of the workforce)' }}<input type="number" [(ngModel)]="emi.settings.target_pct" data-pe-e-target></label>
         <label>Period<input [(ngModel)]="emi.settings.period_label" placeholder="Second half 2026"></label>
         <label>Deadline<input type="date" [(ngModel)]="emi.settings.deadline"></label>
-        <label>Contribution a month per Emirati not hired (AED)<input type="number" [(ngModel)]="emi.settings.fine_per_head_month" data-pe-e-fine></label>
-        <label>Skill levels that count<input [(ngModel)]="emi.settings.skilled_levels"></label>
-        <label>20 – 49 employees: Emiratis required<input type="number" [(ngModel)]="emi.settings.min_nationals"></label></div>
+        <label>{{ 'Contribution a month per {0} not hired' | t:(emi.programme.national | zname) }}<input type="number" [(ngModel)]="emi.settings.fine_per_head_month" data-pe-e-fine></label>
+        <label *ngIf="emi.programme.basis === 'skilled'">Skill levels that count<input [(ngModel)]="emi.settings.skilled_levels"></label>
+        <label *ngIf="emi.programme.country === 'AE'">20 – 49 employees: Emiratis required<input type="number" [(ngModel)]="emi.settings.min_nationals"></label></div>
         <div class="z26-row"><button type="button" class="ex-btn primary" (click)="saveEmiSettings()" [disabled]="busy" data-pe-e-save>Save the target</button></div></div>
       <div class="hs-card"><h3>Employee</h3><div class="z26-form">
-        <label>Employee<select [(ngModel)]="ef.employee" data-pe-e-emp><option [ngValue]="null">–</option><option *ngFor="let e of emps" [ngValue]="e.id">{{ e.name }}</option></select></label>
-        <label>Skill level<select [(ngModel)]="ef.skill_level" data-pe-e-level><option *ngFor="let l of [0,1,2,3,4,5]" [ngValue]="l">{{ l || 'Not set' }}</option></select></label>
+        <label>Employee<select [(ngModel)]="ef.employee" (ngModelChange)="pickEmi($event)" data-pe-e-emp><option [ngValue]="null">–</option><option *ngFor="let e of emps" [ngValue]="e.id">{{ e.name }}</option></select></label>
+        <label *ngIf="emi.programme.basis === 'skilled'">Skill level<select [(ngModel)]="ef.skill_level" data-pe-e-level><option *ngFor="let l of [0,1,2,3,4,5]" [ngValue]="l">{{ l || 'Not set' }}</option></select></label>
+        <label class="ck"><input type="checkbox" [(ngModel)]="ef.counts_for_quota" data-pe-e-counts> Counts for the quota</label>
+        <ng-container *ngIf="emi.programme.country === 'AE'">
         <label class="ck"><input type="checkbox" [(ngModel)]="ef.nafis_registered" data-pe-e-nafis> Registered with Nafis</label>
         <label>Nafis no.<input [(ngModel)]="ef.nafis_no"></label>
         <label class="ck"><input type="checkbox" [(ngModel)]="ef.salary_support" data-pe-e-support> Gets Nafis salary support</label>
-        <label>Support until<input type="date" [(ngModel)]="ef.support_until"></label></div>
+        <label>Support until<input type="date" [(ngModel)]="ef.support_until"></label></ng-container></div>
         <div class="z26-row"><button type="button" class="ex-btn primary" (click)="saveProfile()" [disabled]="busy || !ef.employee" data-pe-e-psave>Save</button></div></div>
-      <div class="hs-scroll"><table class="hs-table z26-tbl" zPlain><tr><th>Employee</th><th>UAE national</th><th>Skill level</th><th>Nafis</th><th>Salary support</th></tr>
-        <tr *ngFor="let r of emi.rows" [attr.data-pe-emi]="r.employee_id"><td>{{ r.employee }}</td><td>{{ r.national ? 'Yes' : 'No' }}</td><td>{{ r.skill_level || '–' }}</td>
-          <td>{{ r.nafis_registered ? (r.nafis_no || 'Yes') : '–' }}</td><td>{{ r.salary_support ? ('until ' + (r.support_until || '–')) : '–' }}</td></tr></table></div>
+      <div class="hs-scroll"><table class="hs-table z26-tbl" zPlain><tr><th>Employee</th><th>{{ emi.programme.national | zname }}</th><th *ngIf="emi.programme.basis === 'skilled'">Skill level</th><th>Counts</th>
+        <ng-container *ngIf="emi.programme.country === 'AE'"><th>Nafis</th><th>Salary support</th></ng-container></tr>
+        <tr *ngFor="let r of emi.rows" [attr.data-pe-emi]="r.employee_id"><td>{{ r.employee }}</td><td>{{ r.national ? 'Yes' : 'No' }}</td><td *ngIf="emi.programme.basis === 'skilled'">{{ r.skill_level || '–' }}</td>
+          <td>{{ r.counts_for_quota ? 'Yes' : 'No' }}</td>
+          <ng-container *ngIf="emi.programme.country === 'AE'"><td>{{ r.nafis_registered ? (r.nafis_no || 'Yes') : '–' }}</td><td>{{ r.salary_support ? ('until ' + (r.support_until || '–')) : '–' }}</td></ng-container></tr></table></div>
     </ng-container>
 
     <!-- GCC pension -->
@@ -230,14 +241,22 @@ export class PayrollExtrasComponent implements OnInit {
   ret: any = null; rf: any = {}; svc: any = null; sf: any = { branch: null, amount: null, method: 'points' };
   adv: any = null; af: any = { name: '', mode: 'percent', value: 50, instalments: 2, all: true, max_amount: null };
   pb: any = null; hf: any = { employee: null, basis: 'hourly', hourly_rate: null, daily_rate: null };
-  iloe: any = null; il: any = { employee: null, status: 'subscribed', paid_by: 'employee' }; emi: any = null; ef: any = { employee: null, skill_level: 0 };
+  iloe: any = null; il: any = { employee: null, status: 'subscribed', paid_by: 'employee' }; emi: any = null; ef: any = { employee: null, skill_level: 0, counts_for_quota: true };
   gcc: any = null; ctc: any = null; ctcEmp: number | null = null;
   constructor(http: HttpClient, private cd: ChangeDetectorRef, private route: ActivatedRoute, private router: Router) { this.api = new ZApi(http); }
   async ngOnInit(): Promise<void> {
     const t = this.route.snapshot.queryParamMap.get('tab'); if (t) { this.tab = t; }
+    this.nameTab();
     this.newPlan(); this.resetRet();
     try { this.emps = (await this.api.get('payroll-plus/extras/api/employees/')).rows; } catch (e) { this.err = ZApi.err(e); }
     await this.load();
+  }
+  /** v1.73.23: the quota tab carries the country's programme (Saudisation, Omanisation …) – Nafis is UAE only */
+  nameTab(prog?: string): void {
+    const p = cpPack(); const i = this.tabs.findIndex(x => x[0] === 'emiratisation');
+    if (i < 0) { return; }
+    if (prog) { this.tabs[i] = ['emiratisation', prog === 'Emiratisation' ? 'Emiratisation and Nafis' : prog]; return; }
+    this.tabs[i] = ['emiratisation', p && p.pack && p.pack !== 'AE' ? 'Nationalisation' : 'Emiratisation and Nafis'];
   }
   go(t: string): void { this.tab = t; this.err = this.ok = ''; this.router.navigate([], { relativeTo: this.route, queryParams: { tab: t }, replaceUrl: true }); this.load(); }
   flagText(f: string): string { return f === 'missing' ? 'Not subscribed' : f === 'expired' ? 'Expired' : f === 'expiring' ? 'Expires soon' : 'OK'; }
@@ -258,7 +277,7 @@ export class PayrollExtrasComponent implements OnInit {
       if (this.tab === 'advance') { this.adv = await this.api.get('payroll-plus/extras/api/advances/'); }
       if (this.tab === 'hourly') { this.pb = await this.api.get('payroll-plus/extras/api/pay-basis/'); }
       if (this.tab === 'iloe') { this.iloe = await this.api.get('payroll-plus/extras/api/iloe/'); }
-      if (this.tab === 'emiratisation') { this.emi = await this.api.get('payroll-plus/extras/api/emiratisation/'); }
+      if (this.tab === 'emiratisation') { this.emi = await this.api.get('payroll-plus/extras/api/emiratisation/'); this.nameTab(this.emi?.programme?.country === 'AE' ? 'Emiratisation' : this.emi?.programme?.programme); }
       if (this.tab === 'gcc') { this.gcc = await this.api.get('payroll-plus/extras/api/gcc-pension/'); }
     } catch (e) { this.err = ZApi.err(e); }
     this.cd.markForCheck();
@@ -286,6 +305,12 @@ export class PayrollExtrasComponent implements OnInit {
   saveBasis(): Promise<boolean> { return this.run(() => this.api.post('payroll-plus/extras/api/pay-basis/', this.hf)); }
   saveIloe(): Promise<boolean> { return this.run(() => this.api.post('payroll-plus/extras/api/iloe/', this.il)); }
   saveEmiSettings(): Promise<boolean> { return this.run(() => this.api.put('payroll-plus/extras/api/emiratisation/', this.emi.settings)); }
+  /** v1.73.23: the chosen employee's saved values (before, the form kept the previous employee's ticks) */
+  pickEmi(id: any): void {
+    const r = (this.emi?.rows || []).find((x: any) => x.employee_id === id);
+    this.ef = { employee: id, skill_level: r ? r.skill_level : 0, counts_for_quota: r ? r.counts_for_quota !== false : true, nafis_registered: !!r?.nafis_registered,
+      nafis_no: r?.nafis_no || '', salary_support: !!r?.salary_support, support_until: r?.support_until || '' };
+  }
   saveProfile(): Promise<boolean> { return this.run(() => this.api.post('payroll-plus/extras/api/emiratisation/', this.ef)); }
   saveGcc(r: any): Promise<boolean> { return this.run(() => this.api.post('payroll-plus/extras/api/gcc-pension/', r)); }
   async loadCtc(): Promise<void> { this.ctc = null; if (!this.ctcEmp) { return; } try { this.ctc = await this.api.get(`payroll-plus/extras/api/ctc/${this.ctcEmp}/`); } catch (e) { this.err = ZApi.err(e); } this.cd.markForCheck(); }

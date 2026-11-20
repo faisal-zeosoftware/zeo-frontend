@@ -36,6 +36,10 @@ const CSS = FLOW_CSS + `
 .ss-slab{display:grid;gap:6px 8px;grid-template-columns:1fr 1fr 1fr auto;align-items:center;margin-bottom:4px}
 .ss-slab input{height:30px;border:1px solid #dcdfea;border-radius:6px;padding:0 8px;font-size:12.5px;min-width:0}
 .ss-slab .hd{font-size:11px;color:#6b7185}
+.ss-slab.st{grid-template-columns:56px 86px 1fr 1fr 1fr 80px 92px 120px auto}
+.ss-slab select{height:30px;border:1px solid #dcdfea;border-radius:6px;font-size:12.5px;min-width:0}
+.ss-lm{display:grid;grid-template-columns:1fr 44px;gap:4px}
+.ss-bystate{display:flex;gap:6px;align-items:center;font-size:12.5px;margin:0 0 6px}
 .ss-wide{overflow:auto}
 .lp-btn{display:inline-flex;align-items:center;gap:6px;height:34px;border:1px solid #dfe1ea;background:#fff;border-radius:8px;padding:0 12px;font-size:13px;color:#2b2f42;cursor:pointer;white-space:nowrap}
 .lp-btn.primary{background:#5b4ff5;border-color:#5b4ff5;color:#fff}.lp-btn:disabled{opacity:.5}
@@ -102,11 +106,18 @@ function err(e: any): string {
     </div>
     <div *ngIf="edit.kind === 'slab' || edit.kind === 'annual_slab'" style="margin-top:10px">
       <div class="lp-muted" style="margin-bottom:6px">{{ edit.kind === 'slab' ? ('Monthly slabs on the base: amounts per slab (the last row with an empty "up to" is "and above")' | t) : ('Yearly income slabs: percent rate per slab (empty "up to" = and above)' | t) }}</div>
-      <div class="ss-slab"><span class="hd">{{ 'Up to' | t }}</span><span class="hd">{{ edit.kind === 'slab' ? ('Employee amount' | t) : ('Rate %' | t) }}</span><span class="hd">{{ edit.kind === 'slab' ? ('Employer amount' | t) : '' }}</span><span></span></div>
-      <div class="ss-slab" *ngFor="let s of edit.slabs; let i = index">
+      <label class="ss-bystate" *ngIf="edit.kind === 'slab'"><input type="checkbox" [checked]="sw(edit)" (change)="toggleState(edit, $any($event.target).checked)" data-ss-bystate> {{ 'By the state of the branch (India: professional tax, labour welfare fund)' | t }}</label>
+      <div class="ss-slab" [class.st]="sw(edit)"><span class="hd" *ngIf="sw(edit)">{{ 'State' | t }}</span><span class="hd" *ngIf="sw(edit)">{{ 'For' | t }}</span><span class="hd">{{ 'Up to' | t }}</span><span class="hd">{{ edit.kind === 'slab' ? ('Employee amount' | t) : ('Rate %' | t) }}</span><span class="hd">{{ edit.kind === 'slab' ? ('Employer amount' | t) : '' }}</span>
+        <span class="hd" *ngIf="sw(edit)">{{ 'Months' | t }}</span><span class="hd" *ngIf="sw(edit)">{{ 'Salary of' | t }}</span><span class="hd" *ngIf="sw(edit)">{{ 'Other amount in month' | t }}</span><span></span></div>
+      <div class="ss-slab" [class.st]="sw(edit)" *ngFor="let s of edit.slabs; let i = index" data-ss-row>
+        <input *ngIf="sw(edit)" [(ngModel)]="s.state" maxlength="3" placeholder="MH" (ngModelChange)="s.state = ($event || '').toUpperCase()" data-ss-state>
+        <select *ngIf="sw(edit)" [(ngModel)]="s.gender" data-ss-gender><option [ngValue]="undefined">{{ 'Everyone' | t }}</option><option value="M">{{ 'Men' | t }}</option><option value="F">{{ 'Women' | t }}</option></select>
         <input type="number" [(ngModel)]="s.to" placeholder="∞">
         <input type="number" step="0.01" *ngIf="edit.kind === 'slab'" [(ngModel)]="s.employee"><input type="number" step="0.01" *ngIf="edit.kind !== 'slab'" [(ngModel)]="s.rate">
         <input type="number" step="0.01" *ngIf="edit.kind === 'slab'" [(ngModel)]="s.employer"><span *ngIf="edit.kind !== 'slab'"></span>
+        <input *ngIf="sw(edit)" [ngModel]="(s.months || []).join(', ')" (ngModelChange)="s.months = months($event)" [placeholder]="'every' | t" data-ss-months>
+        <select *ngIf="sw(edit)" [(ngModel)]="s.cycle" data-ss-cycle><option [ngValue]="undefined">{{ 'the month' | t }}</option><option value="half">{{ '6 months' | t }}</option><option value="year">{{ '12 months' | t }}</option></select>
+        <span *ngIf="sw(edit)" class="ss-lm"><input type="number" step="0.01" [(ngModel)]="s.last_month" placeholder="–"><input type="number" min="1" max="12" [(ngModel)]="s.last_month_no" placeholder="2"></span>
         <button type="button" class="lp-btn" (click)="edit.slabs.splice(i, 1)">×</button>
       </div>
       <button type="button" class="lp-btn" (click)="edit.slabs.push({})">+ {{ 'Slab' | t }}</button>
@@ -178,10 +189,15 @@ function err(e: any): string {
         <label class="wide">{{ 'Notes' | t }}<textarea [(ngModel)]="nv.notes"></textarea></label>
         <div class="wide lp-muted" *ngIf="hist.scheme.kind === 'slab' || hist.scheme.kind === 'annual_slab'" style="grid-column:1/-1">{{ 'The slabs are copied from the rates in force today – change them below.' | t }}</div>
         <div *ngIf="hist.scheme.kind === 'slab' || hist.scheme.kind === 'annual_slab'" style="grid-column:1/-1">
-          <div class="ss-slab" *ngFor="let s of nv.slabs; let i = index">
+          <div class="ss-slab" [class.st]="sw(nv)" *ngFor="let s of nv.slabs; let i = index">
+            <input *ngIf="sw(nv)" [(ngModel)]="s.state" maxlength="3" placeholder="MH" (ngModelChange)="s.state = ($event || '').toUpperCase()">
+            <select *ngIf="sw(nv)" [(ngModel)]="s.gender"><option [ngValue]="undefined">{{ 'Everyone' | t }}</option><option value="M">{{ 'Men' | t }}</option><option value="F">{{ 'Women' | t }}</option></select>
             <input type="number" [(ngModel)]="s.to" placeholder="∞">
             <input type="number" step="0.01" *ngIf="hist.scheme.kind === 'slab'" [(ngModel)]="s.employee"><input type="number" step="0.01" *ngIf="hist.scheme.kind !== 'slab'" [(ngModel)]="s.rate">
             <input type="number" step="0.01" *ngIf="hist.scheme.kind === 'slab'" [(ngModel)]="s.employer"><span *ngIf="hist.scheme.kind !== 'slab'"></span>
+            <input *ngIf="sw(nv)" [ngModel]="(s.months || []).join(', ')" (ngModelChange)="s.months = months($event)" [placeholder]="'every' | t">
+            <select *ngIf="sw(nv)" [(ngModel)]="s.cycle"><option [ngValue]="undefined">{{ 'the month' | t }}</option><option value="half">{{ '6 months' | t }}</option><option value="year">{{ '12 months' | t }}</option></select>
+            <span *ngIf="sw(nv)" class="ss-lm"><input type="number" step="0.01" [(ngModel)]="s.last_month" placeholder="–"><input type="number" min="1" max="12" [(ngModel)]="s.last_month_no" placeholder="2"></span>
             <button type="button" class="lp-btn" (click)="nv.slabs.splice(i, 1)">×</button>
           </div>
           <button type="button" class="lp-btn" (click)="nv.slabs.push({})">+ {{ 'Slab' | t }}</button>
@@ -216,6 +232,16 @@ export class StatutorySchemesComponent implements OnInit {
   hist: any = null; nv: any = null; pvDate = ''; todayIso = zLocalIso();   // v1.59.0 rates by date
   constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
   ngOnInit(): void { this.load(); this.loadEmps(); }
+  /** v1.73.22 – a slab scheme by the branch's state (India PT / LWF): the rows carry state, gender, months, cycle, other month's amount */
+  sw(x: any): boolean { return !!x && (!!x._byState || (x.slabs || []).some((r: any) => r && r.state)); }
+  toggleState(x: any, on: boolean): void {
+    x._byState = on;
+    if (!on) { (x.slabs || []).forEach((r: any) => { delete r.state; delete r.gender; delete r.months; delete r.cycle; delete r.last_month; delete r.last_month_no; }); }
+  }
+  months(v: string): number[] | undefined {
+    const m = String(v || '').split(/[^0-9]+/).map(x => +x).filter(x => x >= 1 && x <= 12);
+    return m.length ? m : undefined;
+  }
   // v1.62.0 talent-ops
   emps: { id: number; label: string }[] = [];
   async loadEmps(): Promise<void> {

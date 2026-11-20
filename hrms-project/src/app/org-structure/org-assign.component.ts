@@ -8,6 +8,7 @@ import { ZListDirective } from '../shared-ui/z-list.directive';
 import { exportExcel, readSheet } from '../shared-ui/z-export';
 import { OrgSettingsService } from './org-settings.service';
 import { ZEmpOrgFieldsComponent } from './z-emp-org-fields.component';
+import { ZImportCheckComponent } from '../shared-ui/z-import-check';   // v1.79.1 the Test result of every upload
 
 /**
  * v1.12.0 – Employee organisation: every employee with location / division / section / cost centre / grade /
@@ -17,7 +18,7 @@ import { ZEmpOrgFieldsComponent } from './z-emp-org-fields.component';
 @Component({
   selector: 'app-org-assign',
   standalone: true,
-  imports: [CommonModule, FormsModule, ZListDirective, ZEmpOrgFieldsComponent],
+  imports: [ZImportCheckComponent, CommonModule, FormsModule, ZListDirective, ZEmpOrgFieldsComponent],
   styleUrls: ['../leave-policy/leave-policy.css', '../hr-actions/hr-actions.css', './org-structure.css'],
   template: `
 <div class="container os-wrap">
@@ -43,12 +44,14 @@ import { ZEmpOrgFieldsComponent } from './z-emp-org-fields.component';
         <h2>Import {{ imp.file }}</h2>
         <p class="lp-muted" style="margin:0 0 8px">{{ imp.rows.length }} row(s). Rows are checked first; nothing is saved until you press Import.</p>
         <ng-container *ngIf="imp.result">
+        <z-import-check [result]="imp.result" [file]="imp.f || null" rowIs="data" [table]="false"></z-import-check>
           <p><span class="os-tag ok">{{ imp.result.ok }} ready</span> <span class="os-tag bad" *ngIf="imp.result.failed">{{ imp.result.failed }} with problems</span></p>
           <div class="lp-scroll" *ngIf="problems().length"><table class="lp-mini" zPlain><thead><tr><th>Row</th><th>Problem</th></tr></thead>
             <tbody><tr *ngFor="let p of problems()"><td>{{ p.row + 1 }}</td><td>{{ p.text }}</td></tr></tbody></table></div>
         </ng-container>
         <div class="lp-foot">
           <button type="button" class="lp-btn" (click)="imp = null">Close</button>
+          <button type="button" class="lp-btn" [disabled]="busy" (click)="runImport(true)" data-os-test>Test</button>
           <button type="button" class="lp-btn primary" [disabled]="busy || !imp.result?.ok || imp.done" (click)="runImport(false)">
             {{ busy ? 'Importing…' : imp.done ? 'Imported' : 'Import ' + (imp.result?.ok || 0) + ' row(s)' }}</button>
         </div>
@@ -86,7 +89,7 @@ import { ZEmpOrgFieldsComponent } from './z-emp-org-fields.component';
 export class OrgAssignComponent implements OnInit, OnDestroy {
   rows: any[] = []; cols: { field: string; label: string }[] = []; showEnd = false; fieldNames = '';
   loading = false; busy = false; msg = ''; err = false; edit: any = null;
-  imp: { file: string; rows: any[]; result: any; done: boolean } | null = null;
+  imp: { file: string; rows: any[]; result: any; done: boolean; f?: File } | null = null;
   private sub?: Subscription;
 
   constructor(private http: HttpClient, private org: OrgSettingsService, private cd: ChangeDetectorRef) {}
@@ -138,7 +141,7 @@ export class OrgAssignComponent implements OnInit, OnDestroy {
     if (!file) { return; }
     try {
       const s = await readSheet(file);
-      this.imp = { file: file.name, rows: s.rows, result: null, done: false };
+      this.imp = { file: file.name, rows: s.rows, result: null, done: false, f: file };
       await this.runImport(true);
     } catch { this.say('The file could not be read – use the template (Excel or CSV).', true); }
     this.cd.markForCheck();

@@ -226,7 +226,7 @@ export class ZSsoSettingsComponent implements OnInit {
       const r = await this.act(p.id, { action: 'test', email });
       let t = r.message || i18nT('It works.');
       if (r.user === null) { t += ' ' + i18nT('{0} was not found in the directory.', [email]); }
-      if (r.user) { t += ' ' + i18nT('{0}: groups {1}; ZEO groups {2}{3}', [r.user.email, r.user.groups.join(', ') || '–', r.user.zeo_groups.map((g: number) => this.groups.find(x => x.id === g)?.name || g).join(', ') || '–', r.user.disabled ? ' – ' + i18nT('disabled') : '']); }
+      if (r.user) { t += ' ' + i18nT('{0}: groups {1}; ZEO Books groups {2}{3}', [r.user.email, r.user.groups.join(', ') || '–', r.user.zeo_groups.map((g: number) => this.groups.find(x => x.id === g)?.name || g).join(', ') || '–', r.user.disabled ? ' – ' + i18nT('disabled') : '']); }
       this.result[p.id] = t;
     } catch (e) { this.result[p.id] = httpErrorText(e); }
     this.busy = false; this.cd.markForCheck();

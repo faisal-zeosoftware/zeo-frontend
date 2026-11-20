@@ -130,9 +130,19 @@ const DAY_NO = Array.from({ length: 31 }, (_, i) => i + 1);
             <select [(ngModel)]="f.work" (ngModelChange)="resize()"><option *ngFor="let n of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]" [ngValue]="n">{{ n }}</option></select></label>
           <label class="t62-f"><span class="t62-l">Then days off <span class="t62-req">*</span></span>
             <select [(ngModel)]="f.off"><option *ngFor="let n of [0,1,2,3,4,5,6,7]" [ngValue]="n">{{ n }}</option></select></label>
+          <!-- v1.73.24: blocks – the shift can change after each block (A 6 days, 2 off, B 6 days, 2 off, C 6 days, 2 off) -->
+          <label class="t62-f"><span class="t62-l">Blocks in the cycle</span>
+            <select [(ngModel)]="f.blocks" (ngModelChange)="resize()" data-t62-blocks><option *ngFor="let n of [1,2,3,4,5,6]" [ngValue]="n">{{ n }}</option></select></label>
         </div>
-        <table class="t62-tbl" zPlain style="margin-top:10px"><thead><tr><th>Working day</th><th>Shift</th></tr></thead>
-          <tbody><tr *ngFor="let x of f.seq; let i = index; trackBy: idx"><td>{{ t('Day {0}', [i + 1]) }}</td>
+        <small class="t62-help" *ngIf="+f.blocks > 1" data-t62-cycle>{{ t('One cycle is {0} days: {1} blocks of {2} working days and {3} days off. The shift of each block is chosen below; after the last block the cycle starts again.', [cycleDays(), f.blocks, f.work, f.off]) }}</small>
+        <table class="t62-tbl" zPlain style="margin-top:10px"><thead><tr><th *ngIf="+f.blocks > 1">Block</th><th>Working day</th><th>Shift</th></tr></thead>
+          <tbody><tr *ngFor="let x of f.seq; let i = index; trackBy: idx" [class.t62-blk]="+f.blocks > 1 && i % f.work === 0 && i > 0">
+            <td *ngIf="+f.blocks > 1">
+              <ng-container *ngIf="i % f.work === 0">{{ t('Block {0}', [blockOf(i) + 1]) }}
+                <select class="t62-fill" (change)="fillBlock(blockOf(i), $any($event.target).value); $any($event.target).value = ''" data-t62-fill>
+                  <option value="">{{ t('Same shift every day…') }}</option><option *ngFor="let s of planShifts()" [value]="s.id">{{ s.name }}</option></select>
+              </ng-container></td>
+            <td>{{ t('Day {0}', [(+f.blocks > 1 ? i % f.work : i) + 1]) }}</td>
             <td><select [(ngModel)]="f.seq[i]" [class.bad]="bad && !f.seq[i]"><option [ngValue]="null">–</option><option *ngFor="let s of planShifts()" [ngValue]="s.id">{{ s.name }}</option></select></td></tr></tbody></table>
         <small class="t62-err" *ngIf="err['cells']" data-zf-field-error>{{ err['cells'] }}</small>
       </section>
@@ -179,7 +189,9 @@ export class T62ShiftPatternsComponent extends T62Base {
   repeats(r: any): string {
     if (r.pattern_type === 'rotating') {
       const x = r.pattern_config?.rotating || {};
-      return T('{0} days on, {1} off', [x.work_days ?? r.work_days ?? '–', x.off_days ?? r.off_days ?? 0]);
+      const n = +(x.blocks || 1);   // v1.73.24
+      return n > 1 ? T('{0} blocks of {1} days on, {2} off', [n, x.work_days ?? r.work_days ?? '–', x.off_days ?? r.off_days ?? 0])
+                   : T('{0} days on, {1} off', [x.work_days ?? r.work_days ?? '–', x.off_days ?? r.off_days ?? 0]);
     }
     const n = +r.changes_every || 1;
     return r.pattern_type === 'monthly' ? (n === 1 ? T('Every month') : T('Every {0} months', [n])) : (n === 1 ? T('Every week') : T('Every {0} weeks', [n]));
@@ -198,7 +210,7 @@ export class T62ShiftPatternsComponent extends T62Base {
 
   open(r: any): void {
     this.err = {}; this.bad = false;
-    const f: any = { id: r?.id || null, name: r?.name || '', type: (r?.pattern_type || 'weekly') as Kind, every: +(r?.changes_every || 1), weeks: [], months: [], work: 5, off: 2, seq: [] };
+    const f: any = { id: r?.id || null, name: r?.name || '', type: (r?.pattern_type || 'weekly') as Kind, every: +(r?.changes_every || 1), weeks: [], months: [], work: 5, off: 2, blocks: 1, seq: [] };
     const c = r?.pattern_config || {};
     f.holiday = c.holiday_mode === 'work' ? 'work' : 'off';   // v1.67.24
     if (f.type === 'weekly') {
@@ -213,6 +225,7 @@ export class T62ShiftPatternsComponent extends T62Base {
       // v1.67.5 (bugs) S2: a pattern kept in the rotation fields (one shift on every working day, no shift_sequence) opened with
       // empty days – saving it then failed or lost the shift; its shift is now filled in on each working day
       const one = x.shift_id ?? r?.rotating_shift ?? null;
+      f.blocks = Math.max(1, +(x.blocks || 1));   // v1.73.24
       f.seq = x.shift_sequence ? [...x.shift_sequence] : (one ? Array.from({ length: f.work }, () => one) : []);
     }
     this.f = f; this.resize();
@@ -222,7 +235,21 @@ export class T62ShiftPatternsComponent extends T62Base {
     const f = this.f; const n = +f.every || 1;
     while (f.weeks.length < n) { f.weeks.push(DAYS.map(() => null)); } f.weeks.length = f.type === 'weekly' ? n : f.weeks.length;
     while (f.months.length < n) { f.months.push([{ from: 1, to: 'last_day', shift_id: null }]); } f.months.length = f.type === 'monthly' ? n : f.months.length;
-    const w = +f.work || 1; while (f.seq.length < w) { f.seq.push(null); } f.seq.length = w;
+    // v1.73.24: one shift per working day of every block (blocks × working days); changing the days keeps each block's shifts
+    const w = +f.work || 1; const b = Math.max(1, +f.blocks || 1);
+    if (f.seqW && f.seqW !== w && f.seq.length) {
+      const old = f.seq, ow = f.seqW, ob = Math.max(1, Math.ceil(old.length / ow));
+      f.seq = [];
+      for (let k = 0; k < Math.max(b, ob); k++) { for (let d = 0; d < w; d++) { f.seq.push(d < ow ? (old[k * ow + d] ?? null) : (old[k * ow + ow - 1] ?? null)); } }
+    }
+    while (f.seq.length < w * b) { f.seq.push(null); } f.seq.length = w * b; f.seqW = w;
+  }
+  blockOf(i: number): number { return Math.floor(i / Math.max(1, +this.f.work || 1)); }
+  cycleDays(): number { return (Math.max(1, +this.f.work || 1) + (+this.f.off || 0)) * Math.max(1, +this.f.blocks || 1); }
+  fillBlock(b: number, id: string): void {
+    if (!id) { return; }
+    const w = Math.max(1, +this.f.work || 1);
+    for (let d = 0; d < w; d++) { this.f.seq[b * w + d] = Number(id); }
   }
   addRange(mi: number): void {
     const m = this.f.months[mi]; const last = m[m.length - 1];
@@ -241,7 +268,7 @@ export class T62ShiftPatternsComponent extends T62Base {
       if (!ok) { this.err['cells'] = T('Complete every day range.'); }
       else if (f.months.some((m: any[]) => m.some(r => r.to !== 'last_day' && +r.to < +r.from))) { ok = false; this.err['cells'] = T('A range ends before it starts.'); }
     }
-    if (f.type === 'rotating') { ok = f.seq.length === +f.work && f.seq.every((x: any) => !!x); if (!ok) { this.err['cells'] = T('Choose the shift of every working day.'); } }
+    if (f.type === 'rotating') { ok = f.seq.length === +f.work * Math.max(1, +f.blocks || 1) && f.seq.every((x: any) => !!x); if (!ok) { this.err['cells'] = T('Choose the shift of every working day.'); } }
     this.bad = !ok;
     return !Object.keys(this.err).length;
   }
@@ -249,7 +276,10 @@ export class T62ShiftPatternsComponent extends T62Base {
     const f = this.f; let cfg: any = {};
     if (f.type === 'weekly') { cfg = { weeks: f.weeks.map((w: any[], i: number) => ({ sequence: i + 1, rules: DAYS.map((d, di) => ({ day: d, shift_id: Number(w[di]) })).filter(x => !!x.shift_id) })) }; }   // an empty day = no shift (day off)
     if (f.type === 'monthly') { cfg = { months: f.months.map((m: any[], i: number) => ({ sequence: i + 1, rules: m.map(r => ({ from: r.from, to: r.to, shift_id: Number(r.shift_id) })) })) }; }
-    if (f.type === 'rotating') { cfg = { rotating: { work_days: Number(f.work), off_days: Number(f.off), shift_sequence: f.seq.map((x: any) => Number(x)) } }; }
+    if (f.type === 'rotating') {
+      cfg = { rotating: { work_days: Number(f.work), off_days: Number(f.off), shift_sequence: f.seq.map((x: any) => Number(x)) } };
+      if (+f.blocks > 1) { cfg.rotating.blocks = Number(f.blocks); }   // v1.73.24
+    }
     cfg.holiday_mode = f.holiday === 'work' ? 'work' : 'off';   // v1.67.24
     const me = this.session.getUserId();
     return { ...(me && !f.id ? { created_by: me } : {}), name: String(f.name).trim(), pattern_type: f.type, changes_every: f.type === 'rotating' ? 1 : Number(f.every), pattern_config: cfg };

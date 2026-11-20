@@ -74,7 +74,7 @@ import { TPipe, i18nT } from '../shared-ui/i18n.service';
       </section>
       <section class="zcs-card"><h3>{{ 'E-mails' | t }}</h3>
         <div class="zcs-grid">
-          <label class="zcs-f wide">{{ 'Tell these addresses about each application' | t }}<input [(ngModel)]="s.notify_emails" placeholder="hr@company.ae, recruiter@company.ae"><small>{{ 'The hiring manager of the job is told in ZEO as well.' | t }}</small></label>
+          <label class="zcs-f wide">{{ 'Tell these addresses about each application' | t }}<input [(ngModel)]="s.notify_emails" placeholder="hr@company.ae, recruiter@company.ae"><small>{{ 'The hiring manager of the job is told in ZEO Books as well.' | t }}</small></label>
           <label class="zcs-sw"><input type="checkbox" [(ngModel)]="s.acknowledge"><span>{{ 'E-mail the candidate that the application arrived' | t }}</span></label>
           <label class="zcs-f wide" *ngIf="s.acknowledge">{{ 'Text of that e-mail' | t }}<textarea [(ngModel)]="s.acknowledge_text"></textarea></label>
         </div>

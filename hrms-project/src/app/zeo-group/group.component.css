@@ -1,6 +1,6 @@
 .zg-page{min-height:100vh;background:#f5f4fa;color:#1f2433;font:14px/1.45 Roboto,system-ui,sans-serif}
 .zg-top{display:flex;align-items:center;gap:18px;padding:12px 28px;background:#fff;border-bottom:1px solid #e6e4f0}
-.zg-logo{height:28px}.zg-title{flex:1;display:flex;flex-direction:column}
+.zg-logo{height:26px;width:auto}.zg-title{flex:1;display:flex;flex-direction:column}
 .zg-title b{font-size:17px;font-weight:600}.zg-title span{font-size:12.5px;color:#6b7185}
 .zg-back{color:#5b4fe0;text-decoration:none;font-weight:500}.zg-back:hover{text-decoration:underline}
 .zg-tabs{display:flex;gap:4px;padding:0 28px;background:#fff;border-bottom:1px solid #e6e4f0;overflow-x:auto}

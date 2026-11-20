@@ -94,7 +94,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
 })
 export class CloudSubscriptionComponent implements OnInit, OnDestroy {
   a: any = null; msg = ''; bad = false; busy = false; asking = false;
-  appKeys = ['hrms', 'payroll', 'projects', 'crm', 'property', 'maintenance', 'assets', 'hse'];
+  appKeys = ['projects', 'crm', 'property', 'maintenance', 'assets', 'hse', 'hrms', 'payroll'];   // v1.79.5 order
   whats = ['Bigger plan', 'More employees', 'More users', 'Another app', 'Extra company', 'More storage', 'Pay for a database', 'Enterprise (own servers)', 'Other'];   // v1.28.0 Enterprise always through Adept
   req = { what: 'Bigger plan', text: '' };
   private sub?: Subscription;
@@ -159,7 +159,7 @@ export class CloudSubscriptionComponent implements OnInit, OnDestroy {
     <div class="zk-card" *ngIf="loaded">
       <h2>{{ 'Who can be a user' | t }}</h2>
       <label class="zk-radio"><input type="radio" name="dom" [value]="false" [(ngModel)]="only">
-        <span><b>{{ 'Any e-mail' | t }}</b><small>{{ 'Staff may use an e-mail that is also used in other ZEO accounts.' | t }}</small></span></label>
+        <span><b>{{ 'Any e-mail' | t }}</b><small>{{ 'Staff may use an e-mail that is also used in other ZEO Books accounts.' | t }}</small></span></label>
       <label class="zk-radio"><input type="radio" name="dom" [value]="true" [(ngModel)]="only">
         <span><b>{{ 'Only company e-mails' | t }}</b><small>{{ 'New users must have an e-mail ending in your company domain. Employees using self service only are not affected.' | t }}</small></span></label>
       <div class="zk-row" *ngIf="only" style="padding-left:24px"><span>&#64;</span>

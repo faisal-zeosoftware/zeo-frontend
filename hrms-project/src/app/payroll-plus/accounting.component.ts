@@ -228,7 +228,7 @@ function err(e: any): string {
         <span class="sp" style="flex:1"></span>
         <button type="button" class="fw-btn sm primary" *ngIf="rights.can_post && prjOpen().length" (click)="build({source: prjSource(), ids: prjOpen()})" [disabled]="busy">{{ 'Make journals for all' | t }} ({{ prjOpen().length }})</button>
       </div>
-      <p class="fw-muted">{{ 'Tax invoices made in ZEO and their payments (last 120 days). A journal is made when the invoice is issued or the payment booked; with Odoo or Zoho Books connected it is sent as a customer invoice and a payment matched to it.' | t }}</p>
+      <p class="fw-muted">{{ 'Tax invoices made in ZEO Books and their payments (last 120 days). A journal is made when the invoice is issued or the payment booked; with Odoo or Zoho Books connected it is sent as a customer invoice and a payment matched to it.' | t }}</p>
       <table class="fw-table">
         <tr><th>{{ 'Document' | t }}</th><th>{{ 'Date' | t }}</th><th>{{ 'Party' | t }}</th><th class="ac-num">{{ 'Amount' | t }}</th><th>{{ 'In accounting' | t }}</th><th>{{ 'Journal' | t }}</th><th></th></tr>
         <tr *ngFor="let r of src.projects[prjKind]"><td>{{ r.label }}</td><td>{{ r.date | date:'dd/MM/yyyy' }}</td><td>{{ r.party }}</td><td class="ac-num">{{ r.amount | number:'1.2-2' }}</td>
@@ -269,7 +269,7 @@ function err(e: any): string {
         <label>{{ 'Branch GL code pattern' | t }}<input [(ngModel)]="s.branch_gl_pattern" [disabled]="!rights.can_manage"></label>
       </div>
       <div class="ac-eg">{{ example() }}</div>
-      <p class="fw-muted">{{ 'A GL code set for one department or employee (Accounts tab, "for department / employee") is used as it is. Otherwise the pattern is applied with the code from the Departments / Employees tab, or the ZEO department / employee code.' | t }}</p>
+      <p class="fw-muted">{{ 'A GL code set for one department or employee (Accounts tab, "for department / employee") is used as it is. Otherwise the pattern is applied with the code from the Departments / Employees tab, or the ZEO Books department / employee code.' | t }}</p>
     </div>
     <div class="fw-card">
       <h2>{{ 'Default accounts' | t }}</h2>
@@ -469,7 +469,7 @@ POST {{ base }}/accounting/v1/journals/&lt;id&gt;/ack/?schema={{ cl.schema }}   
     </div>
     <div class="fw-card">
       <h2>{{ 'Webhooks' | t }}</h2>
-      <p class="fw-muted">{{ 'ZEO calls the address when a journal is ready / posted; the body is signed (X-ZEO-Signature, HMAC-SHA256 with the secret).' | t }}</p>
+      <p class="fw-muted">{{ 'ZEO Books calls the address when a journal is ready / posted; the body is signed (X-ZEO-Signature, HMAC-SHA256 with the secret).' | t }}</p>
       <table class="fw-table">
         <tr><th>{{ 'Name' | t }}</th><th>URL</th><th>{{ 'Events' | t }}</th><th>{{ 'Last call' | t }}</th><th></th></tr>
         <tr *ngFor="let h of cl.hooks"><td>{{ h.name }}</td><td class="fw-small">{{ h.url }}</td><td class="fw-small">{{ h.events.join(', ') }}<div *ngIf="h.branches?.length">{{ 'Only' | t }} {{ branchNames(h.branches) }}</div></td><td class="fw-small">{{ h.last_status }}</td>
@@ -631,7 +631,7 @@ export class AccountingComponent implements OnInit {
   }
   download(id: any, type: string) {
     this.http.get(API + 'journals/export/', { params: { schema: schema(), ids: String(id || ''), type }, responseType: 'blob' }).subscribe({
-      next: b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `zeo-journal${id ? '-' + id : 's'}.${type}`; a.click(); URL.revokeObjectURL(a.href); },
+      next: b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `zeo-books-journal${id ? '-' + id : 's'}.${type}`; a.click(); URL.revokeObjectURL(a.href); },
       error: e => this.fail(e) });
   }
 

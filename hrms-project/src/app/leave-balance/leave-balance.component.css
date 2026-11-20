@@ -562,3 +562,8 @@ input:focus-visible {
 .lb-btn { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid #dfe1ea; background: #fff; font: inherit; font-weight: 600; cursor: pointer; color: #1d2033; }
 .lb-btn.primary { background: #5b4fe0; border-color: #5b4fe0; color: #fff; }
 .lb-btn[disabled] { opacity: .6; cursor: default; }
+
+/* v1.79.2 a long list: 1,000 rows at a time, search in all */
+.lb-big { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; margin-bottom: 10px; border: 1px solid #dfe1ea; border-radius: 10px; background: #f7f7fb; font-size: 13.5px; }
+.lb-big-q { flex: 1 1 260px; height: 36px; padding: 0 12px; border: 1px solid #cfd3de; border-radius: 8px; font: inherit; }
+.lb-big-pg { color: #5f6b7a; font-variant-numeric: tabular-nums; }

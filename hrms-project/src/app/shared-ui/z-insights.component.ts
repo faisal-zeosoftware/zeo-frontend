@@ -1,3 +1,4 @@
+import { i18nName, i18nT, packLang } from './i18n-core';   // v1.73.21
 import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zAsk } from './z-confirm';   // v1.67.24
 import { ChangeDetectorRef, Component, HostListener, OnInit, ViewEncapsulation } from '@angular/core';
@@ -352,7 +353,7 @@ const DASH_STYLES = `
       <p *ngIf="cur">{{ shown().length }} <span>cards</span> · <span>{{ rangeText() }}</span> · <span>live from ZEO · click any figure to see its records</span></p>
       <p *ngIf="!cur">Dashboards made of report cards – every card follows the rights of the person looking at it.</p></div>
     <div class="zd-hero-r">
-      <select class="zd-pick" *ngIf="list.length" [ngModel]="cur?.id" (ngModelChange)="open($event)" aria-label="Dashboard" data-dash-pick><option *ngFor="let d of list" [ngValue]="d.id">{{ d.name }}{{ d.shared !== 'me' ? ' (shared)' : '' }}</option></select>
+      <select class="zd-pick" *ngIf="list.length" [ngModel]="cur?.id" (ngModelChange)="open($event)" aria-label="Dashboard" data-dash-pick><option *ngFor="let d of list" [ngValue]="d.id">{{ dn(d.name) }}{{ d.shared !== 'me' ? ' ' + tt('(shared)') : '' }}</option></select>
       <div class="zd-themes" *ngIf="cur" role="group" aria-label="Theme"><button type="button" *ngFor="let t of THEMES" [class.on]="theme === t.key" [style.background]="t.swatch" (click)="setTheme(t.key)" [title]="t.label" [attr.aria-label]="t.label + ' theme'"></button></div>
       <button type="button" class="zd-hbtn" *ngIf="cur?.can_edit" (click)="editing = !editing; menuFor = null" data-dash-edit><mat-icon>{{ editing ? 'check' : 'tune' }}</mat-icon>{{ editing ? 'Done' : 'Customize' }}</button>
       <button type="button" class="zd-hbtn solid" (click)="create()" data-dash-new><mat-icon>add</mat-icon>New</button></div>
@@ -412,14 +413,14 @@ const DASH_STYLES = `
         <div class="err" *ngIf="d.error">{{ d.error }}</div>
         <ng-container *ngIf="!d.error">
           <ng-container *ngIf="d.view === 'number'"><div class="big dr" (click)="drill(c, '*')" title="Show the records">{{ fmt(d.value) }}</div>
-            <div class="sub"><span class="zin-delta" *ngIf="d.delta !== null && d.delta !== undefined" [ngClass]="d.delta > 0.05 ? 'up' : (d.delta < -0.05 ? 'down' : 'flat')"><mat-icon>{{ d.delta > 0.05 ? 'trending_up' : (d.delta < -0.05 ? 'trending_down' : 'trending_flat') }}</mat-icon>{{ d.delta > 0 ? '+' : '' }}{{ d.delta }}%</span>{{ d.delta !== null && d.delta !== undefined ? 'vs ' + fmt(d.prev) + ' before · ' : '' }}{{ subLabel(d.value_label) }}{{ d.period ? ' · ' + (d.period_note ? d.period_note + ': ' : '') + dmy(d.period.from) + ' – ' + dmy(d.period.to) : '' }}</div><!-- v1.73.4 trend --></ng-container>
+            <div class="sub"><span class="zin-delta" *ngIf="d.delta !== null && d.delta !== undefined" [ngClass]="d.delta > 0.05 ? 'up' : (d.delta < -0.05 ? 'down' : 'flat')"><mat-icon>{{ d.delta > 0.05 ? 'trending_up' : (d.delta < -0.05 ? 'trending_down' : 'trending_flat') }}</mat-icon>{{ d.delta > 0 ? '+' : '' }}{{ d.delta }}%</span>{{ tileSub(d) }}</div><!-- v1.73.4 trend --></ng-container>
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'bar'" type="bar" [horizontal]="true" [gradient]="true" [color]="hue(c, i)" [labels]="d.labels" [values]="d.values" [height]="Math.max(140, d.labels.length * 30)" [ariaLabel]="d.title"></z-chart>
-          <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'column'" type="bar" [gradient]="true" [palette]="PAL" [labels]="d.labels" [values]="d.values" [height]="220" [ariaLabel]="d.title"></z-chart>
+          <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'column'" type="bar" [gradient]="true" [palette]="PAL" [labels]="nl(d.labels)" [values]="d.values" [height]="220" [ariaLabel]="d.title"></z-chart>
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'line'" type="line" [color]="hue(c, i)" [labels]="mlab(d.labels)" [values]="d.values" [height]="190" [ariaLabel]="d.title"></z-chart>
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'area'" type="line" [gradient]="true" [color]="hue(c, i)" [labels]="mlab(d.labels)" [values]="d.values" [height]="210" [ariaLabel]="d.title"></z-chart>
-          <div class="zin-donut" *ngIf="d.view === 'donut'"><div><z-chart (pick)="drill(c, d.labels[$event])" type="doughnut" [palette]="PAL" [labels]="d.labels" [values]="d.values" [height]="190" [centerText]="short(d.value)" [centerSub]="'in total'" [ariaLabel]="d.title"></z-chart></div>
-            <div class="zin-legend"><div class="dr" *ngFor="let l of d.labels; let k = index" (click)="drill(c, l)" title="Show the records"><i [style.background]="PAL[k % PAL.length]"></i><span [title]="l">{{ l }}</span><b>{{ fmt(d.values[k]) }}</b><em>{{ pct(d.values[k], d.value) }}</em></div></div></div>
-          <div class="zin-prog" *ngIf="d.view === 'progress'"><div class="row dr" *ngFor="let l of d.labels; let k = index" (click)="drill(c, l)" title="Show the records"><span [title]="l">{{ l }}</span><b>{{ fmt(d.values[k]) }} <small style="color:#8A90A2;font-weight:500">{{ pct(d.values[k], d.value) }}</small></b>
+          <div class="zin-donut" *ngIf="d.view === 'donut'"><div><z-chart (pick)="drill(c, d.labels[$event])" type="doughnut" [palette]="PAL" [labels]="nl(d.labels)" [values]="d.values" [height]="190" [centerText]="short(d.value)" [centerSub]="tt('in total')" [ariaLabel]="d.title"></z-chart></div>
+            <div class="zin-legend"><div class="dr" *ngFor="let l of d.labels; let k = index" (click)="drill(c, l)" title="Show the records"><i [style.background]="PAL[k % PAL.length]"></i><span [title]="l">{{ dn(l) }}</span><b>{{ fmt(d.values[k]) }}</b><em>{{ pct(d.values[k], d.value) }}</em></div></div></div>
+          <div class="zin-prog" *ngIf="d.view === 'progress'"><div class="row dr" *ngFor="let l of d.labels; let k = index" (click)="drill(c, l)" title="Show the records"><span [title]="l">{{ dn(l) }}</span><b>{{ fmt(d.values[k]) }} <small style="color:#8A90A2;font-weight:500">{{ pct(d.values[k], d.value) }}</small></b>
             <div class="bar"><i [style.width.%]="barW(d, k)" [style.background]="'linear-gradient(90deg,' + PAL[k % PAL.length] + 'AA,' + PAL[k % PAL.length] + ')'"></i></div></div></div>
           <div class="sub" style="margin-top:6px" *ngIf="d.view !== 'number' && d.view !== 'table'">{{ subLabel(d.value_label) }} <span>by</span> {{ d.group_label | lowercase }} · {{ fmt(d.value) }} <span>in all</span></div>
           <ng-container *ngIf="d.view === 'table'"><table><tr><th *ngFor="let col of d.columns">{{ col.label }}</th></tr>
@@ -473,7 +474,32 @@ export class ZDashboardsComponent extends Base implements OnInit {
     if (want || this.list.length) { await this.open(want || first.id); }
   }
   // v1.62.0 reports: "Total Total cost" → "Total cost"; dates dd/mm/yyyy
-  subLabel(v: any): string { if (String(v ?? '') === 'Number') { return 'Count'; } return String(v ?? '').replace(/^(Total|Average)\s+(Total|Average)\s+/i, '$1 ').replace(/^(\w+)\s+\1\b/i, '$1'); }
+  subLabel(v: any): string {
+    if (String(v ?? '') === 'Number') { return i18nT('Count'); }
+    const s = String(v ?? '').replace(/^(Total|Average)\s+(Total|Average)\s+/i, '$1 ').replace(/^(\w+)\s+\1\b/i, '$1');
+    // v1.73.21 Arabic: "Total صافي الراتب" – the aggregate word in the reader's language too
+    const m = /^(Total|Average|Lowest|Highest)\s+(.+)$/.exec(s);
+    return m ? i18nT(m[1] + ' {0}', [i18nT(m[2])]) : i18nT(s);
+  }
+  /** v1.73.21 the line under a KPI tile, every part in the reader's language (was one English-glued text). */
+  tileSub(d: any): string {
+    const parts: string[] = [];
+    const head = (d.delta !== null && d.delta !== undefined ? i18nT('vs {0} before', [this.fmt(d.prev)]) + ' · ' : '') + this.subLabel(d.value_label);
+    parts.push(head);
+    if (d.period) { parts.push((d.period_note ? i18nT(d.period_note) + ': ' : '') + this.dmy(d.period.from) + ' – ' + this.dmy(d.period.to)); }
+    return parts.join(' · ');
+  }
+  tt(s: string): string { return i18nT(s); }
+  dn(s: any): string { return i18nName(s); }
+  /** chart labels in the reader's language (seeded names: nationalities, leave types …); one array per data set and language,
+   *  so the chart is not redrawn on every check */
+  private nlCache = new WeakMap<any[], { lang: string; v: string[] }>();
+  nl(a: any): any {
+    if (!Array.isArray(a)) { return a; }
+    const lang = packLang(); const c = this.nlCache.get(a);
+    if (c && c.lang === lang) { return c.v; }
+    const v = a.map(x => i18nName(x)); this.nlCache.set(a, { lang, v }); return v;
+  }
   dmy(v: any): string { const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v ?? ''); }
   async loadList(): Promise<void> { try { this.list = (await this.get<any[]>('/insights/api/dashboards/')) || []; } catch { this.list = []; } this.cd.markForCheck(); }
   async open(id: number): Promise<void> {

@@ -214,6 +214,21 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     return this.companies.filter(c => [c.name, c.country, c.city, c.industry, ...(c.apps || [])].join(' ').toLowerCase().includes(q));
   }
 
+  /** v1.79.5: the apps of a company by group – ERP, Operations, HR and payroll (others last), for the "N apps" pop-up */
+  private static readonly APP_GROUPS: { name: string; apps: string[] }[] = [
+    { name: 'ERP', apps: ['Accounting', 'Sales', 'Purchase', 'Inventory', 'Manufacturing'] },
+    { name: 'Operations', apps: ['Projects', 'CRM', 'Property', 'Maintenance', 'Asset Management', 'HSE'] },
+    { name: 'HR and payroll', apps: ['HR', 'Payroll', 'People'] },
+  ];
+  appGroups(c: MyCompany): { name: string; apps: string[] }[] {
+    const have: string[] = ((c as any).apps || []).map((a: any) => String(a));
+    const out = SchemaSelectionComponent.APP_GROUPS.map(g => ({ name: g.name, apps: g.apps.filter(a => have.includes(a)) })).filter(g => g.apps.length);
+    const known = new Set(SchemaSelectionComponent.APP_GROUPS.flatMap(g => g.apps));
+    const other = have.filter(a => !known.has(a));
+    return other.length ? [...out, { name: 'Other apps', apps: other }] : out;
+  }
+  appsText(c: MyCompany): string { return ((c as any).apps || []).map((a: string) => i18nT(a)).join(', '); }
+
   meta(c: MyCompany): string {
     // v1.67.9 (screens) item 19: the country in the reader's language (Arabic showed "United Arab Emirates"); Arabic comma
     const ar = /^ar/.test(localStorage.getItem('zeoLang') || '');
@@ -441,7 +456,7 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
         const ok = await zConfirm(i18nT('{0} is deleted with everything in it. A backup is made first and downloaded to this computer; the server keeps a copy too.', [c.name]), {
           title: i18nT('Delete {0}?', [c.name]), ok: 'Delete company', danger: true, items, typed: c.name,
           typedLabel: i18nT('Type the company name "{0}" to confirm', [c.name]),
-          note: i18nT('Every user loses access to it at once (their logins stay). The name is free again straight away. Only the ZEO server administrator can bring it back within {0} days.', [r.keep_days || 30]),
+          note: i18nT('Every user loses access to it at once (their logins stay). The name is free again straight away. Only the ZEO Books server administrator can bring it back within {0} days.', [r.keep_days || 30]),
         });
         if (!ok) { return; }
         this.busyLife = 'Making the backup and deleting the company…';
@@ -466,11 +481,11 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     this.http.get(`${environment.apiBaseUrl}${url}`, { responseType: 'blob' }).subscribe({
       next: blob => {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name || 'zeo-backup.zip'; a.setAttribute('data-backup-download', '');
+        a.href = URL.createObjectURL(blob); a.download = name || 'zeo-books-backup.zip'; a.setAttribute('data-backup-download', '');
         document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
       },
-      error: () => { this.lifeErr = i18nT('The backup could not be downloaded. The server keeps its copy – ask your ZEO administrator.'); },
+      error: () => { this.lifeErr = i18nT('The backup could not be downloaded. The server keeps its copy – ask your ZEO Books administrator.'); },
     });
   }
 
