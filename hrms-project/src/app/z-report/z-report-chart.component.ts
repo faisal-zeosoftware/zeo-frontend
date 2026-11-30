@@ -1,14 +1,15 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { I18N_UI, i18nT } from '../shared-ui/i18n.service';
 
 /** v1.62.0 reports – the chart above the table of trend / distribution reports (meta `chart` of the report).
  *  spec: { type: 'bar' | 'hbar' | 'funnel', x, series: [col keys], stack?, stackby?: col (one series per value), facet?: col, agg?: 'sum' }
- *  Drawn from the rows the table shows (filters apply). One axis, thin marks, legend for 2+ series, a tooltip on every mark. */
+ *  Drawn from the rows the table shows (filters apply). One axis, thin marks, legend for 2+ series, a tooltip on every mark.
+ *  v1.105.4 drill-down: a bar (or a part of a stacked bar) shows the rows behind it in the table. */
 const CAT = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
 const SEQ5 = ['#b7d3f6', '#86b6ef', '#5598e7', '#256abf', '#104281'];
 
-interface Bar { label: string; values: number[]; }
+interface Bar { label: string; values: number[]; key?: string; }
 interface Panel { title: string; bars: Bar[]; max: number; }
 
 @Component({
@@ -26,11 +27,11 @@ interface Panel { title: string; bars: Bar[]; max: number; }
         <div class="zrc-ptitle" *ngIf="panels.length > 1">{{ p.title }}</div>
         <!-- horizontal bars (and the funnel) -->
         <div *ngIf="type !== 'bar'" class="zrc-h">
-          <div class="zrc-hrow" *ngFor="let b of p.bars" [title]="tip(b)">
+          <div class="zrc-hrow" *ngFor="let b of p.bars" [title]="tip(b)" role="button" tabindex="0" data-chart-drill (click)="pickBar(p, b, -1, $event)" (keydown.enter)="pickBar(p, b, -1, $event)">
             <span class="zrc-hl">{{ b.label }}</span>
             <span class="zrc-ht">
               <span class="zrc-hstack" [class.stacked]="stack">
-                <span *ngFor="let v of b.values; let i = index" class="zrc-hb" [style.width.%]="pct(v, p.max, b)" [style.background]="color(i)"></span>
+                <span *ngFor="let v of b.values; let i = index" class="zrc-hb" [style.width.%]="pct(v, p.max, b)" [style.background]="color(i)" (click)="pickBar(p, b, i, $event)"></span>
               </span>
               <b class="zrc-hv">{{ total(b) | number:'1.0-2' }}</b>
             </span>
@@ -39,9 +40,9 @@ interface Panel { title: string; bars: Bar[]; max: number; }
         <!-- vertical bars -->
         <div *ngIf="type === 'bar'" class="zrc-v" [style.--n]="p.bars.length">
           <div class="zrc-grid"><span *ngFor="let g of grid(p.max)" [style.bottom.%]="g.at"><em>{{ g.v | number:'1.0-0' }}</em></span></div>
-          <div class="zrc-col" *ngFor="let b of p.bars" [title]="tip(b)">
+          <div class="zrc-col" *ngFor="let b of p.bars" [title]="tip(b)" role="button" tabindex="0" data-chart-drill (click)="pickBar(p, b, -1, $event)" (keydown.enter)="pickBar(p, b, -1, $event)">
             <span class="zrc-vstack" [class.stacked]="stack">
-              <span *ngFor="let v of b.values; let i = index" class="zrc-vb" [style.height.%]="vpct(v, p.max, b)" [style.background]="color(i)"></span>
+              <span *ngFor="let v of b.values; let i = index" class="zrc-vb" [style.height.%]="vpct(v, p.max, b)" [style.background]="color(i)" (click)="pickBar(p, b, i, $event)"></span>
             </span>
             <span class="zrc-xl">{{ b.label }}</span>
           </div>
@@ -77,12 +78,16 @@ interface Panel { title: string; bars: Bar[]; max: number; }
   .zrc-vstack.stacked .zrc-vb:last-child { border-radius: 4px 4px 0 0; }
   .zrc-xl { position: absolute; bottom: -30px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: #6b7185; line-height: 1.2;
     overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .zrc-col:hover .zrc-vb, .zrc-hrow:hover .zrc-hb { filter: brightness(.9); }`],
+  .zrc-col:hover .zrc-vb, .zrc-hrow:hover .zrc-hb { filter: brightness(.9); }
+  [data-chart-drill] { cursor: pointer; }
+  [data-chart-drill]:focus-visible { outline: 2px solid #2a78d6; outline-offset: 2px; border-radius: 4px; }`],
 })
 export class ZReportChartComponent implements OnChanges {
   @Input() spec: any = null;
   @Input() rows: any[] = [];
   @Input() columns: { key: string; label: string; type: string }[] = [];
+  /** v1.105.4 drill-down: the filters of the bar clicked ({column: value}, or {nz: column} for a funnel step) */
+  @Output() pick = new EventEmitter<Record<string, string>>();
   panels: Panel[] = [];
   series: { key: string; label: string }[] = [];
   type = 'bar';
@@ -99,7 +104,7 @@ export class ZReportChartComponent implements OnChanges {
     const num = (v: any) => (typeof v === 'number' && isFinite(v) ? v : 0);
     if (this.type === 'funnel') {
       this.series = [{ key: 'v', label: '' }];
-      const bars = (s.series as string[]).map(k => ({ label: lab(k), values: [this.rows.reduce((a, r) => a + num(r[k]), 0)] }));
+      const bars = (s.series as string[]).map(k => ({ label: lab(k), key: k, values: [this.rows.reduce((a, r) => a + num(r[k]), 0)] }));
       this.panels = [{ title: '', bars, max: Math.max(1, ...bars.map(b => b.values[0])) }];
       return;
     }
@@ -137,6 +142,17 @@ export class ZReportChartComponent implements OnChanges {
       const max = Math.max(1, ...bars.map(b => this.stack ? this.total(b) : Math.max(...b.values)));
       return { title: f, bars, max };
     });
+  }
+
+  pickBar(p: Panel, b: Bar, i: number, ev: Event): void {
+    ev.stopPropagation();
+    const s = this.spec || {};
+    if (this.type === 'funnel') { if (b.key) { this.pick.emit({ nz: b.key }); } return; }
+    const f: Record<string, string> = {};
+    if (s.x && b.label !== '-') { f[s.x] = b.label; }
+    if (s.facet && p.title) { f[s.facet] = p.title; }
+    if (s.stackby && i >= 0 && this.series[i] && this.series[i].key !== '__other') { f[s.stackby] = this.series[i].key; }
+    if (Object.keys(f).length) { this.pick.emit(f); }
   }
 
   color(i: number): string { return this.seq ? SEQ5[i % 5] : (this.type === 'funnel' ? CAT[0] : CAT[i % CAT.length]); }

@@ -1,0 +1,450 @@
+<div class="pos" [ngClass]="['th-' + theme, 'ly-' + layout]" [attr.dir]="rtl ? 'rtl' : 'ltr'" [attr.lang]="lang" data-pos>
+  <!-- top bar -->
+  <header class="pos-top">
+    <button type="button" class="pos-ic" (click)="kiosk ? kioskStaff() : modal = 'menu'" title="Menu" data-pos-menu>☰</button>
+    <div class="pos-where" *ngIf="boot"><b>{{ name(boot.store) }}</b> · {{ boot.register.code }} <span *ngIf="me">· {{ me.name }}</span>
+      <span *ngIf="shift" class="pos-muted">· {{ t('Shift') }} {{ shift.number }}</span></div>
+    <div class="pos-net" [class.off]="!online || waiting" data-pos-net>
+      <ng-container *ngIf="online && !waiting">● {{ t('Online') }}</ng-container>
+      <ng-container *ngIf="!online">● {{ t('Offline') }} – {{ waiting }} {{ t('sales waiting') }}</ng-container>
+      <ng-container *ngIf="online && waiting">⟳ {{ waiting }} {{ t('sales waiting') }} <button type="button" class="pos-link" (click)="flush()">{{ t('Upload now') }}</button></ng-container>
+    </div>
+    <div class="pos-lang">
+      <button type="button" [class.on]="lang === 'en'" (click)="setLang('en')">EN</button><button type="button" [class.on]="lang === 'ar'" (click)="setLang('ar')">ع</button>
+    </div>
+  </header>
+  <div class="pos-warn" *ngIf="!persisted && waiting">Storage is not kept by this browser – do not clear the browser data while sales are waiting.</div>
+  <div class="pos-warn" *ngIf="!online && offlineHours >= (st.offline_hours || 12)">{{ t('Offline') }} {{ offlineHours }} h – {{ t('Waiting for the internet') }}</div>
+  <div class="pos-warn train" *ngIf="training" data-pos-training>{{ t('Training mode – nothing is saved or posted') }}</div>
+  <div class="pos-flash" *ngIf="msg" data-pos-msg>{{ msg }}</div>
+  <div class="pos-err" *ngIf="err && !modal" data-pos-err>{{ err }} <button type="button" class="pos-link" (click)="err = ''">✕</button></div>
+
+  <main class="pos-main" *ngIf="boot && me && shift">
+    <!-- B restaurant tables: the floor plan until a table is open -->
+    <section class="pos-floor" *ngIf="layout === 'tables' && !bill.table && !bill.lines.length" data-pos-floor>
+      <div class="pos-chips"><button type="button" *ngFor="let f of floors" [class.on]="floor === f.id" (click)="floor = f.id">{{ name(f) }}</button>
+        <button type="button" (click)="bill.service = 'takeaway'; bill.table = null; layoutTablesBill = true">{{ t('Takeaway') }}</button>
+        <button type="button" (click)="loadFloor(); loadBookings(false)">⟳</button>
+        <button type="button" *ngIf="on('reservations')" (click)="loadBookings()" data-pos-bookings>{{ t('Reservations') }}</button>
+        <button type="button" [class.on]="joining" (click)="joining = !joining; joinMain = null" data-pos-join>{{ t('Join tables') }}</button>
+        <ng-container *ngIf="joinMain"><span class="pos-note">{{ joinMain.code }} +</span><button type="button" class="pri" (click)="joinGo()" data-pos-joingo>{{ t('Join') }}</button>
+          <button type="button" (click)="joinGo(true)" data-pos-unjoin>{{ t('Separate') }}</button></ng-container></div>
+      <div class="pos-plan">
+        <button type="button" *ngFor="let tb of tables" class="pos-table" [ngClass]="['st-' + tb.status, 'sh-' + tb.shape]" [style.left.px]="tb.x" [style.top.px]="tb.y" (click)="joining ? (joinMain ? (joinPick[tb.id] = !joinPick[tb.id]) : startJoin(tb)) : table(tb)" [class.joinsel]="joinMain?.id === tb.id || joinPick[tb.id]" [attr.data-pos-table]="tb.code">
+          <b>{{ tb.code }}</b><small>{{ tb.seats }} · {{ t(tb.status === 'free' ? 'Free' : tb.status === 'seated' ? 'Seated' : tb.status === 'ordered' ? 'Ordered' : tb.status === 'bill' ? 'Bill printed' : tb.status === 'dirty' ? 'To clean' : 'Reserved') }}</small>
+          <small *ngIf="tb.total">{{ money(tb.total) }} · {{ tb.minutes }}′</small><small *ngIf="tb.linked_code">⇄ {{ tb.linked_code }}</small>
+          <small class="pos-soon" *ngIf="soon[tb.id]">⏰ {{ soon[tb.id].at }} {{ soon[tb.id].name }} ({{ soon[tb.id].party }})</small></button>
+        <p class="pos-muted" *ngIf="!tables.length">No tables yet – POS › Restaurant › Floors and tables.</p>
+      </div>
+    </section>
+
+    <!-- K self-checkout kiosk (v1.98.0) -->
+    <section class="pos-kiosk" *ngIf="layout === 'kiosk'" data-pos-kiosk>
+      <h1>{{ t('Scan your items') }}</h1>
+      <input class="pos-bigscan" [(ngModel)]="q" (keyup.enter)="scanBox()" [placeholder]="t('Scan')" data-pos-scan autocomplete="off">
+      <div class="pos-kcart"><div class="pos-mline" *ngFor="let l of bill.lines; let i = index"><div><b>{{ name(l) }}</b></div>
+        <div class="n">{{ l.qty }} × {{ money(l.price) }}<br><b>{{ money(lineTotal(l)) }}</b></div>
+        <button type="button" (click)="sel = i; qtyKey(-1)">−</button></div>
+        <p class="pos-muted" *ngIf="!bill.lines.length">{{ t('Scan the barcode of each item') }}</p></div>
+      <div class="pos-mtotal">{{ t('Total') }} <b>{{ money(total) }}</b></div>
+      <div class="pos-mbtns"><button type="button" class="pos-pay" (click)="toPay()" [disabled]="!bill.lines.length" data-pos-pay>{{ t('Pay by card') }}</button>
+        <button type="button" (click)="kioskHelp = true">🙋 {{ t('Call staff') }}</button></div>
+      <div class="pos-warn" *ngIf="kioskHelp">{{ t('A member of staff is coming') }} <button type="button" class="pos-link" (click)="kioskHelp = false">✕</button></div>
+    </section>
+
+    <!-- E mobile handheld -->
+    <section class="pos-mobile" *ngIf="layout === 'mobile'">
+      <input class="pos-bigscan" [(ngModel)]="q" (keyup.enter)="scanBox()" (input)="filter()" [placeholder]="t('Scan')" data-pos-scan autocomplete="off">
+      <div class="pos-mlist" *ngIf="q && view.length"><button type="button" *ngFor="let it of view.slice(0, 8)" (click)="tap(it); q = ''">{{ name(it) }} · {{ money(it.price) }}</button></div>
+      <div class="pos-cust" (click)="modal = 'customer'"><b>{{ bill.customer_name || t('Walk-in') }}</b> <span *ngIf="bill.member">· {{ bill.member.tier }} · {{ bill.member.points }} {{ t('Points') }}</span></div>
+      <div class="pos-mline" *ngFor="let l of bill.lines; let i = index" (click)="editLine(i)" [class.sel]="sel === i">
+        <div><b>{{ name(l) }}</b><small *ngIf="l.lot || l.serial || l.expiry">{{ l.lot ? t('Lot') + ' ' + l.lot : '' }} {{ l.expiry ? t('Expiry') + ' ' + l.expiry : '' }} {{ l.serial }}</small></div>
+        <div class="n">{{ l.qty }} × {{ money(l.price) }}<br><b>{{ money(lineTotal(l)) }}</b></div></div>
+      <div class="pos-mtotal">{{ t('Total') }} <b>{{ money(total) }}</b></div>
+      <div class="pos-mbtns"><button type="button" class="pos-pay" (click)="toPay()" data-pos-pay>{{ t('Tap to pay') }}</button>
+        <button type="button" (click)="park()">{{ t('Send to till') }}</button></div>
+    </section>
+
+    <ng-container *ngIf="layout !== 'mobile' && layout !== 'kiosk' && !(layout === 'tables' && !bill.table && !bill.lines.length && !layoutTablesBill)">
+    <!-- the item side: Standard / D Arabic / B tables (menu) / C catalogue / A lane (last item) -->
+    <section class="pos-items" *ngIf="layout !== 'lane'">
+      <div class="pos-search"><input [(ngModel)]="q" (input)="filter()" (keyup.enter)="scanBox()" [placeholder]="t('Search or scan')" data-pos-scan autocomplete="off"></div>
+      <div class="pos-chips" *ngIf="orderTypes.length || (on('brands') && boot?.brands?.length)" data-pos-otypes>
+        <button type="button" *ngFor="let o of orderTypes" [class.on]="bill.order_type === o.id" (click)="setOrderType(o)" [attr.data-pos-otype]="o.code">{{ name(o) }}</button>
+        <ng-container *ngIf="on('brands')"><button type="button" *ngFor="let b of boot?.brands" class="pos-brand" [class.on]="brand?.id === b.id" (click)="brand = brand?.id === b.id ? null : b; filter()">{{ name(b) }}</button></ng-container></div>
+      <div class="pos-chips" [class.big]="layout === 'catalogue'"><button type="button" [class.on]="!cat && !page" (click)="pickCat(null)">{{ layout === 'catalogue' ? t('Collections') : t('All') }}</button>
+        <button type="button" *ngFor="let pg of pages" class="pos-page" [class.on]="page === pg" (click)="pickPage(pg)" [attr.data-pos-page]="pg.id">★ {{ name(pg) }}</button>
+        <button type="button" *ngFor="let c of cats" [class.on]="cat === c.id" [class.pic]="!!catPic(c)" [style.border-color]="c.color || null" (click)="pickCat(c.id)" [attr.data-pos-cat]="c.id"><img *ngIf="catPic(c)" [src]="catPic(c)" alt="">{{ name(c) }}</button></div>
+      <div class="pos-grid" [class.cards]="layout === 'catalogue'">
+        <button type="button" *ngFor="let it of view" class="pos-tile" (click)="tap(it)" [attr.data-pos-item]="it.number" [class.na]="unavailable(it)"
+                [style.background]="it.key?.color || null" (contextmenu)="on('restaurant') && me?.role !== 'cashier' && (toggleSoldOut(it)); $event.preventDefault()">
+          <img class="pos-pic" *ngIf="it.img" [src]="it.img" alt="">
+          <span class="pos-ph" *ngIf="layout === 'catalogue' && !it.img">{{ (name(it) || '?').charAt(0) }}</span>
+          <b>{{ it.key?.label ? (lang === 'ar' && it.key.label_ar ? it.key.label_ar : it.key.label) : name(it) }}</b><span>{{ money(priceOf(it)) }}</span>
+          <small class="pos-na" *ngIf="unavailable(it)">{{ unavailable(it) }}</small>
+          <small *ngIf="layout === 'catalogue'" [class.out]="it.stock && it.on_hand === 0">{{ it.stock ? t('In stock') : '' }} {{ it.uom }}</small>
+        </button>
+      </div>
+    </section>
+    <section class="pos-last" *ngIf="layout === 'lane'">
+      <div class="pos-search"><input [(ngModel)]="q" (keyup.enter)="scanBox()" [placeholder]="t('Search or scan')" data-pos-scan autocomplete="off"></div>
+      <div class="pos-lastitem" *ngIf="last"><small>{{ t('Last item') }}</small><b>{{ name(last) }}</b><span>{{ last.qty }} × {{ money(last.price) }} = {{ money(lineTotal(last)) }}</span></div>
+      <div class="pos-lastitem empty" *ngIf="!last">{{ t('Scan') }}</div>
+      <div class="pos-bill lane"><ng-container *ngTemplateOutlet="lines"></ng-container></div>
+    </section>
+
+    <!-- the bill side -->
+    <section class="pos-side">
+      <div class="pos-cust" (click)="modal = 'customer'; custQ = ''; custs = []" data-pos-customer>
+        <b>{{ bill.customer_name || t('Walk-in') }}</b><span *ngIf="bill.member"> · {{ t('Member') }} {{ bill.member.tier }} · {{ bill.member.points }} {{ t('Points') }}</span>
+        <span class="pos-tag" *ngIf="bill.kind === 'return'">{{ t('Return') }} {{ bill.original }}</span><span class="pos-tag" *ngIf="bill.table">{{ t('Tables') }}</span>
+        <span class="pos-tag" *ngIf="bill.status === 'layaway'">{{ t('Layaway') }}</span><span class="pos-tag" *ngIf="bill.go_code">Scan &amp; Go {{ bill.go_code }}</span></div>
+      <div class="pos-chips small" *ngIf="on('drive') && (orderType?.service === 'drive' || bill.service === 'drive')" data-pos-drivecar>
+        <label class="pos-inl">🚗 {{ t('Car') }} <input [(ngModel)]="bill.car" (change)="show()" [placeholder]="t('Plate or colour')" data-pos-car></label></div>
+      <div class="pos-bill" *ngIf="layout !== 'lane'"><ng-container *ngTemplateOutlet="lines"></ng-container></div>
+      <div class="pos-keys" *ngIf="layout === 'lane'">
+        <div class="pos-kp"><button type="button" *ngFor="let k of ['7','8','9','4','5','6','1','2','3','0','.','%']" (click)="keypad = keypad + k">{{ k }}</button></div>
+        <div class="pos-kv">{{ keypad || '—' }}</div>
+        <div class="pos-kf"><button type="button" (click)="setQty()">{{ t('Qty') }}</button><button type="button" (click)="voidLine(sel)" data-pos-voidline>{{ t('Void line') }}</button>
+          <button type="button" (click)="billDiscount()">{{ t('Discount') }}</button><button type="button" (click)="park()">{{ t('Hold') }}</button><button type="button" (click)="keypad = ''">{{ t('Clear') }}</button></div>
+      </div>
+      <div class="pos-chips small" *ngIf="on('prompts') && (st.order_tags || []).length && bill.kind === 'sale'" data-pos-tags>
+        <button type="button" *ngFor="let tg of st.order_tags" [class.on]="(bill.tags || []).includes(tg)" (click)="toggleTag(tg)">#{{ tg }}</button></div>
+      <div class="pos-chips small" *ngIf="on('bill_vat') && bill.kind === 'sale'" data-pos-vatmode>
+        <button type="button" [class.on]="!bill.vat_treatment" (click)="vatTreatment('')">VAT</button>
+        <button type="button" [class.on]="bill.vat_treatment === 'export'" (click)="vatTreatment('export')">{{ t('Export 0%') }}</button>
+        <button type="button" [class.on]="bill.vat_treatment === 'dz'" (click)="vatTreatment('dz')">{{ t('Designated zone') }}</button></div>
+      <div class="pos-chips small" *ngIf="on('kitchen_plus') && (orderType?.slots || bill.service === 'takeaway' || bill.service === 'delivery') && bill.kind === 'sale'">
+        <select [(ngModel)]="bill.scheduled_at" data-pos-slot><option [ngValue]="null">{{ t('As soon as possible') }}</option><option *ngFor="let s of slots()" [ngValue]="s">{{ hhmm(s) }}</option></select></div>
+      <div class="pos-chips small" *ngIf="on('kitchen_plus') && bill.id && courses.length > 1">
+        <button type="button" *ngFor="let c of courses" (click)="fire(c)" [attr.data-pos-fire]="c">🔥 {{ t('Fire course') }} {{ c }}</button></div>
+      <div class="pos-totals">
+        <div><span>{{ t('Subtotal') }}</span><span>{{ money(net) }}</span></div>
+        <div *ngIf="disc"><span>{{ t('Discount') }}</span><span>-{{ money(disc) }}</span></div>
+        <div><span>{{ t('VAT') }}</span><span>{{ money(vat) }}</span></div>
+        <div *ngIf="svc"><span>{{ t('Service charge') }}</span><span>{{ money(svc) }}</span></div>
+        <div class="big" data-pos-total><span>{{ t('Total') }} {{ cur }}</span><span>{{ money(total) }}</span></div>
+      </div>
+      <div class="pos-acts" *ngIf="layout === 'lane'">
+        <button type="button" class="pos-pay cash" (click)="toPay(); payMethod = methods[0]" data-pos-pay>{{ t('Cash') }}</button>
+        <button type="button" class="pos-pay card" (click)="toPay(); payMethod = methods[1] || methods[0]">{{ t('Card') }}</button></div>
+      <div class="pos-acts" *ngIf="layout !== 'lane'">
+        <ng-container *ngIf="bill.kind === 'sale'">
+          <button type="button" (click)="park()" data-pos-park>{{ t('Park') }}</button><button type="button" (click)="recall()" data-pos-recall>{{ t('Recall') }}</button>
+          <button type="button" (click)="startReturn()" data-pos-return>{{ t('Return') }}</button>
+          <button type="button" *ngIf="on('sales_link') && online" (click)="soQ = ''; loadOrders()" data-pos-orders>{{ t('Sales orders') }}</button>
+          <button type="button" *ngIf="on('margin') && me?.role === 'manager' && bill.lines.length" (click)="marginGo()" data-pos-margin>{{ t('Margin') }}</button>
+          <button type="button" *ngIf="scaleOk" (click)="weight === null ? connectScale() : weigh()" data-pos-weigh>⚖ {{ weight !== null ? (weight + ' kg') : t('Scale') }}</button>
+          <ng-container *ngIf="layout === 'tables'"><button type="button" (click)="kitchen()" data-pos-kitchen>{{ t('Send to kitchen') }}</button>
+            <button type="button" (click)="printBill()">{{ t('Print bill') }}</button></ng-container>
+          <button type="button" class="pos-pay" (click)="toPay()" data-pos-pay>{{ layout === 'catalogue' ? t('Checkout') : t('Pay') }} {{ money(total) }}</button>
+        </ng-container>
+        <ng-container *ngIf="bill.kind === 'return'">
+          <button type="button" (click)="clearBill()">{{ t('Cancel') }}</button><button type="button" class="pos-pay" (click)="refund()" data-pos-refund>{{ t('Refund') }} {{ money(-total) }}</button>
+        </ng-container>
+      </div>
+    </section>
+    </ng-container>
+  </main>
+
+  <ng-template #lines>
+    <div class="pos-line" *ngFor="let l of bill.lines; let i = index" [class.sel]="sel === i" (click)="sel = i" (dblclick)="editLine(i)" [attr.data-pos-line]="i">
+      <div class="nm"><b>{{ name(l) }}</b>
+        <small *ngIf="l.modifiers?.length">+ {{ modNames(l) }}</small>
+        <small *ngIf="l.discount">{{ l.promo || t('Discount') }} -{{ money(l.discount) }}</small>
+        <small *ngIf="l.serial || l.lot">{{ l.serial || l.lot }}</small><small *ngIf="l.sent">✓ {{ t('Kitchen') }}</small>
+        <ng-container *ngFor="let a of l.answers || []"><small *ngIf="a.question">{{ a.question }}: {{ a.answer }}</small></ng-container>
+        <small *ngIf="l.serial && warrantyMonths(l)">🛡 {{ warrantyMonths(l) }} {{ t('months warranty') }}</small><small *ngIf="l.expiry">{{ t('Expiry') }} {{ l.expiry }}</small><small *ngIf="(l.course || 0) > 1">{{ t('Course') }} {{ l.course }}</small></div>
+      <div class="qt" *ngIf="bill.kind === 'sale'"><button type="button" (click)="sel = i; qtyKey(-1); $event.stopPropagation()">−</button><span>{{ l.qty }}</span><button type="button" (click)="sel = i; qtyKey(1); $event.stopPropagation()">+</button></div>
+      <div class="qt" *ngIf="bill.kind === 'return'"><span>{{ l.qty }}</span></div>
+      <div class="am">{{ money(lineTotal(l)) }}</div>
+      <button type="button" class="ed" (click)="editLine(i); $event.stopPropagation()" title="…">⋯</button>
+    </div>
+    <p class="pos-muted pos-emptybill" *ngIf="!bill.lines.length">{{ t('Scan') }} / {{ t('Search or scan') }}</p>
+  </ng-template>
+
+  <!-- ================= dialogs ================= -->
+  <div class="pos-modal" *ngIf="modal" (click)="$event.target === $event.currentTarget && !['pin','open','register','approve','close'].includes(modal) && (modal = '')">
+    <div class="pos-dlg" [class.wide]="['pay','return','close','x','menu','recall'].includes(modal)">
+      <p class="pos-err" *ngIf="err">{{ err }}</p>
+
+      <ng-container *ngIf="modal === 'register'"><h2>{{ t('Choose the register') }}</h2>
+        <button type="button" class="pos-row" *ngFor="let r of regs" (click)="chooseRegister(r)" [disabled]="r.blocked" [attr.data-pos-reg]="r.id">{{ r.name }} <small>{{ r.layout }} · {{ r.theme }}</small></button>
+        <p class="pos-muted" *ngIf="!regs.length">No registers yet – POS › Setup › Stores and registers.</p>
+        <button type="button" (click)="goBack()">{{ t('Back') }}</button></ng-container>
+
+      <ng-container *ngIf="modal === 'pin'"><h2>{{ t('Sign in') }}</h2>
+        <div class="pos-cashiers" *ngIf="!pinCashier"><button type="button" *ngFor="let c of boot?.cashiers" (click)="pinFor(c)" [attr.data-pos-cashier]="c.id">{{ c.name }}<small>{{ c.role }}</small></button></div>
+        <label *ngIf="!pinCashier && on('controls')">{{ t('Or scan your badge') }}<input type="password" [(ngModel)]="badge" (keyup.enter)="badgeGo()" autocomplete="off" data-pos-badge></label>
+        <ng-container *ngIf="pinCashier"><p>{{ pinCashier.name }} – {{ t('Enter your PIN') }}</p><div class="pos-pinv">{{ '●'.repeat(pin.length) || '—' }}</div>
+          <div class="pos-kp"><button type="button" *ngFor="let k of ['1','2','3','4','5','6','7','8','9','C','0','<']" (click)="pinKey(k)" [attr.data-pos-k]="k">{{ k }}</button></div>
+          <div class="pos-dacts"><button type="button" (click)="pinCashier = null">{{ t('Back') }}</button><button type="button" class="pri" (click)="pinGo()" data-pos-pingo>{{ t('OK') }}</button></div></ng-container>
+        <button type="button" class="pos-link" (click)="goBack()">{{ t('Back') }}</button></ng-container>
+
+      <ng-container *ngIf="modal === 'open'"><h2>{{ t('Open shift') }}</h2><label>{{ t('Opening float') }} ({{ cur }})<input type="number" [(ngModel)]="floatAmt" data-pos-float></label>
+        <div class="pos-dacts"><button type="button" (click)="signOut()">{{ t('Sign out') }}</button><button type="button" class="pri" (click)="openShift()" data-pos-open>{{ t('Open shift') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'pay'"><h2>{{ bill.kind === 'return' ? t('Refund') : t('Pay') }} <span class="pos-due" data-pos-paytotal>{{ money(bill.kind === 'return' ? -total : payTotal) }}</span></h2>
+        <p class="pos-note" *ngIf="rnd" data-pos-rounding>{{ t('Cash rounding') }} {{ rnd > 0 ? '+' : '' }}{{ money(rnd) }} ({{ money(total) }})</p>
+        <div class="pos-paygrid">
+          <div>
+            <div class="pos-methods"><button type="button" *ngFor="let m of methods" [class.on]="payMethod?.id === m.id" (click)="payMethod = m" [attr.data-pos-method]="m.code">{{ name(m) }}</button></div>
+            <label *ngIf="payMethod?.kind === 'foreign'">{{ payMethod.currency }} &#64; {{ payMethod.rate }}</label>
+            <label *ngIf="payMethod?.ref">{{ t('Reference') }}<input [(ngModel)]="payRef" data-pos-ref></label>
+            <label *ngIf="payMethod?.kind === 'giftcard' || payMethod?.kind === 'storecredit'">{{ name(payMethod) }}<input [(ngModel)]="payCard" data-pos-card></label>
+            <label *ngIf="payMethod?.tip">{{ t('Tip') }}<input type="number" [(ngModel)]="payTip"></label>
+            <div class="pos-quick" *ngIf="payMethod?.tip && on('controls')"><button type="button" *ngFor="let p of st.tip_percents || [10,15,20]" (click)="payTip = '' + (Math.round(net * p) / 100)" [attr.data-pos-tip]="p">{{ p }}%</button></div>
+            <label *ngIf="bill.kind === 'sale'">{{ t('Coupon') }}<input [(ngModel)]="coupon" (change)="price()"></label>
+            <button type="button" *ngIf="bill.kind === 'sale' && bill.customer_trn" [class.on]="bill.full_invoice" (click)="bill.full_invoice = !bill.full_invoice">{{ t('Full tax invoice') }}</button>
+            <div class="pos-quick" *ngIf="payMethod?.kind === 'cash' && bill.kind === 'sale'"><button type="button" *ngFor="let n of (on('controls') ? st.quick_cash : null) || [5,10,20,50,100,200,500]" (click)="quick(n)" [attr.data-pos-quick]="n">{{ n }}</button></div>
+            <button type="button" *ngIf="cashMachine && payMethod?.kind === 'cash' && bill.kind === 'sale'" class="pri" (click)="cashMachineGo()" data-pos-cashmachine>💵 {{ t('Pay into the cash machine') }} {{ money(due) }}</button>
+            <div class="pos-chips small" *ngIf="on('prompts') && st.tag_required && (st.order_tags || []).length && bill.kind === 'sale'">
+              <button type="button" *ngFor="let tg of st.order_tags" [class.on]="(bill.tags || []).includes(tg)" (click)="toggleTag(tg)">#{{ tg }}</button></div>
+          </div>
+          <div>
+            <div class="pos-pinv">{{ payAmount || money(due) }}</div>
+            <div class="pos-kp"><button type="button" *ngFor="let k of ['7','8','9','4','5','6','1','2','3','0','.','<']" (click)="payKey(k)">{{ k }}</button></div>
+            <div class="pos-dacts"><button type="button" (click)="addPay(true)" data-pos-exact>{{ t('Exact') }}</button><button type="button" class="pri" (click)="addPay()" data-pos-addpay>{{ t('Add') }}</button></div>
+          </div>
+        </div>
+        <table class="pos-pays" *ngIf="pays.length"><tr *ngFor="let p of pays; let i = index"><td>{{ p.name }} {{ p.label }} {{ p.reference }}</td><td class="n">{{ money(p.amount) }}</td><td><button type="button" class="pos-link" (click)="pays.splice(i, 1)">✕</button></td></tr>
+          <tr><td>{{ t('Paid') }}</td><td class="n">{{ money(paid) }}</td></tr><tr *ngIf="change"><td><b>{{ t('Change') }}</b></td><td class="n"><b data-pos-change>{{ money(change) }}</b></td></tr></table>
+        <div class="pos-dacts">
+          <button type="button" (click)="modal = ''">{{ t('Back') }}</button>
+          <button type="button" *ngIf="bill.kind === 'sale' && paid > 0 && paid < total && online" (click)="finish('layaway')">{{ t('Layaway') }} ({{ t('Deposit') }})</button>
+          <button type="button" *ngIf="bill.kind === 'sale' && online" (click)="bill.order_kind = 'collect'; finish(paid >= total ? 'done' : 'order')">{{ t('Click and collect') }}</button>
+          <button type="button" class="pri" [disabled]="busy || (bill.kind === 'sale' ? paid < payTotal - 0.001 : Math.abs(paid) < Math.abs(total) - 0.001)" (click)="finish(bill.status === 'layaway' ? 'done' : 'done')" data-pos-done>{{ t('Done') }}</button></div>
+      </ng-container>
+
+      <ng-container *ngIf="modal === 'approve'"><h2>{{ t('Approval needed') }}</h2><p *ngFor="let a of approvalText">{{ a }}</p><p>{{ t('Supervisor PIN') }}</p>
+        <div class="pos-pinv">{{ '●'.repeat(approvalPin.length) || '—' }}</div>
+        <div class="pos-kp"><button type="button" *ngFor="let k of ['1','2','3','4','5','6','7','8','9','C','0','<']" (click)="approveKey(k)">{{ k }}</button></div>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''; approvalThen = null">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="approveGo()" data-pos-approve>{{ t('Approve') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'line' && lineEdit"><h2>{{ name(lineEdit) }}</h2>
+        <label>{{ t('Qty') }}<input type="number" [(ngModel)]="lineEdit.qty"></label>
+        <label>{{ t('Price change') }} ({{ money(lineEdit.price) }})<input type="number" [(ngModel)]="linePrice"></label>
+        <label>{{ t('Discount') }} (10 or 10%)<input [(ngModel)]="lineDisc" data-pos-disc></label>
+        <label>{{ t('Reason') }}<select [(ngModel)]="lineReason"><option [ngValue]="null">–</option><option *ngFor="let r of reasonsOf('discount')" [ngValue]="r">{{ name(r) }}</option></select></label>
+        <label *ngIf="lineEdit.tracking === 'serial'">{{ t('Serial') }}<input [(ngModel)]="lineEdit.serial" data-pos-serial></label>
+        <label *ngIf="lineEdit.tracking && lineEdit.tracking !== 'none' && lineEdit.tracking !== 'serial'">{{ t('Lot') }}<input [(ngModel)]="lineEdit.lot"></label>
+        <label>{{ t('Salesperson') }}<select [(ngModel)]="lineEdit.salesperson"><option [ngValue]="null">–</option><option *ngFor="let c of boot.cashiers" [ngValue]="c.id">{{ c.name }}</option></select></label>
+        <label>{{ t('Note') }}<input [(ngModel)]="lineEdit.note"></label>
+        <div class="pos-chips small" *ngIf="notesQuick.length" data-pos-quicknotes><button type="button" *ngFor="let n of notesQuick" [class.on]="hasNote(lineEdit, n)" (click)="toggleNote(lineEdit, n)" [attr.data-pos-qnote]="n">{{ n }}</button></div>
+        <div class="pos-chips small" *ngIf="plansFor(lineEdit).length" data-pos-plans><span class="pos-note">🛡 {{ t('Extended warranty') }}</span>
+          <button type="button" *ngFor="let p of plansFor(lineEdit)" (click)="addPlan(lineEdit, p)" [attr.data-pos-plan]="p.months">+{{ p.months }} {{ t('months') }}</button></div>
+        <div class="pos-dacts"><button type="button" (click)="otherStock(lineEdit)" *ngIf="online && lineEdit.product">{{ t('Other stores') }}</button>
+          <button type="button" *ngIf="on('warranty') && lineEdit.serial && online" (click)="openWarranty(lineEdit.serial)">{{ t('Warranty') }}</button>
+          <button type="button" (click)="voidLine(sel); modal = ''">{{ t('Void line') }}</button><button type="button" class="pri" (click)="lineOk()" data-pos-lineok>{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'mods' && modItem"><h2>{{ name(modItem) }} – {{ t('Modifiers') }}</h2>
+        <div *ngFor="let g of modGroups" class="pos-modg"><b>{{ name(g) }}</b> <small *ngIf="g.required">{{ t('Required') }}</small>
+          <div class="pos-chips"><button type="button" *ngFor="let o of g.options; let i = index" [class.on]="!!modPick[g.id + ':' + i]" (click)="pickMod(g, i, !modPick[g.id + ':' + i])" [attr.data-pos-mod]="o.name">{{ lang === 'ar' && o.name_ar ? o.name_ar : o.name }}<span *ngIf="+o.price"> +{{ money(o.price) }}</span></button></div></div>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="modsOk()" data-pos-modsok>{{ t('Add') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'customer'"><h2>{{ t('Customer') }}</h2>
+        <div class="pos-search"><input [(ngModel)]="custQ" (keyup.enter)="findCust()" [placeholder]="t('Phone') + ' / ' + t('Name')" data-pos-custq><button type="button" (click)="findCust()">🔍</button></div>
+        <button type="button" class="pos-row" *ngFor="let c of custs" (click)="pickCust(c)" [attr.data-pos-cust]="c.id">{{ c.name }} <small>{{ c.phone }} {{ c.trn }} {{ c.member ? '· ' + c.member.tier + ' ' + c.member.points + ' pts' : '' }}</small></button>
+        <h3>{{ t('New customer') }}</h3>
+        <div class="pos-form"><label>{{ t('Name') }}<input [(ngModel)]="newCust.name" data-pos-newname></label><label>{{ t('Phone') }}<input [(ngModel)]="newCust.phone" data-pos-newphone></label>
+          <label>{{ t('TRN') }}<input [(ngModel)]="newCust.trn"></label><button type="button" [class.on]="newCust.member" (click)="newCust.member = !newCust.member">{{ t('Member') }}</button></div>
+        <div class="pos-dacts"><button type="button" (click)="noCust(); modal = ''">{{ t('Walk-in') }}</button><button type="button" class="pri" (click)="addCust()" data-pos-addcust>{{ t('Add') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'return'"><h2>{{ t('Return') }}</h2>
+        <div class="pos-search"><input [(ngModel)]="retNo" (keyup.enter)="findReceipt()" [placeholder]="t('Find the receipt')" data-pos-retno><button type="button" (click)="findReceipt()">🔍</button></div>
+        <ng-container *ngIf="ret"><p>{{ ret.sale.number }} · {{ ret.sale.date }} · {{ money(ret.sale.total) }} · {{ ret.sale.customer_name }} ({{ ret.sale.days }} d)</p>
+          <table class="pos-pays"><tr><th>{{ t('Item') }}</th><th>{{ t('Qty') }}</th><th>{{ t('Returned') }}</th><th>{{ t('Can return') }}</th><th>{{ t('Return') }}</th></tr>
+            <tr *ngFor="let l of ret.lines"><td>{{ l.name }}</td><td class="n">{{ l.qty }}</td><td class="n">{{ l.returned }}</td><td class="n">{{ l.can }}</td>
+              <td><input type="number" min="0" [max]="l.can" [(ngModel)]="l.back" style="width:70px" [attr.data-pos-back]="l.line"></td></tr></table>
+          <label>{{ t('Reason') }}<select [(ngModel)]="retReason"><option *ngFor="let r of reasonsOf('return')" [ngValue]="r">{{ name(r) }}</option></select></label></ng-container>
+        <div class="pos-dacts"><button type="button" (click)="clearBill(); modal = ''">{{ t('Cancel') }}</button><button type="button" (click)="noReceiptReturn()">{{ t('Return without receipt') }}</button>
+          <button type="button" class="pri" *ngIf="ret" (click)="takeReturn()" data-pos-take>{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'cash'"><h2>{{ t(cashKind === 'in' ? 'Paid in' : cashKind === 'out' ? 'Paid out' : 'Safe drop') }}</h2>
+        <label>{{ t('Amount') }}<input type="number" [(ngModel)]="cashAmt" data-pos-cashamt></label>
+        <label *ngIf="cashKind !== 'drop'">{{ t('Reason') }}<select [(ngModel)]="cashReason"><option *ngFor="let r of reasonsOf(cashKind === 'in' ? 'paid_in' : 'paid_out')" [ngValue]="r">{{ name(r) }}</option></select></label>
+        <label>{{ t('Note') }}<input [(ngModel)]="cashNote"></label>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="cashGo()" data-pos-cashgo>{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'x' && xrep"><h2>{{ t('X report') }} · {{ xrep.shift }}</h2>
+        <table class="pos-pays"><tr><td>Sales</td><td class="n">{{ xrep.sales_count }}</td></tr><tr><td>{{ t('Total') }}</td><td class="n">{{ money(xrep.total) }}</td></tr>
+          <tr><td>{{ t('VAT') }}</td><td class="n">{{ money(xrep.vat) }}</td></tr><tr><td>{{ t('Refund') }}</td><td class="n">{{ money(xrep.refunds) }}</td></tr>
+          <tr *ngFor="let m of xrep.methods"><td>{{ m.name }} ({{ m.count }})</td><td class="n">{{ money(m.amount) }}</td></tr>
+          <tr *ngIf="xrep.expected_cash !== undefined"><td>{{ t('Expected') }} {{ t('Cash') }}</td><td class="n">{{ money(xrep.expected_cash) }}</td></tr></table>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = ''">{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'close'"><h2>{{ t('Close shift') }} – {{ t('Count the cash') }}</h2>
+        <ng-container *ngIf="!zrep">
+          <div class="pos-count"><div><h3>{{ t('Notes') }}</h3><label *ngFor="let n of notes">{{ n }}<input type="number" min="0" [(ngModel)]="count[n]" [attr.data-pos-note]="n"></label></div>
+            <div><h3>{{ t('Coins') }}</h3><label *ngFor="let n of coins">{{ n }}<input type="number" min="0" [(ngModel)]="count[n]" [attr.data-pos-note]="n"></label></div></div>
+          <p class="pos-big">{{ t('Counted') }} {{ money(counted) }}</p><label>{{ t('Note') }}<input [(ngModel)]="closeNote"></label>
+          <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="closeGo()" data-pos-closego>{{ t('Z report') }}</button></div></ng-container>
+        <ng-container *ngIf="zrep"><table class="pos-pays"><tr><td>Z</td><td class="n" data-pos-z>{{ zrep.z_no }}</td></tr><tr><td>{{ t('Total') }}</td><td class="n">{{ money(zrep.total) }}</td></tr>
+          <tr><td>{{ t('Counted') }}</td><td class="n">{{ money(zrep.counted_cash) }}</td></tr>
+          <tr *ngIf="zrep.expected_cash !== null"><td>{{ t('Expected') }}</td><td class="n">{{ money(zrep.expected_cash) }}</td></tr>
+          <tr *ngIf="zrep.over_short !== null"><td>{{ t('Over / short') }}</td><td class="n" data-pos-os>{{ money(zrep.over_short) }}</td></tr>
+          <tr *ngIf="zrep.posted"><td>{{ t('Post to Accounting') }}</td><td class="n">{{ zrep.posted }}</td></tr><tr *ngIf="zrep.post_error"><td colspan="2">{{ zrep.post_error }}</td></tr></table>
+          <div class="pos-dacts"><button type="button" (click)="printZ(zrep)">{{ t('Print') }}</button><button type="button" class="pri" (click)="zDone()">{{ t('Done') }}</button></div></ng-container></ng-container>
+
+      <ng-container *ngIf="modal === 'recall'"><h2>{{ t('Open bills') }}</h2>
+        <div class="pos-row" *ngFor="let b of parked"><span (click)="open(b)" [attr.data-pos-open-bill]="b.number">{{ b.number }} · {{ b.at }} · {{ b.customer }} {{ b.table ? '· ' + b.table : '' }} · {{ b.status }} · {{ money(b.total) }} {{ b.paid ? '(' + money(b.paid) + ')' : '' }}</span>
+          <button type="button" class="pos-link" (click)="voidBill(b)">{{ t('Void') }}</button></div>
+        <p class="pos-muted" *ngIf="!parked.length">–</p><div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'stock'"><h2>{{ t('Other stores') }}</h2><table class="pos-pays"><tr *ngFor="let s of stockRows"><td>{{ s.store }}</td><td class="n">{{ s.on_hand ?? '–' }}</td></tr></table>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = 'line'">{{ t('Back') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'gift'"><h2>{{ t('Gift card') }}</h2><label>{{ t('Amount') }}<input type="number" [(ngModel)]="giftAmt" data-pos-giftamt></label>
+        <label>Code (empty: new)<input [(ngModel)]="giftCode"></label>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button>
+          <button type="button" (click)="topUp(+giftAmt)" [disabled]="!(+giftAmt > 0)" data-pos-topup>{{ t('Wallet top-up') }}{{ bill.customer_name ? ' · ' + bill.customer_name : '' }}</button>
+          <button type="button" class="pri" (click)="sellGift()" data-pos-giftok>{{ t('Add') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'menu'"><h2>{{ t('More') }}</h2>
+        <div class="pos-menu">
+          <button type="button" (click)="cashOpen('in')" [disabled]="!shift">{{ t('Paid in') }}</button><button type="button" (click)="cashOpen('out')" [disabled]="!shift" data-pos-paidout>{{ t('Paid out') }}</button>
+          <button type="button" (click)="cashOpen('drop')" [disabled]="!shift">{{ t('Safe drop') }}</button><button type="button" (click)="noSale(); modal = ''" [disabled]="!shift || !online">{{ t('No sale') }}</button>
+          <button type="button" (click)="xReport()" [disabled]="!shift || !online" data-pos-x>{{ t('X report') }}</button><button type="button" (click)="closeOpen()" [disabled]="!shift || !online" data-pos-close>{{ t('Close shift') }}</button>
+          <button type="button" (click)="modal = 'gift'" [disabled]="!online">{{ t('Gift card') }}</button><button type="button" (click)="reprint(); modal = ''" [disabled]="!receipt">{{ t('Print') }} {{ t('Receipt') }}</button>
+          <button type="button" (click)="reprint(true); modal = ''" [disabled]="!receipt?.id">{{ t('Gift receipt') }}</button><button type="button" (click)="openDisplay(); modal = ''" data-pos-display>{{ t('Customer display') }}</button>
+          <button type="button" (click)="flush(); modal = ''">{{ t('Upload now') }}</button><button type="button" (click)="signOut()" data-pos-signout>{{ t('Sign out') }}</button>
+          <button type="button" (click)="modal = 'register'">{{ t('Register') }}</button><button type="button" (click)="goBack()">{{ t('Back') }}</button>
+          <button type="button" (click)="checked = null; checkCode = ''; modal = 'check'" data-pos-pricecheck>{{ t('Price check') }}</button>
+          <button type="button" *ngIf="on('sales_link')" (click)="loadDues()" [disabled]="!online" data-pos-dues>{{ t('Customer invoices') }}</button>
+          <button type="button" *ngIf="on('giftcards')" (click)="giftAmt = ''; modal = 'gift'" [disabled]="!online">{{ t('Wallet top-up') }}</button>
+          <button type="button" *ngIf="on('reservations')" (click)="loadBookings()" [disabled]="!online">{{ t('Reservations') }}</button>
+          <button type="button" *ngIf="on('eod') && me?.role !== 'cashier'" (click)="eodGo()" [disabled]="!online" data-pos-eod>{{ t('End of day') }}</button>
+          <button type="button" *ngIf="scaleOk" (click)="connectScale()">{{ t('Connect scale') }}</button>
+          <!-- v1.99.0 -->
+          <button type="button" *ngIf="poleSerial && on('display')" (click)="connectPole(); modal = ''" data-pos-pole>{{ t('Connect pole display') }}</button>
+          <button type="button" *ngIf="on('warranty')" (click)="openWarranty()" [disabled]="!online" data-pos-warranty>{{ t('Warranty') }}</button>
+          <button type="button" *ngIf="on('repairs')" (click)="repQ = ''; loadRepairs()" [disabled]="!online" data-pos-repairs>{{ t('Repairs') }}</button>
+          <button type="button" *ngIf="on('tickets')" (click)="tRes = null; tCode = ''; modal = 'tickets'" [disabled]="!online" data-pos-tickets>{{ t('Tickets at the door') }}</button>
+          <button type="button" *ngIf="on('controls') && st.tip_after_payment && receipt?.id" (click)="tipAmt = ''; modal = 'tip'" [disabled]="!online" data-pos-tipafter>{{ t('Add tip') }} · {{ receipt?.number }}</button>
+          <button type="button" *ngIf="on('drive')" (click)="openDrive()" data-pos-drive>{{ t('Drive-through lane') }}</button>
+        </div>
+        <h3>{{ t('Printer') }}</h3><div class="pos-menu" data-pos-printer>
+          <span class="pos-note">{{ t(printTarget.route === 'bt' ? 'Bluetooth printer' : printTarget.route === 'escpos' ? 'Network printer (store hub)' : printTarget.route === 'epos' ? 'Epson ePOS printer' : printTarget.route === 'webprnt' ? 'Star WebPRNT printer' : 'Browser print') }}{{ printTarget.address ? ' · ' + printTarget.address : '' }}{{ btPrinter ? ' · ' + btPrinter : '' }}</span>
+          <button type="button" *ngIf="printTarget.route === 'bt'" (click)="pairBt()" [disabled]="!btOk" data-pos-btpair>{{ t('Pair Bluetooth printer') }}</button>
+          <button type="button" (click)="testPrint()" data-pos-testprint>{{ t('Test print') }}</button>
+          <button type="button" *ngIf="boot?.register?.kot_printers" (click)="printKots(); modal = ''">{{ t('Print waiting KOTs') }}</button>
+        </div>
+        <h3>{{ t('Layout') }}</h3><div class="pos-chips"><button type="button" *ngFor="let l of layouts" [class.on]="layout === l" (click)="layout = l; l === 'arabic' && setLang('ar'); l === 'tables' && loadFloor()" [attr.data-pos-layout]="l">{{ l }}</button></div>
+        <h3>{{ t('Theme') }}</h3><div class="pos-chips"><button type="button" *ngFor="let th of ['daylight','night','souq','express','fresh']" [class.on]="theme === th" (click)="theme = th" [attr.data-pos-theme]="th">{{ th }}</button></div>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = ''">{{ t('OK') }}</button></div></ng-container>
+
+      <!-- v1.98.0 -->
+      <ng-container *ngIf="modal === 'prompt' && prompt"><h2>{{ lang === 'ar' && prompt.question_ar ? prompt.question_ar : prompt.question }}</h2>
+        <div class="pos-chips" *ngIf="prompt.kind === 'choice'"><button type="button" *ngFor="let c of prompt.choices" [class.on]="promptVal === c" (click)="promptVal = c">{{ c }}</button></div>
+        <div class="pos-chips" *ngIf="prompt.kind === 'yesno'"><button type="button" [class.on]="promptVal === 'Yes'" (click)="promptVal = 'Yes'">{{ t('Yes') }}</button><button type="button" [class.on]="promptVal === 'No'" (click)="promptVal = 'No'">{{ t('No') }}</button></div>
+        <label *ngIf="prompt.kind === 'age'">{{ t('Date of birth') }}<input type="date" [(ngModel)]="promptVal" data-pos-answer></label>
+        <label *ngIf="['text','number','id'].includes(prompt.kind)"><input [type]="prompt.kind === 'number' ? 'number' : 'text'" [(ngModel)]="promptVal" (keyup.enter)="promptNext()" data-pos-answer></label>
+        <div class="pos-dacts"><button type="button" *ngIf="!prompt.required" (click)="promptNext(true)">{{ t('Skip') }}</button><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button>
+          <button type="button" class="pri" (click)="promptNext()" data-pos-answer-ok>{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'grid' && grid"><h2>{{ name(gridItem) }}</h2>
+        <div *ngFor="let ax of grid.axes; let i = index"><h3>{{ ax.name }}</h3>
+          <div class="pos-chips"><button type="button" *ngFor="let v of ax.values" [class.on]="gridSel[i] === v.id" (click)="gridSel[i] = v.id" [attr.data-pos-var]="v.code || v.id">{{ v.name }}</button></div></div>
+        <p *ngIf="gridCell() as v"><b>{{ name(v) }}</b> · {{ money(v.price) }}</p>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="gridOk()" data-pos-gridok>{{ t('Add') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'check'"><h2>{{ t('Price check') }}</h2>
+        <div class="pos-search"><input [(ngModel)]="checkCode" (keyup.enter)="priceCheck()" [placeholder]="t('Scan')" data-pos-checkcode autocomplete="off"></div>
+        <div class="pos-check" *ngIf="checked" data-pos-checked><b>{{ name(checked) }}</b><span class="big">{{ cur }} {{ money(checked.price) }}</span>
+          <small>VAT {{ checked.vat }}% · {{ checked.barcode }}</small><small *ngIf="checked.on_hand !== undefined && checked.on_hand !== null">{{ t('In stock') }}: {{ checked.on_hand }}</small>
+          <small *ngIf="checked.kcal">{{ checked.kcal }} kcal</small><small *ngIf="checked.allergens?.length">{{ t('Allergens') }}: {{ checked.allergens.join(', ') }}</small>
+          <small *ngIf="checked.sold_out" class="pos-na">{{ t('Sold out') }}</small></div>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = ''">{{ t('OK') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'orders'"><h2>{{ t('Sales orders') }}</h2>
+        <div class="pos-search"><input [(ngModel)]="soQ" (keyup.enter)="loadOrders()" [placeholder]="t('Number or customer')"></div>
+        <button type="button" class="pos-row" *ngFor="let o of soList" (click)="takeOrder(o)" [attr.data-pos-so]="o.number">{{ o.number }} · {{ o.customer }} <small>{{ o.date }} · {{ o.status }} · {{ money(o.total) }}</small></button>
+        <p class="pos-muted" *ngIf="!soList.length">{{ t('No open orders') }}</p>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'dues'"><h2>{{ t('Customer invoices') }} · {{ bill.customer_name }}</h2>
+        <table class="pos-pays"><tr *ngFor="let d of dues"><td><button type="button" class="pos-tog" [class.on]="duePick[d.id]" (click)="duePick[d.id] = !duePick[d.id]">{{ duePick[d.id] ? '✓' : '' }}</button></td>
+          <td>{{ d.number }} <small>{{ d.date }}{{ d.overdue ? ' · ' + t('overdue') : '' }}</small></td><td class="n">{{ money(d.balance) }}</td></tr></table>
+        <p class="pos-muted" *ngIf="!dues.length">{{ t('No open invoices') }}</p>
+        <div class="pos-methods"><button type="button" *ngFor="let m of methods" [hidden]="m.kind !== 'cash' && m.kind !== 'card'" [class.on]="dueMethod?.id === m.id" (click)="dueMethod = m">{{ name(m) }}</button></div>
+        <label>{{ t('Amount') }}<input type="number" [(ngModel)]="dueAmt" [placeholder]="money(dueSel)" data-pos-dueamt></label>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button><button type="button" class="pri" (click)="collectGo()" [disabled]="!dues.length" data-pos-collect>{{ t('Receive') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'booking'"><h2>{{ t('Reservations') }}</h2>
+        <div class="pos-chips"><button type="button" [class.on]="bk.kind === 'booking'" (click)="bk.kind = 'booking'">{{ t('Booking') }}</button><button type="button" [class.on]="bk.kind === 'waitlist'" (click)="bk.kind = 'waitlist'">{{ t('Waitlist') }}</button></div>
+        <div class="pos-form2"><label>{{ t('Name') }}<input [(ngModel)]="bk.name" data-pos-bkname></label><label>{{ t('Phone') }}<input [(ngModel)]="bk.phone"></label>
+          <label>{{ t('Guests') }}<input type="number" [(ngModel)]="bk.party"></label>
+          <label *ngIf="bk.kind === 'booking'">{{ t('Date and time') }}<input type="datetime-local" [(ngModel)]="bk.at" data-pos-bkat></label>
+          <label *ngIf="bk.kind === 'booking'">{{ t('Table') }}<select [(ngModel)]="bk.table"><option [ngValue]="null">–</option><option *ngFor="let tb of tables" [ngValue]="tb.id">{{ tb.code }} ({{ tb.seats }})</option></select></label>
+          <label *ngIf="bk.kind === 'waitlist'">{{ t('Wait quoted (min)') }}<input type="number" [(ngModel)]="bk.quoted_minutes"></label></div>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="bookGo()" data-pos-bkgo>{{ t('Add') }}</button></div>
+        <table class="pos-pays"><tr *ngFor="let b of bookings"><td>{{ b.kind === 'waitlist' ? '⏳' : b.at }} <b>{{ b.name }}</b> ({{ b.party }}) <small>{{ b.phone }} {{ b.table ? '· ' + b.table : '' }}{{ b.waited !== null ? ' · ' + b.waited + '′' : '' }}</small></td>
+          <td><small>{{ b.status }}</small></td>
+          <td><button type="button" (click)="seatGo(b, b.table_id)" [disabled]="!b.table_id" [attr.data-pos-seat]="b.id">{{ t('Seat') }}</button>
+            <button type="button" *ngIf="b.kind === 'waitlist'" (click)="bookStatus(b, 'notified')">{{ t('Table ready') }}</button>
+            <button type="button" (click)="bookStatus(b, b.kind === 'waitlist' ? 'cancelled' : 'no_show')">✕</button></td></tr></table>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'eod' && eod"><h2>{{ t('End of day') }} {{ eod.totals.day }}</h2>
+        <p *ngFor="let c of eod.checks" [class.pos-na]="!c.ok">{{ c.ok ? '✓' : '✕' }} {{ c.text }}</p>
+        <div class="pos-totals"><div><span>{{ t('Sales') }}</span><span>{{ money(eod.totals.sales) }}</span></div><div><span>{{ t('Returns') }}</span><span>{{ money(eod.totals.returns) }}</span></div>
+          <div><span>VAT</span><span>{{ money(eod.totals.vat) }}</span></div><div><span>{{ t('Receipts') }}</span><span>{{ eod.totals.receipts }}</span></div></div>
+        <table class="pos-pays"><tr *ngFor="let m of eod.mix.slice(0, 15)"><td>{{ m.item }}</td><td class="n">{{ m.qty }}</td><td class="n">{{ money(m.total) }}</td></tr></table>
+        <p class="pos-muted" *ngIf="eod.sent">{{ t('Sent to') }} {{ eod.sent }}</p>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button><button type="button" class="pri" (click)="eodGo(true)" data-pos-eodgo>{{ t('Close the day') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'margin' && marginRes"><h2>{{ t('Margin') }}</h2>
+        <div class="pos-totals"><div><span>{{ t('Cost') }}</span><span>{{ money(marginRes.cost) }}</span></div><div class="big"><span>{{ t('Margin') }}</span><span>{{ money(marginRes.margin) }} ({{ marginRes.pct }}%)</span></div></div>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = ''">{{ t('OK') }}</button></div></ng-container>
+
+      <!-- v1.99.0 phase 6 -->
+      <ng-container *ngIf="modal === 'warranty'"><h2>{{ t('Warranty') }}</h2>
+        <form (submit)="$event.preventDefault(); warrantyGo()"><label>{{ t('Serial') }}<input [(ngModel)]="wSerial" name="wserial" data-pos-wserial autocomplete="off"></label></form>
+        <div *ngIf="wRes" class="pos-check" [class.ok]="wRes.valid" data-pos-wres><b>{{ wRes.item || wRes.serial }}</b><span>{{ wRes.text }}</span>
+          <small *ngIf="wRes.customer">{{ wRes.customer }} · {{ wRes.start }} → {{ wRes.end }}</small><small *ngIf="wRes.sold_on">{{ t('Receipt') }} {{ wRes.sold_on }}</small>
+          <small *ngFor="let c of wRes.claims">{{ c.date }} · {{ c.fault }} · {{ c.action }}</small><small *ngFor="let r of wRes.repairs">🔧 {{ r.number }} · {{ r.status }}</small></div>
+        <ng-container *ngIf="wRes?.valid"><label>{{ t('Fault') }}<input [(ngModel)]="wFault" data-pos-wfault></label><label>{{ t('Action') }}<input [(ngModel)]="wAction" [placeholder]="t('replaced, repaired, sent to the supplier …')"></label></ng-container>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button><button type="button" (click)="warrantyGo()" data-pos-wlook>{{ t('Look up') }}</button>
+          <button type="button" *ngIf="wRes?.valid" (click)="claimGo()" [disabled]="!wFault" data-pos-wclaim>{{ t('Claim') }}</button>
+          <button type="button" *ngIf="on('repairs') && wRes" (click)="newRepair(); rep.serial = wRes.serial; rep.item = wRes.item || ''">{{ t('Repair') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'repairs'"><h2>{{ t('Repairs') }}</h2>
+        <form (submit)="$event.preventDefault(); loadRepairs()"><input [(ngModel)]="repQ" name="repq" [placeholder]="t('Number, mobile or serial')" data-pos-repq></form>
+        <div class="pos-row" *ngFor="let r of repList" (click)="openRepair(r)" [attr.data-pos-rep]="r.number"><span>{{ r.number }} · {{ r.name }} · {{ r.item }} · <b>{{ r.status_name }}</b>{{ r.under_warranty ? ' · 🛡' : '' }}</span><span>{{ money(r.due) }}</span></div>
+        <p class="pos-muted" *ngIf="!repList.length">–</p>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button><button type="button" class="pri" (click)="newRepair()" data-pos-repnew>{{ t('New repair') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'repair' && rep"><h2>{{ rep.number || t('New repair') }} <small *ngIf="rep.status_name">{{ rep.status_name }}</small></h2>
+        <div class="pos-two"><label>{{ t('Customer') }}<input [(ngModel)]="rep.name" data-pos-repname></label><label>{{ t('Mobile') }}<input [(ngModel)]="rep.phone" data-pos-repphone></label></div>
+        <div class="pos-two"><label>{{ t('Item') }}<input [(ngModel)]="rep.item" data-pos-repitem></label><label>{{ t('Serial') }}<input [(ngModel)]="rep.serial" data-pos-repserial></label></div>
+        <label>{{ t('Fault') }}<input [(ngModel)]="rep.fault" data-pos-repfault></label><label>{{ t('Left with it') }}<input [(ngModel)]="rep.accessories" [placeholder]="t('charger, box, case …')"></label>
+        <div class="pos-two"><label>{{ t('Estimate') }}<input type="number" [(ngModel)]="rep.estimate" data-pos-repest></label><label *ngIf="rep.id">{{ t('Final charge') }}<input type="number" [(ngModel)]="rep.charge" data-pos-repcharge></label></div>
+        <p class="pos-note" *ngIf="rep.warranty_note">🛡 {{ rep.warranty_note }}</p><p class="pos-note" *ngIf="rep.deposit">{{ t('Deposit') }} {{ money(rep.deposit) }}</p>
+        <div class="pos-chips small" *ngIf="rep.id"><button type="button" *ngFor="let s of repSteps" [class.on]="rep.status === s[0]" (click)="saveRepair(s[0])" [attr.data-pos-repst]="s[0]">{{ t(s[1]) }}</button></div>
+        <div class="pos-dacts"><button type="button" (click)="loadRepairs()">{{ t('Back') }}</button><button type="button" (click)="saveRepair()" class="pri" data-pos-repsave>{{ t('Save') }}</button>
+          <button type="button" *ngIf="rep.id" (click)="printRepairSlip(rep)">{{ t('Print') }}</button>
+          <button type="button" *ngIf="rep.id && rep.status !== 'collected' && rep.status !== 'cancelled' && !rep.deposit && +rep.estimate > 0" (click)="repairLine(rep, 'deposit', +(rep.estimate || 0) / 2)" data-pos-repdep>{{ t('Deposit') }} {{ money(+(rep.estimate || 0) / 2) }}</button>
+          <button type="button" *ngIf="rep.id && rep.status === 'ready'" class="pri" (click)="repairLine(rep, 'collect', rep.due)" data-pos-repcollect>{{ t('Collect and pay') }} {{ money(rep.due) }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'event' && evItem"><h2>{{ name(evItem) }} – {{ t('Choose the event') }}</h2>
+        <div class="pos-row" *ngFor="let e of eventsOf(evItem)" (click)="pickEvent(e)" [attr.data-pos-event]="e.id"><span>{{ name(e) }} · {{ e.at | date:'dd/MM HH:mm' }} {{ e.place ? '· ' + e.place : '' }}</span>
+          <span>{{ e.left === null ? '' : e.left + ' ' + t('left') }}</span></div>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''; evItem = null">{{ t('Cancel') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'tickets'"><h2>{{ t('Tickets at the door') }}</h2>
+        <form (submit)="$event.preventDefault(); ticketGo()"><input class="pos-bigscan" [(ngModel)]="tCode" name="tcode" [placeholder]="t('Scan the ticket')" data-pos-tcode autocomplete="off"></form>
+        <div *ngIf="tRes" class="pos-check" [class.ok]="tRes.ok" data-pos-tres><b>{{ tRes.ok ? '✓ ' + t('Admit') : '✕ ' + t('Refused') }}</b><span>{{ tRes.code }}</span><small>{{ tRes.event || tRes.error }}</small></div>
+        <div class="pos-dacts"><button type="button" class="pri" (click)="modal = ''">{{ t('Done') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'tip'"><h2>{{ t('Add tip') }} · {{ receipt?.number }}</h2>
+        <label>{{ t('Tip') }}<input type="number" [(ngModel)]="tipAmt" data-pos-tipamt></label>
+        <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Cancel') }}</button><button type="button" class="pri" (click)="tipGo()" [disabled]="!(+tipAmt > 0)" data-pos-tipgo>{{ t('Add') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'cashm'"><h2>{{ t('Cash machine') }}</h2><p class="pos-big">{{ t('Insert') }} {{ money(due) }}</p><p>{{ t('Inserted') }} <b data-pos-cmin>{{ money(cmIn) }}</b></p>
+        <div class="pos-dacts"><button type="button" (click)="cashMachineStop()" [disabled]="!cmBusy">{{ t('Cancel') }}</button></div></ng-container>
+
+      <ng-container *ngIf="modal === 'askprint'"><h2>{{ t('Print the receipt?') }}</h2>
+        <div class="pos-dacts"><button type="button" (click)="askPrintGo(false)" data-pos-noprint>{{ t('No') }}</button><button type="button" class="pri" (click)="askPrintGo(true)">{{ t('Print') }}</button></div></ng-container>
+    </div>
+  </div>
+</div>

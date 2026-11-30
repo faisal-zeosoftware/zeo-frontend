@@ -1,0 +1,11 @@
+{
+  "name": "ZEO POS",
+  "short_name": "ZEO POS",
+  "start_url": "/main-sidebar/zeo-pos/till",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f7fb",
+  "theme_color": "#1f5fd6",
+  "icons": [{ "src": "/assets/zeo_books_logo_dark.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

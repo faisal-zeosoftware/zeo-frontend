@@ -8,6 +8,7 @@ import { environment } from '../../environments/environment';
 import { TPipe, ZDatePipe, i18nT } from '../shared-ui/i18n.service';
 import { MODULE_LINKS } from '../hr-modules/dashboards/dashboard.service';
 import { ZGroupCostComponent } from './group-cost.component';   // v1.53.0
+import { ZGroupErpComponent } from './group-erp.component';   // v1.106.0
 
 /**
  * v1.27.0 – Group view (Premium and Enterprise): one view across the companies of a group.
@@ -16,7 +17,7 @@ import { ZGroupCostComponent } from './group-cost.component';   // v1.53.0
  */
 const API = `${environment.apiBaseUrl}/group/api`;
 const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
-type Tab = 'dashboard' | 'cost' | 'inbox' | 'feed' | 'reports' | 'copy' | 'transfer' | 'roles';
+type Tab = 'dashboard' | 'cost' | 'inbox' | 'feed' | 'reports' | 'copy' | 'transfer' | 'roles' | 'finance' | 'documents' | 'masters' | 'ic' | 'assets' | 'gapprove' | 'access';   // v1.106.0
 function errText(e: any, fb: string): string {
   const d = e?.error;
   if (d && typeof d === 'object' && d.detail) { return String(d.detail); }
@@ -27,7 +28,7 @@ function errText(e: any, fb: string): string {
 @Component({
   selector: 'z-group',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZGroupCostComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe, ZDatePipe, ZGroupCostComponent, ZGroupErpComponent],
   encapsulation: ViewEncapsulation.None,
   styleUrls: ['./group.component.css'],
   templateUrl: './group.component.html',
@@ -40,14 +41,26 @@ export class GroupComponent implements OnInit {
   busy = false;
   tabs: { key: Tab; label: string; right: string }[] = [
     { key: 'dashboard', label: 'Dashboard', right: 'dashboard' },
+    { key: 'finance', label: 'Finance', right: 'finance' },   // v1.106.0 multi-company ERP
+    { key: 'documents', label: 'Documents', right: 'documents' },
     { key: 'cost', label: 'Payroll in one currency', right: 'dashboard' },   // v1.53.0
     { key: 'inbox', label: 'Approvals', right: 'inbox' },
     { key: 'feed', label: 'Notifications', right: 'inbox' },
     { key: 'reports', label: 'Reports', right: 'reports' },
     { key: 'copy', label: 'Copy settings', right: 'copy' },
     { key: 'transfer', label: 'Transfers', right: 'transfer' },
+    { key: 'masters', label: 'Master data', right: 'masters' },   // v1.106.0
+    { key: 'ic', label: 'Inter-company', right: 'ic' },
+    { key: 'assets', label: 'Assets and recharges', right: 'assets' },
+    { key: 'gapprove', label: 'Group approvals', right: 'approve' },
+    { key: 'access', label: 'Access', right: 'users' },
     { key: 'roles', label: 'Group roles', right: 'roles' },
   ];
+  erpTabs: string[] = ['finance', 'documents', 'masters', 'ic', 'assets', 'gapprove', 'access'];
+  openFn = (schema: string) => this.openCompany(schema);
+  // v1.106.1 drill-down on every figure
+  dr: any = null;
+  drillFn = (metric: string, schema = '') => this.drill(metric, schema);
   // dashboard
   dash: any = null;
   // inbox / feed
@@ -81,6 +94,7 @@ export class GroupComponent implements OnInit {
         if (!this.group) { this.error = T('You have no access to this group.'); this.cd.markForCheck(); return; }
         if (!this.key) { this.router.navigate(['/group', this.group.key], { replaceUrl: true }); return; }
         if (!this.group.features) { this.error = this.group.locked || T('Group features are part of Premium and Enterprise.'); this.cd.markForCheck(); return; }
+        this.restoreFilters();   // v1.106.2
         const want = (this.route.snapshot.queryParamMap.get('tab') || 'dashboard') as Tab;
         this.open(this.can(want) ? want : 'dashboard');
       },
@@ -94,7 +108,7 @@ export class GroupComponent implements OnInit {
   }
   shownTabs() { return this.tabs.filter(t => this.can(t.key)); }
   roleLabel(r: string): string {
-    return T(({ owner: 'Owner', admin: 'Server administrator', hr_head: 'Group HR head', viewer: 'Group viewer' } as any)[r] || r);
+    return T(({ owner: 'Owner', admin: 'Server administrator', hr_head: 'Group HR head', viewer: 'Group viewer', finance: 'Group finance head' } as any)[r] || r);
   }
 
   open(t: Tab): void {
@@ -119,7 +133,63 @@ export class GroupComponent implements OnInit {
   }
 
   // ---------------- dashboard
-  loadDash(fresh: boolean): void { this.get<any>(`dashboard/${fresh ? '?fresh=1' : ''}`, r => this.dash = r); }
+  loadDash(fresh: boolean): void {
+    const q = [fresh ? 'fresh=1' : '', this.filterQs()].filter(x => x).join('&');
+    this.get<any>(`dashboard/${q ? '?' + q : ''}`, r => {
+      this.dash = r;
+      if (r?.options) { this.flOpts = { branches: r.options.branches || [], departments: r.options.departments || [] }; }
+    });
+  }
+
+  // ---------------- v1.106.2 filters of the Dashboard and Finance tabs (kept in this browser, per group)
+  periods = [
+    { key: 'this_month', label: 'This month' }, { key: 'last_month', label: 'Last month' }, { key: 'this_quarter', label: 'This quarter' },
+    { key: 'last_quarter', label: 'Last quarter' }, { key: 'this_year', label: 'This year' }, { key: 'last_year', label: 'Last year' },
+    { key: 'custom', label: 'Custom dates' },
+  ];
+  currencies = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'QAR', 'OMR', 'KWD', 'BHD', 'INR'];
+  expiryDays = [7, 30, 60, 90];
+  overdueDays = [30, 60, 90];
+  flt: any = this.emptyFilters();
+  flOpts: any = { branches: [], departments: [] };
+  flCoOpen = false;
+  finQs = '';
+  emptyFilters(): any { return { companies: [], period: 'this_month', from: '', to: '', branch: '', department: '', currency: '', expiry_days: 30, overdue_days: 0 }; }
+  filterQs(): string {
+    const f = this.flt, q: string[] = [];
+    const add = (k: string, v: any) => q.push(`${k}=${encodeURIComponent(v)}`);
+    if (f.companies.length) { add('companies', f.companies.join('|')); }
+    if (f.period !== 'this_month' && (f.period !== 'custom' || (f.from && f.to))) { add('period', f.period); }
+    if (f.period === 'custom' && f.from && f.to) { add('from', f.from); add('to', f.to); }
+    if (f.branch) { add('branches', f.branch); }
+    if (f.department) { add('departments', f.department); }
+    if (f.currency) { add('currency', f.currency); }
+    if (Number(f.expiry_days) !== 30) { add('expiry_days', f.expiry_days); }
+    if (Number(f.overdue_days)) { add('overdue_days', f.overdue_days); }
+    return q.join('&');
+  }
+  filtered(): boolean { return this.filterQs() !== ''; }
+  onPeriod(): void { if (this.flt.period !== 'custom') { this.applyFilters(); } }
+  toggleCo(schema: string): void {
+    const i = this.flt.companies.indexOf(schema);
+    if (i >= 0) { this.flt.companies.splice(i, 1); } else { this.flt.companies.push(schema); }
+    if (this.flt.companies.length === (this.group?.companies?.length || 0)) { this.flt.companies = []; }
+  }
+  applyFilters(): void {
+    try { localStorage.setItem(`zeo_group_filters_${this.key}`, JSON.stringify(this.flt)); } catch { /* storage not available */ }
+    this.finQs = this.filterQs();
+    if (this.tab === 'dashboard') { this.loadDash(false); } else { this.dash = null; }
+  }
+  resetFilters(): void { this.flt = this.emptyFilters(); this.applyFilters(); }
+  restoreFilters(): void {
+    try {
+      const raw = localStorage.getItem(`zeo_group_filters_${this.key}`);
+      this.flt = raw ? { ...this.emptyFilters(), ...JSON.parse(raw) } : this.emptyFilters();
+    } catch { this.flt = this.emptyFilters(); }
+    const known = new Set((this.group?.companies || []).map((c: any) => c.schema_name));
+    this.flt.companies = (this.flt.companies || []).filter((x: string) => known.has(x));
+    this.finQs = this.filterQs();
+  }
   money(v: any): string { const n = Number(v || 0); return n.toLocaleString('en-US', { maximumFractionDigits: 0 }); }
 
   /** Open a company of the group (as the company list does), optionally on a page. */
@@ -140,6 +210,51 @@ export class GroupComponent implements OnInit {
     if (!d) { return ''; }
     const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
     return days <= 0 ? T('today') : days === 1 ? T('1 day') : T('{0} days', days);
+  }
+  hasErp(): boolean { return !!(this.dash?.companies || []).some((c: any) => c.erp_approvals !== undefined); }
+  drill(metric: string, schema = ''): void {
+    const co = schema ? ((this.dash?.companies || []).find((c: any) => c.schema_name === schema)?.company || '') : '';
+    this.dr = { busy: true, title: '', company: co, rows: [], columns: [], errors: [] };
+    const fq = this.filterQs();
+    const q = `?metric=${encodeURIComponent(metric)}` + (schema ? `&company=${encodeURIComponent(schema)}` : '') + (fq ? '&' + fq : '');
+    this.http.get<any>(`${API}/${this.key}/drill/${q}`).subscribe({
+      next: r => { this.dr = { ...r, company: co, busy: false, _tot: undefined }; this.cd.markForCheck(); },
+      error: e => { this.dr = null; this.error = errText(e, 'The details could not be read.'); this.cd.markForCheck(); },
+    });
+  }
+  drillCell(r: any, c: any): string {
+    const v = r[c.key];
+    if (c.type !== 'number' || v === null || v === undefined || v === '') { return this.cell(r, c); }
+    return /qty|on_hand|min|days/.test(c.key) ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) : this.money2(v);
+  }
+  drillRows(): any[] { return (this.dr?.rows || []).slice(0, 1000); }
+  drillTotals(): any {
+    if (!this.dr || !this.dr.rows?.length || this.dr.mixed) { return null; }
+    if (this.dr._tot === undefined) {
+      const t: any = {}; let any = false;
+      for (const c of this.dr.columns) {
+        if (c.type === 'number' && !['days'].includes(c.key) && !/qty|on_hand|min|days/.test(c.key)) {
+          t[c.key] = this.dr.rows.reduce((s: number, r: any) => s + (Number(r[c.key]) || 0), 0); any = true;
+        }
+      }
+      this.dr._tot = any ? t : null;
+    }
+    return this.dr._tot;
+  }
+  money2(v: any): string { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  drillExcel(): void {
+    if (!this.dr?.rows?.length) { return; }
+    const esc = (v: any) => { const s = v === null || v === undefined ? '' : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const head = this.dr.columns.map((c: any) => esc(c.label)).join(',');
+    const body = this.dr.rows.map((r: any) => this.dr.columns.map((c: any) => esc(r[c.key])).join(',')).join('\n');
+    const blob = new Blob(['\ufeff' + head + '\n' + body], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (this.dr.metric || 'details') + '.csv'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  readOne(n: any): void {
+    if (!n || n.is_read) { return; }
+    n.is_read = true; if (this.feed?.unread) { this.feed.unread--; }
+    this.http.post<any>(`${API}/${this.key}/feed/`, { ids: [n.id] }).subscribe({ next: () => {}, error: () => {} });
   }
   openApproval(i: any): void {
     const l = (MODULE_LINKS as any)[i.module] || {};

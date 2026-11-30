@@ -53,7 +53,7 @@ interface Lv { role: string; approver: number | null; escalate_to: number | null
           <thead><tr><th *ngIf="k.type">{{ t(k.type.label) }}</th><th>Branches</th><th>Approval</th><th>Levels</th><th class="hr-col-actions" *ngIf="can.change || can.delete">Actions</th></tr></thead>
           <tbody>
             <tr *ngIf="loading"><td [attr.colspan]="cols" class="hr-empty">Loading…</td></tr>
-            <tr *ngIf="!loading && !rows.length"><td [attr.colspan]="cols" class="hr-empty">No approval workflow yet. Use + New approval workflow.</td></tr>
+            <tr *ngIf="!loading && !rows.length"><td [attr.colspan]="cols" class="hr-empty">No approval workflow – requests of a type or branch without one are approved as they are made (No approval). Use + New approval workflow to add approvals.</td></tr>
             <tr *ngFor="let r of rows" [attr.data-t62-row]="r.id" [attr.data-z-id]="r.id">
               <td *ngIf="k.type">{{ r._type }}<span class="t62-cell-sub" *ngIf="r._comp">{{ t('Compensatory leave') }}</span></td>
               <td><span class="t62-chips"><span class="t62-chip grey" *ngFor="let b of r._branches">{{ b }}</span><span *ngIf="!r._branches.length">–</span></span></td>

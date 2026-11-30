@@ -19,11 +19,14 @@ export const ZA_APPS: Record<string, { title: string; icon: string }> = {
   'zeo-sales': { title: 'Sales', icon: 'point_of_sale' },   // v1.77.0
   'zeo-purchase': { title: 'Purchase', icon: 'shopping_cart' },   // v1.78.0
   'zeo-manufacturing': { title: 'Manufacturing', icon: 'precision_manufacturing' },   // v1.79.0
+  'zeo-garage': { title: 'Garage', icon: 'car_repair' },   // v1.83.0
+  'zeo-pos': { title: 'POS', icon: 'point_of_sale' },   // v1.94.0
+  'zeo-job-costing': { title: 'Job Costing', icon: 'request_quote' },   // v1.94.0
 };
 
 /** The app (slug) of a page URL: /main-sidebar/zeo-crm/... → zeo-crm. */
 export function appOf(url: string): string {
-  const m = /\/(zeo-crm|zeo-property|zeo-maintenance|zeo-assets|zeo-people|zeo-masters|zeo-hr|zeo-inventory|zeo-ledger|zeo-sales|zeo-purchase|zeo-manufacturing)(\/|$|\?)/.exec(url || '');
+  const m = /\/(zeo-crm|zeo-property|zeo-maintenance|zeo-assets|zeo-people|zeo-masters|zeo-hr|zeo-inventory|zeo-ledger|zeo-sales|zeo-purchase|zeo-manufacturing|zeo-garage|zeo-pos|zeo-job-costing)(\/|$|\?)/.exec(url || '');
   return m ? m[1] : 'zeo-crm';
 }
 

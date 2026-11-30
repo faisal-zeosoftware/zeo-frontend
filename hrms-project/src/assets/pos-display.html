@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>ZEO POS – customer display</title>
+<style>body{margin:0;font:22px system-ui,'Noto Sans Arabic',sans-serif;background:#0f1724;color:#fff;display:flex;flex-direction:column;height:100vh}
+main{flex:1;overflow:auto;padding:20px}div.l{display:flex;justify-content:space-between;border-bottom:1px solid #253349;padding:8px 0}
+footer{padding:20px;font-size:48px;font-weight:800;display:flex;justify-content:space-between;background:#1f5fd6}small{font-size:18px;opacity:.8}</style></head>
+<body><main id="m"><p>Welcome · أهلاً وسهلاً</p></main><footer><span>Total · الإجمالي <small id="v"></small></span><span id="t">0.00</span></footer>
+<script>
+/* v1.94.0 the customer display: a second screen that follows the till's bill (same browser, BroadcastChannel) */
+const ch = new BroadcastChannel('zeo-pos-display'); const f = x => (+x || 0).toFixed(2);
+ch.onmessage = e => { const d = e.data || {}; const m = document.getElementById('m'); m.innerHTML = '';
+  (d.lines || []).forEach(l => { const r = document.createElement('div'); r.className = 'l'; const a = document.createElement('span'); a.textContent = l.qty + ' × ' + l.name;
+    const b = document.createElement('span'); b.textContent = f(l.total); r.append(a, b); m.append(r); });
+  document.getElementById('t').textContent = (d.cur || '') + ' ' + f(d.total); document.getElementById('v').textContent = 'VAT ' + f(d.vat); };
+</script></body></html>

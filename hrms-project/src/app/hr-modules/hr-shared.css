@@ -311,3 +311,8 @@ margin-right: 10px;
 [dir=rtl] .hr-pick-o.on { box-shadow: inset -3px 0 0 #5B4FE0; }
 .hr-pick-none { margin: 8px 10px; color: #6B7185; font-size: 13px; }
 .hr-pick-sel { color: #4a4766; font-size: 12.5px; }
+
+/* v1.105.2 a long list drawn 1,000 rows at a time */
+.hr-big { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px;
+  background: #fff8e6; border: 1px solid #f1d58a; color: #5b4400; font-size: 13px; }
+.hr-big-q { flex: 1 1 220px; min-width: 180px; padding: 6px 10px; border: 1px solid #d9c27a; border-radius: 6px; background: #fff; }

@@ -100,6 +100,7 @@ export class MainSidebarComponent implements OnDestroy {
     // v1.21.0: only the apps active in the company (Settings → Apps); an app switched off moves the user to an active one
     this.suites.active$.subscribe(a => { if (a) { this.buildMenu(); this.keepActiveSuite(); } });
     window.addEventListener('zeo-reopen-page', this.reopenListener);   // v1.62.1
+    window.addEventListener('zeo-open-url', this.openUrlListener);   // v1.82.0 a list action opens the record it made
     startLegacyHeads();   // v1.62.1 card header with a description on the old registers
     startSingleBranchFilters();   // v1.67.9 (screens) item 19: a screen's own branch filter is hidden for single-branch users
     // v1.23.0 ZEO Cloud: Subscription / Security for the account owner
@@ -256,6 +257,25 @@ export class MainSidebarComponent implements OnDestroy {
     return MainSidebarComponent.ICON_FIX[app.key]?.[app.icon] || app.icon;
   }
 
+  /** v1.105.8 an app whose first page has a query (Stock › Goods receipts = r/doc?kind=receipt): the path and the query apart –
+   *  the whole string in [routerLink] encoded the "?" into the path and opened "no access" */
+  private linkCache = new Map<string, { path: string; qp: Record<string, string> | null }>();
+  private linkSplit(l: string): { path: string; qp: Record<string, string> | null } {
+    let v = this.linkCache.get(l);
+    if (!v) {
+      const i = (l || '').indexOf('?');
+      if (i < 0) { v = { path: l, qp: null }; } else {
+        const qp: Record<string, string> = {};
+        new URLSearchParams(l.slice(i + 1)).forEach((val, key) => { qp[key] = val; });
+        v = { path: l.slice(0, i), qp };
+      }
+      this.linkCache.set(l, v);
+    }
+    return v;
+  }
+  linkPath(l: string): string { return this.linkSplit(l).path; }
+  linkQuery(l: string): Record<string, string> | null { return this.linkSplit(l).qp; }
+
   /** v1.15.1: the Settings app opens the Settings home page (not the first settings screen, Location Master). */
   appLink(a: { app: { key: string }; link: string }): string {
     return a.app.key === 'settings' ? '/main-sidebar/settings/home' : a.link;
@@ -358,6 +378,7 @@ export class MainSidebarComponent implements OnDestroy {
   // ============================================================
   ngOnDestroy(): void {
     window.removeEventListener('zeo-reopen-page', this.reopenListener);   // v1.62.1
+    window.removeEventListener('zeo-open-url', this.openUrlListener);
     this.unlockBodyScroll();
   }
 
@@ -881,6 +902,10 @@ export class MainSidebarComponent implements OnDestroy {
   }
 
   isCompanyDropdownOpen = false;
+  private openUrlListener = (e: Event): void => {   // v1.82.0 only pages of this app
+    const u = String((e as CustomEvent).detail?.url || '');
+    if (u.startsWith('/main-sidebar/')) { this.router.navigateByUrl(u); }
+  };
   private reopenListener = (): void => this.reopenPage();   // v1.62.1 a list asks for its page again after a bulk delete / make inactive
   expandedSchemaIndex: number = -1;
 
@@ -892,7 +917,20 @@ export class MainSidebarComponent implements OnDestroy {
     maintenance: 'Maintenance', assets: 'Assets', people: 'People', hse: 'HSE', inventory: 'Inventory', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', manufacturing: 'Manufacturing' };
   private recentCompanies(): string[] { try { return JSON.parse(localStorage.getItem('zeoRecentCompanies') || '[]'); } catch { return []; } }
   /** the menu opened: the current company unfolded, the search empty */
+  // v1.106.3 the company menu links to the company and database list and to the Group views this login may open
+  groupLinks: { key: string; name: string }[] = [];
+  private groupLinksAt = 0;
+  private loadGroupLinks(): void {
+    if (Date.now() - this.groupLinksAt < 5 * 60 * 1000) { return; }
+    this.groupLinksAt = Date.now();
+    this.zHttp.get<any>(`${environment.apiBaseUrl}/group/api/`).subscribe({
+      next: r => { this.groupLinks = (r?.groups || []).filter((g: any) => g.features).map((g: any) => ({ key: g.key, name: g.name || '' })); },
+      error: () => { this.groupLinks = []; },
+    });
+  }
+  closeCompanyMenus(): void { this.isCompanyDropdownOpen = false; this.isMobileCompanyDropdownOpen = false; }
   companyMenuOpened(): void {
+    this.loadGroupLinks();
     this.noneTicked = false;   // v1.73.20
     this.companyQuery = '';
     const i = (this.userDetailss || []).findIndex((c: any) => c.schema_name === this.selectedSchema);

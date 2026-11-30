@@ -53,6 +53,8 @@ export class ZCloudBannerComponent implements OnInit, OnDestroy {
   /** The short text in the top bar; the full sentence is the tooltip (and the screen-reader label). */
   short(kind: string): string {
     const st = this.st; const n = st?.days_left ?? 0;
+    const tc = (st as any)?.test_copy;   // v1.105.6 a test copy of a licensed company: 14 days, then read-only
+    if (tc) { return tc.expired ? i18nT('Test copy ended – read-only') : i18nT('Test copy – {0} days left', [tc.days_left]); }
     if (kind === 'trial') { return i18nT('Trial – {0} days left', [n]); }
     if (kind === 'renewal') { return i18nT('Renewal in {0} days', [n]); }
     if (kind === 'grace') { return i18nT('Grace period – {0} days left', [n]); }

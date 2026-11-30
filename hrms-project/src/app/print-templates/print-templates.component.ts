@@ -47,7 +47,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
       <nav class="pt-types" [attr.aria-label]="'Documents' | t">
         <button *ngFor="let d of meta.doc_types" class="pt-type" [class.on]="d.key === docType" (click)="pick(d.key)" [attr.aria-current]="d.key === docType ? 'true' : null">
           <mat-icon aria-hidden="true">{{ d.icon }}</mat-icon>
-          <span><b>{{ d.label | t }}</b><small>{{ d.default ? (('Default' | t) + ': ' + (d.default.name | t)) : ('Old layout (no default yet)' | t) }}</small></span>
+          <span><b>{{ d.label | t }}</b><small>{{ d.default ? (('Default' | t) + ': ' + (d.default.name | t)) : ((d.family === 'trade' ? 'Built-in layout (no design chosen)' : 'Old layout (no default yet)') | t) }}</small></span>
           <em class="pt-count">{{ d.samples + d.own }}</em>
         </button>
       </nav>
@@ -57,7 +57,16 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
             <h2>{{ current?.label | t }} <span class="pt-ar">{{ current?.label_ar }}</span></h2>
             <p>{{ 'Samples of ZEO Books are read only – make a copy to change one. The default is used for every print of this document.' | t }}</p>
           </div>
+          <!-- v1.103.0 the business documents: copy the design of the document the company prints today -->
+          <div class="pt-copyin" *ngIf="current?.family === 'trade'">
+            <label class="lp-btn primary" [class.busy]="copying">
+              <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ (copying ? 'Reading your document…' : 'Copy my current invoice') | t }}
+              <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx" (change)="copyIn($event)" [disabled]="copying" hidden>
+            </label>
+            <small>{{ 'Upload a PDF or a photo of the document you print today – ZEO makes a design that looks like it.' | t }}</small>
+          </div>
         </header>
+        <div class="lp-msg pt-ro" *ngIf="current?.family === 'trade' && !current?.default" role="note">{{ 'Until you set a design as the default, this document keeps printing with its built-in layout. Preview a design with one of your documents first – nothing changes until you set the default.' | t }}</div>
         <p class="lp-muted" *ngIf="loading">{{ 'Loading the designs…' | t }}</p>
         <div class="pt-grid">
           <article class="pt-card" *ngFor="let t of templates" [class.def]="isDefault(t)" [attr.data-tid]="t.id">
@@ -146,14 +155,14 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
       <p class="lp-muted">{{ 'A default for one branch or one language comes before the default for all. Without a default the document prints with the old layout.' | t }}</p>
       <div class="lp-scroll">
         <table class="lp-lines">
-          <thead><tr><th>{{ 'Document' | t }}</th><th>{{ 'Branch' | t }}</th><th>{{ 'Language' | t }}</th><th>{{ 'Design' | t }}</th><th></th></tr></thead>
+          <thead><tr><th>{{ 'Document' | t }}</th><th>{{ 'Branch' | t }}</th><th>{{ 'Language' | t }}</th><th>{{ 'Customer / supplier' | t }}</th><th>{{ 'Design' | t }}</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let d of defaults">
-              <td class="name">{{ docLabel(d.doc_type) | t }}</td><td>{{ branchName(d.branch_id) }}</td><td>{{ (d.language ? langLabel(d.language) : 'Any') | t }}</td>
+              <td class="name">{{ docLabel(d.doc_type) | t }}</td><td>{{ branchName(d.branch_id) }}</td><td>{{ (d.language ? langLabel(d.language) : 'Any') | t }}</td><td>{{ d.partner || ('All' | t) }}</td>
               <td>{{ d.template | t }}</td>
               <td><button class="lp-btn danger" (click)="removeDefault(d)">{{ 'Remove' | t }}</button></td>
             </tr>
-            <tr *ngIf="!defaults.length"><td colspan="5" class="lp-muted">{{ 'No defaults yet.' | t }}</td></tr>
+            <tr *ngIf="!defaults.length"><td colspan="6" class="lp-muted">{{ 'No defaults yet.' | t }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -167,7 +176,15 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
       <div class="pt-mbody">
         <div class="lp-form one">
           <label>{{ 'Branch' | t }}<select [(ngModel)]="defBranch"><option [ngValue]="null">{{ 'All branches' | t }}</option><option *ngFor="let b of meta?.branches" [ngValue]="b.id">{{ b.name }}</option></select></label>
-          <label>{{ 'Language of the document' | t }}<select [(ngModel)]="defLang"><option value="">{{ 'Any language' | t }}</option><option value="en">{{ 'English' | t }}</option><option value="ar">{{ 'Arabic' | t }}</option></select></label>
+          <label>{{ 'Language of the document' | t }}<select [(ngModel)]="defLang" [disabled]="!!defPartner"><option value="">{{ 'Any language' | t }}</option><option value="en">{{ 'English' | t }}</option><option value="ar">{{ 'Arabic' | t }}</option></select></label>
+          <!-- v1.103.0 one customer's / supplier's own design -->
+          <label *ngIf="defFor.doc_type && isTrade(defFor.doc_type)">{{ 'Only for one customer / supplier' | t }}
+            <input type="search" [(ngModel)]="partnerQ" (ngModelChange)="findPartners()" [placeholder]="'Type a name…' | t" [attr.aria-label]="'Customer / supplier' | t">
+          </label>
+          <ul class="pt-plist" *ngIf="partnerHits.length && !defPartner">
+            <li *ngFor="let p of partnerHits"><button type="button" (click)="defPartner = p; partnerQ = p.name; partnerHits = []">{{ p.name }}</button></li>
+          </ul>
+          <p class="lp-muted" *ngIf="defPartner">{{ 'Only the documents of {0} print with this design.' | t:[defPartner.name] }} <button type="button" class="lp-btn" (click)="defPartner = null; partnerQ = ''">{{ 'Every customer' | t }}</button></p>
         </div>
       </div>
       <div class="lp-foot pt-mfoot"><button class="lp-btn" (click)="defFor = null">{{ 'Cancel' | t }}</button><button class="lp-btn primary" (click)="setDefault()">{{ 'Set as default' | t }}</button></div>
@@ -188,6 +205,8 @@ export class PrintTemplatesComponent implements OnInit, OnDestroy {
   msg = ''; err = false; busy = false;
   renaming = 0; newName = '';
   defFor: PtTemplate | null = null; defBranch: number | null = null; defLang = '';
+  defPartner: { id: number; name: string } | null = null; partnerQ = ''; partnerHits: { id: number; name: string }[] = []; copying = false;   // v1.103.0
+  private pTimer: any = null;
   previewing: PtTemplate | null = null;
   brand: PtBranding | null = null;
   files: Record<string, SafeUrl | null> = {};
@@ -234,10 +253,36 @@ export class PrintTemplatesComponent implements OnInit, OnDestroy {
     });
   }
 
-  isDefault(t: PtTemplate): boolean { return t.defaults.some(d => d.branch_id === null && d.language === ''); }
-  extraDefaults(t: PtTemplate) { return t.defaults.filter(d => !(d.branch_id === null && d.language === '')); }
-  defaultLabel(d: { branch_id: number | null; language: string }): string {
-    return i18nT('Default') + ': ' + [d.branch_id ? this.branchName(d.branch_id) : '', d.language ? i18nT(this.langLabel(d.language)) : ''].filter(x => x).join(' · ');
+  isDefault(t: PtTemplate): boolean { return t.defaults.some(d => d.branch_id === null && d.language === '' && !d.partner_id); }
+  extraDefaults(t: PtTemplate) { return t.defaults.filter(d => !(d.branch_id === null && d.language === '' && !d.partner_id)); }
+  defaultLabel(d: { branch_id: number | null; language: string; partner?: string }): string {
+    return i18nT('Default') + ': ' + [d.branch_id ? this.branchName(d.branch_id) : '', d.language ? i18nT(this.langLabel(d.language)) : '', d.partner || ''].filter(x => x).join(' · ');
+  }
+  isTrade(k: string): boolean { return this.meta?.doc_types.find(d => d.key === k)?.family === 'trade'; }
+
+  // v1.103.0 one customer's own design
+  findPartners(): void {
+    this.defPartner = null;
+    clearTimeout(this.pTimer);
+    const q = this.partnerQ.trim();
+    if (q.length < 2) { this.partnerHits = []; return; }
+    this.pTimer = setTimeout(() => this.api.partners(q).subscribe(r => { this.partnerHits = r; this.cd.markForCheck(); }), 250);
+  }
+
+  // v1.103.0 Copy my current invoice
+  copyIn(ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f || this.copying) { return; }
+    this.copying = true; this.msg = '';
+    this.api.copyDesign(this.docType, f).subscribe({
+      next: t => {
+        this.copying = false;
+        this.router.navigate(['/main-sidebar/settings/print-templates', t.id], { queryParams: { copied: 1 }, state: { copyNotes: t.copy_notes || [], copyHow: t.copy_how } });
+      },
+      error: e => { this.copying = false; this.fail(e); },
+    });
   }
   langLabel(l: string): string { return LANG_LABEL[l] || l; }
   branchName(id: number | null): string { return id ? (this.meta?.branches.find(b => b.id === id)?.name || '#' + id) : i18nT('All branches'); }
@@ -245,12 +290,13 @@ export class PrintTemplatesComponent implements OnInit, OnDestroy {
 
   preview(t: PtTemplate): void { this.previewing = t; }
 
-  askDefault(t: PtTemplate): void { this.defFor = t; this.defBranch = null; this.defLang = ''; }
+  askDefault(t: PtTemplate): void { this.defFor = t; this.defBranch = null; this.defLang = ''; this.defPartner = null; this.partnerQ = ''; this.partnerHits = []; }
 
   setDefault(): void {
     const t = this.defFor!;
-    this.api.setDefault({ template_id: t.id, doc_type: t.doc_type, branch_id: this.defBranch, language: this.defLang }).subscribe({
-      next: () => { this.defFor = null; this.ok(i18nT('"{0}" is now the default.', [i18nT(t.name)])); this.refreshMeta(); this.load(); },
+    const p = this.defPartner;
+    this.api.setDefault({ template_id: t.id, doc_type: t.doc_type, branch_id: p ? null : this.defBranch, language: p ? '' : this.defLang, partner_id: p ? p.id : null }).subscribe({
+      next: () => { this.defFor = null; this.ok(p ? i18nT('"{0}" is now the design for {1}.', [i18nT(t.name), p.name]) : i18nT('"{0}" is now the default.', [i18nT(t.name)])); this.refreshMeta(); this.load(); },
       error: e => this.fail(e),
     });
   }

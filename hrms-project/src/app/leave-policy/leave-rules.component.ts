@@ -1,6 +1,6 @@
 // v1.65.0 (items 82–97) – Leave › Setup › Leave rules: company leave rules, the rules of each leave type, HR-confirmed eligibility.
 // API /leave-policy/api/leave-rules/ (settings/, <leave type id>/, types/, eligibility/). Every rule is off by default (= before 1.65.0).
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -25,8 +25,9 @@ const API = '/leave-policy/api/leave-rules/';
     .lr-chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: #efedff; color: #4338ca; margin: 1px 3px 1px 0; }
     .lr-hint { font-size: 12px; color: #5d6670; }`],
   template: `
-<div class="lp-page" style="padding:16px 20px" data-leave-rules>
-  <div class="lp-head zp-cardhead"><div><h1>Leave rules</h1>
+<div class="lp-page" [style.padding]="embedded ? '0' : '16px 20px'" data-leave-rules>
+  <!-- v1.87.0 (#201): shown inside Leave policies › Leave rules; the rules of each leave type are on Leave types (one home) -->
+  <div class="lp-head zp-cardhead" *ngIf="!embedded"><div><h1>Leave rules</h1>
     <p class="lp-desc">Rules besides the leave policy lines: birth date of maternity / parental leave, sandwich rule, projected balance, leave salary in advance, documents above N days, eligibility confirmed by HR (e.g. Hajj), nursing breaks, leave in the notice period, accrual catch-up. Everything is off until you switch it on.</p></div></div>
   <p class="lp-msg" *ngIf="msg" [class.err]="err">{{ msg }}</p>
   <ng-container *ngIf="d">
@@ -43,7 +44,7 @@ const API = '/leave-policy/api/leave-rules/';
       </div>
       <p class="lr-hint" style="margin-top:10px">{{ d.to_confirm.accrual_reduction }} {{ d.to_confirm.exit_under_6m }}</p>
     </div>
-    <div class="lr-card" data-lr-types>
+    <div class="lr-card" data-lr-types *ngIf="!embedded">
       <h2><span>Rules of each leave type</span></h2>
       <table class="lp-table" style="width:100%">
         <thead><tr><th>Leave type</th><th>Branch</th><th>Category</th><th>Rules on</th><th>Actions</th></tr></thead>
@@ -69,6 +70,7 @@ const API = '/leave-policy/api/leave-rules/';
 </div>`,
 })
 export class LeaveRulesComponent implements OnInit {
+  @Input() embedded = false;
   d: any = null; elig: any[] = []; msg = ''; err = false;
   constructor(private http: HttpClient, private rec: ZRecordService, private cd: ChangeDetectorRef) {}
   private url(p = ''): string { return `${this.rec.api}${API}${p}?schema=${localStorage.getItem('selectedSchema') || ''}`; }

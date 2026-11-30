@@ -159,8 +159,9 @@
                 (click)="openFormulaModal()"
               >
                 <mat-icon style="font-size: 16px; vertical-align: middle;">functions</mat-icon>
-                {{ formula ? 'Edit Formula' : 'Write Formula' }}
+                {{ (formula ? 'Edit formula' : 'Write formula') | t }}
               </button>
+              <div class="py-muted" style="font-size:12px;margin-top:4px" *ngIf="component_value_type === 'variable' && !formula">{{ 'Optional – without a formula the amount is entered each month on Payroll › Monthly inputs.' | t }}</div>
             
               <div
                 *ngIf="registerButtonClicked && !component_value_type"
@@ -483,6 +484,9 @@
                       <div *ngFor="let p of fxResult.problems">{{ p }}</div><div *ngIf="fxResult.error">{{ fxResult.error }}</div>
                     </ng-container>
                   </div>
+                  <!-- v1.80.1 (#211) Ask ZEO – a formula from a sentence, from words or from the ready ones (offline) -->
+                  <button type="button" class="btn btn-light mt-2" (click)="askOpen = !askOpen" data-fa-open>✦ {{ askOpen ? 'Hide Ask ZEO' : 'Ask ZEO – write it in words' }}</button>
+                  <z-formula-ask *ngIf="askOpen" [code]="code" [name]="name" [employees]="employees" (use)="formula = $event; askOpen = false; fxResult = null"></z-formula-ask>
 
                   <div class="row">
                     <div class="col-md-6"></div>
@@ -650,8 +654,9 @@
   class="btn btn-outline-primary btn-sm mt-2"
   (click)="openFormulaModal()"
 >
-  {{ editAsset.formula ? 'Edit Formula' : 'Write Formula' }}
+  {{ (editAsset.formula ? 'Edit formula' : 'Write formula') | t }}
 </button>
+              <div class="py-muted" style="font-size:12px;margin-top:4px" *ngIf="editAsset.component_value_type === 'variable' && !editAsset.formula">{{ 'Optional – without a formula the amount is entered each month on Payroll › Monthly inputs.' | t }}</div>
             </div>
             <div class="col-md-6">
               <label>Select branch</label>
@@ -1000,6 +1005,9 @@
                       <div *ngFor="let p of fxResult.problems">{{ p }}</div><div *ngIf="fxResult.error">{{ fxResult.error }}</div>
                     </ng-container>
                   </div>
+                  <!-- v1.80.1 (#211) Ask ZEO – a formula from a sentence, from words or from the ready ones (offline) -->
+                  <button type="button" class="btn btn-light mt-2" (click)="askOpen = !askOpen" data-fa-open>✦ {{ askOpen ? 'Hide Ask ZEO' : 'Ask ZEO – write it in words' }}</button>
+                  <z-formula-ask *ngIf="askOpen" [code]="editAsset.code" [name]="editAsset.name" [employees]="employees" (use)="editAsset.formula = $event; askOpen = false; fxResult = null"></z-formula-ask>
 
                     <div class="row">
                       <div class="col-md-6"></div>

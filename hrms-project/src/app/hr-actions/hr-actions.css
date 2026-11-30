@@ -75,3 +75,21 @@
   .ha-sal input { flex: 1 1 120px; width: auto; }
   .lp-foot .lp-btn, .lp-modal footer .lp-btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* v1.80.0 (#210) the change wizard */
+.ha-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 4px 0 10px; }
+.ha-steps li { font-size: 12.5px; padding: 4px 10px; border-radius: 20px; background: #f1f2f7; color: #6b7185; }
+.ha-steps li.on { background: #ece9ff; color: #4338ca; font-weight: 600; }
+.ha-steps li.done { background: #e8f6ef; color: #12805c; }
+.ha-card.wide { grid-column: 1 / -1; }
+.ha-card.ask { background: #fffaf0; border-color: #f5d9a8; }
+.ha-choice { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; font-size: 13px; cursor: pointer; }
+.ha-choice input { margin-top: 3px; }
+.ha-choice small { display: block; color: #6b7185; font-size: 12px; font-weight: 400; }
+.ha-fig { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ha-fig th { text-align: left; font-weight: 600; color: #6b7185; border-bottom: 1px solid #e3e5ef; padding: 5px 6px; }
+.ha-fig td { padding: 5px 6px; border-bottom: 1px solid #f1f2f7; vertical-align: top; }
+.ha-fig td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ha-fig tr.chg td { background: #f7f5ff; }
+.ha-fig tbody.tot td { font-weight: 600; }
+.ha-card.fig { overflow-x: auto; }

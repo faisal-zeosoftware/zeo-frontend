@@ -236,3 +236,6 @@
 .zc-demo-acts .zc-dbtn.danger { background: #fff; color: #b42318; border: 1px solid #f1b8b3; }
 .zc-demo-acts .zc-dbtn.danger:hover:not(:disabled) { background: #fdecea; }
 .zc-demo-err { color: #b42318; }
+
+/* v1.105.6 */
+.zc-acc-note { margin: -4px 0 10px; padding: 8px 12px; border-radius: 10px; background: #FFF7E6; color: #8A5A00; font-size: 12.5px; }

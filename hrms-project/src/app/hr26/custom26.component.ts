@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ZApi } from '../shared-ui/z-api';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { firstValueFrom } from 'rxjs';
+import { i18nT } from '../shared-ui/i18n-core';   // v1.80.6 (#218) the button's answer in Arabic
 
 const STYLES = ['../expense/expense.css', '../zeo-apps/za.css', './z26.css'];
 const TYPES = [['text', 'Text'], ['textarea', 'Long text'], ['number', 'Number'], ['money', 'Amount'], ['date', 'Date'], ['choice', 'Choice (A|B|C)'],
@@ -195,8 +196,8 @@ export class CustomRecordsComponent implements OnInit {
   }
   async runButton(b: any): Promise<void> {
     this.busy = true; this.err = ''; this.ok = '';
-    try { const res: any = await this.api.post(`developer/api/scripts/${b.script}/run/`, { record: this.r.id }); if (res.record) { this.r = res.record; this.v = { ...this.r.data }; } this.ok = `${b.label} – done.`; await this.devExtras(); }
-    catch (e: any) { const d = e?.error; this.err = d?.error ? `${b.label}: ${d.line ? 'line ' + d.line + ': ' : ''}${d.error}` : ZApi.err(e); }
+    try { const res: any = await this.api.post(`developer/api/scripts/${b.script}/run/`, { record: this.r.id }); if (res.record) { this.r = res.record; this.v = { ...this.r.data }; } this.ok = i18nT('{0} – done.', [b.label]); await this.devExtras(); }
+    catch (e: any) { const d = e?.error; this.err = d?.error ? `${b.label}: ${d.line ? i18nT('Line {0}', [d.line]) + ': ' : ''}${d.error}` : ZApi.err(e); }
     this.busy = false; this.cd.markForCheck();
   }
   async print(p: any): Promise<void> {

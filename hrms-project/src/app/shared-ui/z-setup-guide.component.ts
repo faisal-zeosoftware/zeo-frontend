@@ -121,7 +121,8 @@ import { Subscription } from 'rxjs';
           <small class="zad-muted">{{ 'Leave, attendance, payroll, loans, air tickets and requests wait until then. Masters, employees and users can be set up now.' | t }}</small></div></div>
       <div class="zsg-gate-row" *ngIf="!gate.blocked"><mat-icon class="zad-ok">lock_open</mat-icon>
         <div><b>{{ (gate.count ? 'HR transactions are allowed before the setup is finished.' : 'Every setup step is done – HR transactions are open.') | t }}</b></div></div>
-      <label class="zsg-f chk" style="margin-top:8px" *ngIf="gate.admin && (gate.count || gate.allow)"><input type="checkbox" [ngModel]="gate.allow" (ngModelChange)="setAllow($event)" [disabled]="busy" data-gate-allow>
+      <!-- v1.102.0 (user request 27 Nov): no HR entries before the setup is finished – the switch only withdraws an allow given before -->
+      <label class="zsg-f chk" style="margin-top:8px" *ngIf="gate.admin && gate.allow"><input type="checkbox" [ngModel]="gate.allow" (ngModelChange)="setAllow($event)" [disabled]="busy || !gate.allow" data-gate-allow>
         <span><b>{{ 'Allow transactions before the setup is finished' | t }}</b><br>
           <small>{{ 'Leave, attendance, payroll and requests can then be saved although setup steps are still open.' | t }}</small></span></label>
     </section>
@@ -187,7 +188,7 @@ import { Subscription } from 'rxjs';
     <!-- fields -->
     <section class="zad-card" *ngIf="st.fields?.length">
       <div class="zsg-fields">
-        <ng-container *ngFor="let f of st.fields">
+        <ng-container *ngFor="let f of st.fields"><ng-container *ngIf="!f.show_if || vals[f.show_if.key] === f.show_if.value"><!-- v1.79.8 (#209) a field shown only for a value of another -->
           <label class="zsg-f chk" *ngIf="f.type === 'check'" [class.new]="f.new"><input type="checkbox" [(ngModel)]="vals[f.key]" [attr.data-f]="f.key">
             <span><b>{{ f.label }}</b><br><small *ngIf="f.help">{{ f.help }}</small></span></label>
           <label class="zsg-f" *ngIf="f.type !== 'check'" [class.new]="f.new"><span>{{ f.label }}</span>
@@ -196,7 +197,7 @@ import { Subscription } from 'rxjs';
             <input *ngIf="f.type !== 'select'" [type]="f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : f.type === 'time' ? 'time' : 'text'"
                    [(ngModel)]="vals[f.key]" [readonly]="f.readonly" [attr.data-f]="f.key">
             <small *ngIf="f.help">{{ f.help }}</small></label>
-        </ng-container>
+        </ng-container></ng-container>
       </div>
       <div class="zsg-prev" *ngIf="st.preview?.length" data-preview>{{ 'Preview' | t }}: {{ st.preview.join('  ·  ') }}</div>
     </section>
@@ -225,6 +226,35 @@ import { Subscription } from 'rxjs';
         <!-- v1.62.1 (tester 30-10 items 188-190): the chain as set up (no "Reporting manager" stand-in), other chains counted -->
         <tr *ngFor="let r of st.approvals"><td>{{ r.cells[0] }}<small *ngIf="r.note" class="zsg-note">{{ r.note }}</small></td><td [class.zsg-unset]="!r.set">{{ r.cells[1] || '–' }}</td><td>{{ r.cells[2] }}</td><td>{{ r.cells[3] }}</td>
           <td><a [routerLink]="r.link">{{ (r.set ? 'Change' : 'Set up') | t }}</a></td></tr></table>
+    </section>
+
+    <!-- v1.80.4 (#213) step 11: the administrator's own employee record (mandatory) -->
+    <section class="zad-card" *ngIf="st.me" data-me>
+      <h3><mat-icon [class.zad-ok]="!!st.me.linked" [class.zad-bad]="!st.me.linked">{{ st.me.linked ? 'task_alt' : 'badge' }}</mat-icon>{{ 'Your employee record' | t }}</h3>
+      <p *ngIf="st.me.linked" data-me-linked>{{ 'Your user {0} is linked to the employee {1}.' | t:[st.me.user, st.me.linked.code + ' ' + st.me.linked.name] }}</p>
+      <ng-container *ngIf="!st.me.linked">
+        <p class="zad-muted">{{ 'Link your user to your own employee record – needed to apply for leave, approve as a manager and see your payslips. No second login is made. Go-live waits for it.' | t }}</p>
+        <div class="zad-act">
+          <button type="button" class="zad-btn sm" [class.primary]="meMode === 'create'" (click)="meMode = 'create'" data-me-mode-create>{{ 'Create my employee record' | t }}</button>
+          <button type="button" class="zad-btn sm" [class.primary]="meMode === 'pick'" (click)="meMode = 'pick'" [disabled]="!st.me.candidates?.length" data-me-mode-pick>{{ 'I am in the employees (upload)' | t }}</button>
+        </div>
+        <div *ngIf="meMode === 'create'" class="zsg-codes" style="margin-top:8px" data-me-form>
+          <label>{{ 'Employee code' | t }}<input [(ngModel)]="me.code" [placeholder]="st.me.prefill?.code || ''" data-me-code></label>
+          <label>{{ 'First name' | t }}<input [(ngModel)]="me.first" data-me-first></label>
+          <label>{{ 'Last name' | t }}<input [(ngModel)]="me.last" data-me-last></label>
+          <label>{{ 'E-mail' | t }}<input [(ngModel)]="me.email" data-me-email></label>
+          <label>{{ 'Joining date' | t }}<input type="date" [(ngModel)]="me.joined" data-me-joined></label>
+          <label *ngFor="let o of meLists">{{ o.label | t }}<select [(ngModel)]="me[o.key]" [attr.data-me-sel]="o.key"><option [ngValue]="null">–</option>
+            <option *ngFor="let x of st.me.options?.[o.key] || []" [ngValue]="x.id">{{ x.name }}</option></select></label>
+          <div style="grid-column:1/-1"><button type="button" class="zad-btn primary" (click)="meAct('create_me')" [disabled]="busy" data-me-create>{{ 'Create my employee record' | t }}</button></div>
+        </div>
+        <div *ngIf="meMode === 'pick'" class="zad-act" style="margin-top:8px">
+          <select [(ngModel)]="me.employee" data-me-pick><option [ngValue]="null">{{ 'Choose your row' | t }}</option>
+            <option *ngFor="let c of st.me.candidates" [ngValue]="c.id">{{ c.code }} {{ c.name }}{{ c.email ? ' – ' + c.email : '' }}{{ c.match ? ' ✓' : '' }}</option></select>
+          <button type="button" class="zad-btn primary" (click)="meAct('link_me')" [disabled]="busy || !me.employee" data-me-link>{{ 'Link to my user' | t }}</button>
+          <span class="zad-muted" *ngIf="st.me.candidates?.[0]?.match">{{ 'The row with your e-mail is marked ✓.' | t }}</span>
+        </div>
+      </ng-container>
     </section>
 
     <!-- 11 / 12: counts -->
@@ -302,7 +332,7 @@ import { Subscription } from 'rxjs';
         <span class="zad-muted">{{ 'The template comes filled with the current setup. Bad rows are never saved – they are listed.' | t }}</span></div>
       <table class="zad-t" *ngIf="tplErrors.length" style="margin-top:8px"><tr><th>Row</th><th>Problem</th></tr><tr *ngFor="let e of tplErrors"><td>{{ e.row }}</td><td class="zad-bad">{{ e.error }}</td></tr></table>
     </section>
-    <div class="zsg-links" *ngIf="st.links?.length"><span class="zad-muted">{{ 'Full screens:' | t }}</span><a *ngFor="let l of st.links" [routerLink]="l.link">{{ l.label }}</a></div>
+    <div class="zsg-links" *ngIf="st.links?.length"><span class="zad-muted">{{ 'Full screens:' | t }}</span><a *ngFor="let l of st.links" href="" (click)="$event.preventDefault(); router.navigateByUrl(l.link)">{{ l.label }}</a></div>
 
     <div class="zsg-foot">
       <button type="button" class="zad-btn" (click)="back()" [disabled]="st.no === 1">Back</button>
@@ -336,9 +366,23 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
   ov: any = null; st: any = null; key = ''; vals: Record<string, any> = {}; codes: Record<string, string> = {};   // v1.62.1 key '' = the Get started landing
   notes: Record<string, string> = {}; mx: any = null; msg = ''; err = false; busy = false; tplErrors: any[] = [];
   gate: any = null;   // v1.62.1 required setup before HR transactions
+  // v1.80.4 (#213) the administrator's own employee record
+  meMode: 'create' | 'pick' = 'create'; me: any = {};
+  readonly meLists = [{ key: 'branch', label: 'Branch' }, { key: 'department', label: 'Department' }, { key: 'designation', label: 'Designation' }, { key: 'category', label: 'Category' }];
+  private meFill(): void {
+    const m = this.st?.me; if (!m || m.linked) { return; }
+    const p = m.prefill || {};
+    this.me = { code: '', first: p.first || '', last: p.last || '', email: p.email || '', joined: p.joined || '', branch: p.branch ?? null, department: p.department ?? null,
+      designation: p.designation ?? null, category: p.category ?? null, employee: m.candidates?.find((c: any) => c.match)?.id ?? null };
+    if (this.me.employee) { this.meMode = 'pick'; }
+  }
+  async meAct(key: 'create_me' | 'link_me'): Promise<void> {
+    const v: any = {}; for (const k of Object.keys(this.me)) { v['me_' + k] = this.me[k]; }
+    await this.post(key, v); this.refreshCounts();
+  }
   private sub?: Subscription;
 
-  constructor(private http: HttpClient, private cd: ChangeDetectorRef, private route: ActivatedRoute, private router: Router) {}
+  constructor(private http: HttpClient, private cd: ChangeDetectorRef, private route: ActivatedRoute, public router: Router) {}
 
   private url(path = ''): string {
     return `${environment.apiBaseUrl}/zeo-admin/api/setup-guide/${path}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}`;
@@ -372,8 +416,9 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
   go(key: string): void { this.router.navigate([], { relativeTo: this.route, queryParams: key ? { step: key } : {} }); }
   home(message = ''): void { this.go(''); if (message) { setTimeout(() => this.say(message), 0); } }
   stateText(s: any): string { return i18nT(s.not_used && s.status !== 'done' ? 'Not used' : s.status === 'done' ? 'Completed' : s.status === 'skipped' ? 'Skipped' : 'Pending'); }
-  doneCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status === 'done').length; }
-  pendingCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status !== 'done').length; }
+  // v1.105.4: a skipped step (or one of a feature that is off) is finished – it was counted as pending ("14/15 completed" when live)
+  doneCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status === 'done' || s.status === 'skipped').length; }
+  pendingCount(): number { return (this.ov?.steps || []).filter((s: any) => s.status !== 'done' && s.status !== 'skipped').length; }
   /** after Save and continue / Skip: the next step not completed yet; none after this one → back to the landing */
   private async onward(): Promise<void> {
     const i = (this.ov?.steps || []).findIndex((s: any) => s.key === this.key);
@@ -416,6 +461,7 @@ export class ZSetupGuideComponent implements OnInit, OnDestroy {
     this.orig = { ...this.vals };
     this.codes = {};
     for (const a of this.st.codes || []) { for (const t of a.types) { this.codes[t.type] = t.code; } }
+    this.meFill();   // v1.80.4 (#213)
   }
 
   values(): any {

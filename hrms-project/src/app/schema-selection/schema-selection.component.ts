@@ -216,8 +216,9 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
 
   /** v1.79.5: the apps of a company by group – ERP, Operations, HR and payroll (others last), for the "N apps" pop-up */
   private static readonly APP_GROUPS: { name: string; apps: string[] }[] = [
-    { name: 'ERP', apps: ['Accounting', 'Sales', 'Purchase', 'Inventory', 'Manufacturing'] },
-    { name: 'Operations', apps: ['Projects', 'CRM', 'Property', 'Maintenance', 'Asset Management', 'HSE'] },
+    { name: 'ERP', apps: ['Accounting', 'Sales', 'Purchase', 'Inventory', 'Manufacturing', 'POS'] },
+    { name: 'Operations', apps: ['Projects', 'CRM', 'Job Costing', 'Maintenance', 'Asset Management', 'Documents'] },
+    { name: 'Industry apps', apps: ['Property', 'Garage', 'HSE'] },   // v1.105.6
     { name: 'HR and payroll', apps: ['HR', 'Payroll', 'People'] },
   ];
   appGroups(c: MyCompany): { name: string; apps: string[] }[] {
@@ -276,6 +277,12 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
       stepNo: 1, companyId: null };
   }
 
+  /** v1.105.6 ZEO Cloud: Adept approves new companies and copies first – the request is sent, an e-mail follows */
+  private pendingNote(msg?: string): void {
+    zConfirm(i18nT(msg || 'Your request is sent to Adept for approval. You will get an e-mail when it is ready.'),
+      { title: i18nT('Sent for approval'), ok: 'OK', cancel: 'Close' });
+  }
+
   runDuplicate(): void {
     const d = this.dup;
     if (!d || d.state !== 'ask') { return; }
@@ -287,7 +294,10 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     d.error = ''; d.name = name; d.state = 'running'; d.stepNo = 1;
     this.http.post<any>(`${environment.apiBaseUrl}/users/api/my-companies/${d.source.id}/duplicate/`, { name, neutralize: d.neutralize })
       .subscribe({
-        next: r => { d.job = r.job; d.schema = r.schema; this.watch(d); },
+        next: r => {
+          if (r?.pending) { this.dup = null as any; this.pendingNote(r.message); return; }   // v1.105.6 waits for Adept's approval
+          d.job = r.job; d.schema = r.schema; this.watch(d);
+        },
         error: (e: HttpErrorResponse) => { d.state = 'ask'; d.error = i18nT((e.error && (e.error.detail || e.error.error)) || 'The copy could not be started. Try again.'); },
       });
   }
@@ -384,7 +394,10 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     m.error = ''; m.state = 'running'; m.stepNo = 1;
     this.http.post<any>(`${environment.apiBaseUrl}/cloud/api/accounts/${m.acc.id}/companies/`,
       { name, industry: m.industry, apps: m.apps.filter(a => a.on).map(a => a.key), db: m.db || undefined }).subscribe({
-      next: r => { m.job = r.job; m.schema = r.schema; this.watchMake(m); },
+      next: r => {
+        if (r?.pending) { this.mk = null as any; this.pendingNote(r.message); return; }   // v1.105.6 waits for Adept's approval
+        m.job = r.job; m.schema = r.schema; this.watchMake(m);
+      },
       error: (e: HttpErrorResponse) => { m.state = 'ask'; m.error = i18nT(e.error?.detail || 'The company could not be created. Try again.'); },
     });
   }

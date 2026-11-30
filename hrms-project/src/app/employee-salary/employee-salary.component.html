@@ -146,6 +146,23 @@ placeholder="Enter amount"
 
 
 
+              <!-- v1.86.1 (BUG-004): the assignments of one employee, active or not, each with Edit -->
+              <div *ngIf="assignFor && !isEditModalOpen" class="modal" data-es-assign-list>
+                <div class="modal-content">
+                  <div class="row"><div class="col-md-10"><h2>{{ 'Salary assignments' | t }} – {{ assignFor.emp_name }} ({{ assignFor.employee_code }})</h2></div>
+                    <div class="col-md-2 text-right"><span class="close-btn" (click)="closeAssignments()">×</span></div></div>
+                  <hr />
+                  <table class="table table-sm align-middle">
+                    <tr><th>{{ 'Salary component' | t }}</th><th class="text-end">{{ 'Amount' | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr>
+                    <tr *ngFor="let a of assignFor.rawAssignments" [attr.data-es-assign]="a.id" [style.opacity]="a.is_active ? 1 : 0.6">
+                      <td>{{ a.component }}</td><td class="text-end">{{ a.amount }}</td>
+                      <td>{{ a.is_active ? ('Yes' | t) : ('No – not used in payroll' | t) }}</td>
+                      <td class="text-end"><button type="button" class="btn btn-sm btn-secondary" (click)="openEditModal(a)" data-es-assign-edit>{{ 'Edit' | t }}</button></td>
+                    </tr>
+                  </table>
+                </div>
+              </div>
+
               <!-- Edit Modal -->
               <div *ngIf="isEditModalOpen" class="modal">
                 <div class="modal-content">
@@ -509,6 +526,7 @@ placeholder="Enter amount"
   <td class="text-end fw-bold cell-p-sm" data-es-gross>{{ grossOf(emp) | number:'1.2-2' }}</td>
 
   <td class="sticky-col-right text-center bg-cell-override">
+    <button type="button" class="z-row-btn" *ngIf="hasEditPermission" (click)="openAssignments(emp); $event.stopPropagation()" [title]="'Assignments – edit' | t" [attr.aria-label]="'Assignments – edit' | t" data-es-assignments><mat-icon>edit</mat-icon></button>   <!-- v1.86.1 (BUG-004) -->
     <button type="button" class="z-row-btn danger" *ngIf="hasDeletePermission" (click)="zDeleteRow(emp); $event.stopPropagation()" title="Delete" aria-label="Delete" data-z-row-delete><mat-icon>delete</mat-icon></button>
   </td>
 </tr>

@@ -58,7 +58,7 @@ export class ZSetupCardComponent implements OnInit {
           try { this.ov = await firstValueFrom(this.http.get(`${api}?schema=${encodeURIComponent(schema)}&full=1`)); } catch { this.ov = null; }
         }
       }
-      if (r?.auto_open) { this.router.navigate(['/main-sidebar/settings/setup-guide']); }   // a new company: the guide opens by itself the first time
+      // v1.102.0: the HR setup wizard asks when HR is opened (z-app-wizard) – Home no longer jumps to the guide
     } catch { this.d = null; }
     this.cd.markForCheck();
   }

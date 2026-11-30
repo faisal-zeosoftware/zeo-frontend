@@ -435,3 +435,9 @@ button { font: inherit; }
 .er-photo-t small { color: var(--z-muted, #6B7085); font-size: 12px; }
 .er-photo-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .er-photo-a label.er-btn { cursor: pointer; margin: 0; }
+
+/* v1.80.0 (#210) fields that change only with the change wizard */
+.er-f select:disabled { background: #f4f5f9; color: #5b6075; cursor: not-allowed; }
+
+/* v1.105.2 the list holds the first 20,000 employees: the note */
+.er-cut{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#FFF7E6;border:1px solid #F3D19C;color:#7A4B00;font-size:13px}

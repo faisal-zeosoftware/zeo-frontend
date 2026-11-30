@@ -170,14 +170,15 @@ export class HseFieldComponent implements OnChanges {
   styleUrls: ['../expense/expense.css', './hse.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
-  <div class="ex-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" style="width:min(820px,100%)">
+  <div class="ex-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" style="width:min(820px,100%)"
+       [attr.data-zr-endpoint]="reg?.kind ? '/zeo-hse/api/r/' + reg.kind + '/' : null" [attr.data-zr-id]="id || null"><!-- v1.105.2 the form names its record (extra fields when opened by a link) -->
     <header><h2>{{ title }}</h2><button type="button" (click)="closed.emit()" aria-label="Close">×</button></header>
     <div class="body">
       <p class="hs-note info" *ngIf="help">{{ help }}</p>
       <p class="hs-note err" *ngIf="err">{{ err }}</p>
       <div class="ex-form">
         <ng-container *ngFor="let f of fields">
-          <hse-field *ngIf="show(f)" [f]="f" [(value)]="v[f.name]" (files)="files = $event" [class.wide]="f.type === 'textarea' || f.type === 'm2m'"></hse-field>
+          <hse-field *ngIf="show(f)" [f]="f" [(value)]="v[f.name]" (files)="files = $event" [class.wide]="f.type === 'textarea' || f.type === 'm2m'" [attr.data-field]="f.name"></hse-field>
         </ng-container>
         <label class="wide" *ngIf="!id && withFiles">Attachments<input type="file" multiple (change)="files = toList($any($event.target).files)"></label>
       </div>

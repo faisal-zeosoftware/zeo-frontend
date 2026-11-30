@@ -1,3 +1,4 @@
+import { ZFormulaAskComponent } from './payroll-plus/z-formula-ask.component';   // v1.80.1 (#211)
 import { ZEmpSalaryFieldsComponent } from './org-structure/z-emp-salary-fields.component';
 import { ZOrgFiltersComponent } from './shared-ui/z-org-filters.component';
 import { ZImpBannerComponent } from './shared-ui/z-admin-pages.component';   // v1.52.0 viewing as another user
@@ -41,6 +42,7 @@ import { AuthGuard } from './auth.guard';
 import { AuthenticationService } from './login/authentication.service';
 import { HTTP_INTERCEPTORS } from '@angular/common/http';
 import { ZJobInterceptor } from './shared-ui/z-job.interceptor';
+import { ZLegacyUploadInterceptor } from './shared-ui/z-legacy-upload.interceptor';   // v1.105.2
 import { ZImportCheckComponent } from './shared-ui/z-import-check';
 import { ErrorHandler } from '@angular/core';
 import { ZStaleBuildHandler } from './shared-ui/z-stale-build.handler';   // v1.32.1: reload once after a deploy
@@ -123,6 +125,7 @@ import { ZAppLauncherComponent } from './shared-ui/z-app-launcher.component';   
 import { ZPaletteComponent } from './shared-ui/z-palette.component';   // v1.47.0
 import { ZTopbarToolsComponent } from './shared-ui/z-topbar-tools.component';
 import { ZWhatsNewComponent } from './shared-ui/z-whats-new.component';
+import { ZAppWizardComponent } from './shared-ui/z-app-wizard.component';   // v1.102.0 the setup wizard of the app opened
 import { ZTourComponent } from './shared-ui/z-tour.component';
 import { ZOrgPickDirective } from './shared-ui/z-org-pick.directive';
 import { ZModuleMenuComponent, ZAppTitleComponent } from './shared-ui/z-module-menu.component';
@@ -542,6 +545,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
 
   ],
   imports: [
+    ZFormulaAskComponent,   // v1.80.1 (#211)
     ZCompanyEmailComponent,   // v1.79.5
     ZImportCheckComponent,   // v1.79.2 the Test result on the older upload screens
     ZOrgFiltersComponent,   // v1.73.7
@@ -554,7 +558,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
     ZImportButtonComponent,   // v1.67.17 Import on screens without a list table
     ZAskComponent,
     ZAppLauncherComponent,   // v1.20.0 app launcher (HRMS / Projects / Settings)
-    ZPaletteComponent, ZTopbarToolsComponent, ZWhatsNewComponent, ZTourComponent,   // v1.47.0 search, create, help, tours
+    ZPaletteComponent, ZTopbarToolsComponent, ZWhatsNewComponent, ZAppWizardComponent, ZTourComponent,   // v1.47.0 search, create, help, tours
     ZOrgPickDirective,
     ZModuleMenuComponent,
     ZDashDesignerComponent,
@@ -621,6 +625,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
       multi: true,
     },
     { provide: HTTP_INTERCEPTORS, useClass: ZJobInterceptor, multi: true },   // v1.79.1 large uploads of the screens' own imports: followed in the background
+    { provide: HTTP_INTERCEPTORS, useClass: ZLegacyUploadInterceptor, multi: true },   // v1.105.2 the older bulk uploads: each line with what to fix, rows to fix as Excel
     { provide: HTTP_INTERCEPTORS, useClass: ZListRecorderInterceptor, multi: true },
     { provide: HTTP_INTERCEPTORS, useClass: ZQuickSourceInterceptor, multi: true },   // v1.73.5: which API each drop-down list came from
     { provide: HTTP_INTERCEPTORS, useClass: I18nInterceptor, multi: true },   // v1.15.0: X-Language on every API call

@@ -20,6 +20,7 @@ import { Subscription } from 'rxjs';
 import { ErField, ErService, ER_LIST, avatarColour, badgeClass, dmy, erPage, maskFor, money, num } from './er.service';
 import { zToast } from '../shared-ui/z-toast';
 import { ZRecordPanelComponent } from '../shared-ui/z-record-panel.component';
+import { ZFieldInputComponent } from '../shared-ui/z-field-input.component';   // v1.105.2
 import { ZWorkingDaysComponent } from '../shared-ui/z-working-days.component';   // v1.62.6 (item 22)
 import { i18nT, packLang } from '../shared-ui/i18n-core';
 import { CountryPackService } from '../shared-ui/country-pack.service';
@@ -84,7 +85,7 @@ import { ZEmpPaySplitComponent } from '../employee-profile/z-emp-pay-split.compo
 @Component({
   selector: 'app-employee-record',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZRecordPanelComponent, ZWorkingDaysComponent, ZEmpPaySplitComponent],   // v1.63.0 (item 27) salary split   // v1.38.0 record footer; v1.62.6 (item 22) working days
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZRecordPanelComponent, ZWorkingDaysComponent, ZEmpPaySplitComponent, ZFieldInputComponent],   // v1.105.2 designer fields of the lists   // v1.63.0 (item 27) salary split   // v1.38.0 record footer; v1.62.6 (item 22) working days
   styleUrls: ['./er.css'],
   templateUrl: './employee-record.component.html',
 })
@@ -207,7 +208,19 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
     const f: ErField[] = g ? g.fields : [];
     return only ? only.map(k => f.find(x => x.key === k)).filter(x => !!x) as ErField[] : f;
   }
+  /** v1.86.1 (BUG-005): the options of a drop-down keep their elements between screen updates (a new list every update made the
+   *  chosen value fall back to "–", e.g. Relation › Wife on an emergency contact) */
+  trackOpt = (_i: number, o: { value: any }): any => o?.value;
+  private optCache = new Map<string, { value: any; label: string }[]>();
   optionsOf(f: ErField): { value: any; label: string }[] {
+    if (f.key === 'emp_relation' || f.key === 'relation') {
+      let r = this.optCache.get('relation');
+      if (!r) { r = RELATIONS.map(x => ({ value: x, label: x })); this.optCache.set('relation', r); }
+      return r;
+    }
+    return this.optionsOf0(f);
+  }
+  private optionsOf0(f: ErField): { value: any; label: string }[] {
     if (f.type === 'look') {
       const o = (this.look && f.source && this.look[f.source]) || [];
       // v1.67.24 (L-BUG-17): nobody reports to themself – the employee's own login is not offered as reporting manager
@@ -241,8 +254,10 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
   }
   async edit(card: string, fields?: ErField[]): Promise<void> {
     if (this.editing && this.editing !== card && !(await this.leaveEdit())) { return; }
-    if (!this.look) {   // v1.28.1: the field lists come from record-lookups – wait for them (slow server) instead of opening an empty form
-      try { this.look = await this.api.lookups(); } catch { zToast(i18nT('The form could not be loaded. Please try again.'), 'err'); return; }
+    // v1.86.1 (BUG-002): the lists are read again when a form opens – a reporting manager (or any master) added since the page
+    // opened is offered at once (before, only after a page reload); the lists already loaded stay if the server is slow
+    try { this.look = await this.api.lookups(true); } catch {
+      if (!this.look) { zToast(i18nT('The form could not be loaded. Please try again.'), 'err'); return; }
     }
     const src = this.cardValues(card);
     const fl = fields || this.cardFields(card);
@@ -250,7 +265,16 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
     this.draftStart = { ...this.draft };   // v1.28.1: only what the user changed is sent
     if (card === 'renew') { this.draft = {}; this.draftStart = {}; }
     this.editing = card; this.draftErr = {}; this.dirty = false;
+    this.locked = new Set();
+    if (card === 'job') {   // v1.80.0 (#210): with salary / leave / payslips these four change only with the change wizard
+      try { const l: any = await this.api.get(`hr-actions/api/change-lock/${this.id}/`); this.locked = new Set(l?.locked ? l.fields || [] : []); this.lockMsg = l?.message || ''; }
+      catch { this.locked = new Set(); }
+      this.cd.markForCheck();
+    }
   }
+  locked = new Set<string>(); lockMsg = '';
+  lockOn(k: string): boolean { return this.editing === 'job' && this.locked.has(k); }
+  openWizard(): void { this.router.navigate(['/main-sidebar/sub-sidebar/employee-transfer'], { queryParams: { employee: this.id } }); }
   extraFields(x: any): ErField[] {
     // v1.40.1: only the card's own number(s), issue and expiry are shown on the fixed lines; every other field (the work
     // permit number and its expiry date on the Labour card) is listed here (was: every *_expiry_date key was skipped)
@@ -354,13 +378,32 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
     const values: any = {};
     fields.forEach(f => values[f.key] = row ? (row[f.key] ?? (f.type === 'bool' ? false : '')) : (f.type === 'bool' ? (f.key === 'is_active') : ''));
     if (row && tk === 'files') { values.document_type = row.document_type; values.emp_doc_document = null; }
-    this.panel = { table: t, fields, adding: !row, entries: [{ id: row?.id || null, values, open: true, errors: {}, file: null, label: row ? this.rowLabel(tk, row) : '' }],
+    this.panel = { table: t, fields, adding: !row, entries: [{ id: row?.id || null, values, custom: this.customInit(tk, row), open: true, errors: {}, file: null, label: row ? this.rowLabel(tk, row) : '' }],
                    title: `${i18nT(row ? t.edit : t.add)} · ${this.d.header.name}` };
   }
   addEntry(): void {
     const v: any = {}; this.panel.fields.forEach((f: ErField) => v[f.key] = f.type === 'bool' ? (f.key === 'is_active') : '');
     this.panel.entries.forEach((e: any) => e.open = false);
-    this.panel.entries.push({ id: null, values: v, open: true, errors: {}, file: null, label: '' });
+    this.panel.entries.push({ id: null, values: v, custom: this.customInit(this.panel.table.key), open: true, errors: {}, file: null, label: '' });
+  }
+  // ---------------------------------------------------------------- v1.105.2 the fields of Settings › Form designer for the lists
+  // (family, qualifications, job history, document files): a column each (when "show on list"), and in the row's form
+  customDefs(tk: string): any[] { return (this.d && this.d.custom_fields && this.d.custom_fields[tk]) || []; }
+  customCols(tk: string): any[] { return this.customDefs(tk).filter((c: any) => c.show_in_list !== false); }
+  customInit(tk: string, row?: any): Record<string, any> {
+    const out: Record<string, any> = {};
+    for (const c of this.customDefs(tk)) {
+      const v = row?.custom?.[c.name];
+      out[c.name] = v !== undefined ? v : (row ? null : (c.default === '' ? null : c.field_type === 'checkbox' ? ['yes', 'true', '1'].includes(String(c.default).toLowerCase()) : c.default));
+    }
+    return out;
+  }
+  customShow(v: any, c: any): string {
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) { return '–'; }
+    if (Array.isArray(v)) { return v.join(', '); }
+    if (typeof v === 'boolean') { return v ? i18nT('Yes') : i18nT('No'); }
+    if (c.field_type === 'date') { return dmy(v); }
+    return String(v);
   }
   removeEntry(i: number): void { this.panel.entries.splice(i, 1); }
   entryTitle(e: any, i: number): string {
@@ -441,9 +484,11 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
           fd.append('group', p.table.group); if (e.id) { fd.append('record_id', String(e.id)); }
           Object.entries(data).forEach(([k, v]) => { if (v !== null && v !== undefined) { fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v)); } });
           if (e.file) { fd.append(p.table.key === 'files' ? 'emp_doc_document' : 'attachment', e.file); }
+          if (this.customDefs(p.table.key).length) { fd.append('custom', JSON.stringify(e.custom || {})); }   // v1.105.2
           await this.api.post(`employee-profile/api/change/${this.id}/`, fd);
         } else {
-          await this.api.post(`employee-profile/api/change/${this.id}/`, { group: p.table.group, record_id: e.id, data });
+          await this.api.post(`employee-profile/api/change/${this.id}/`, { group: p.table.group, record_id: e.id, data,
+                                                                           ...(this.customDefs(p.table.key).length ? { custom: e.custom || {} } : {}) });
         }
         e.saved = true; ok++;
       } catch (x) { e.errors = ErService.fieldErrors(x); e.open = true; zToast(ErService.error(x), 'err'); }

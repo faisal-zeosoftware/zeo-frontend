@@ -50,3 +50,40 @@
 .zg-sum{background:#f7f6fd;border-radius:8px;padding:10px 12px;margin:4px 0 6px;font-size:13px}
 .zg-st{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600}.zg-st.done{background:#e7f6ef;color:#14603f}.zg-st.failed{background:#fdeceb;color:#8c1d18}
 @media (max-width:700px){.zg-top,.zg-tabs,.zg-main{padding-left:16px;padding-right:16px}.zg-grid{grid-template-columns:1fr}}
+
+/* v1.106.0 the group's ERP tabs */
+.zg-filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.zg-filters select,.zg-filters input{height:34px;border:1px solid #d6d9e4;border-radius:8px;padding:0 10px}
+.zg-table td .zg-muted{font-size:11.5px}
+.zg-table tr.zg-bad td{background:#fff7f6}
+.zg-scroll{max-height:220px;overflow:auto;border:1px solid #f0eef7;border-radius:8px;padding:6px 8px;margin:4px 0 8px}
+.zg-tabs{flex-wrap:wrap}
+.zg-page input[type=email],.zg-page input[type=number],.zg-page input[type=month],.zg-lab input{border:1px solid #cfcbe6;border-radius:8px;padding:7px 10px;font:inherit;font-weight:400;background:#fff}
+.zg-fin td:first-child{min-width:230px}.zg-fin th.n{white-space:normal;min-width:96px}.zg-co{font-weight:600;text-align:left;padding:0}
+
+/* v1.106.1 drill-down */
+.zg-kpi.click { cursor: pointer; transition: box-shadow .15s, border-color .15s; }
+.zg-kpi.click:hover { border-color: var(--zg-accent, #2563eb); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+a.zg-dl { cursor: pointer; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+a.zg-dl:hover { color: var(--zg-accent, #2563eb); }
+a.zg-dl.warn { color: #b45309; font-weight: 600; }
+.zg-sub { font-size: 15px; margin: 18px 0 8px; }
+.zg-drill-back { position: fixed; inset: 0; background: rgba(15,23,42,.35); z-index: 1000; }
+.zg-drill { position: fixed; top: 0; right: 0; bottom: 0; width: min(960px, 100vw); background: #fff; z-index: 1001; padding: 18px 20px; overflow: auto; box-shadow: -6px 0 24px rgba(0,0,0,.15); }
+.zg-drill .zg-head h1 { font-size: 18px; }
+
+/* v1.106.2 filters */
+.zg-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; max-width: 1224px; margin: 16px auto 0; padding: 12px 14px;
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
+.zg-fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #6b7280; }
+.zg-fl select, .zg-fl input { font-size: 13px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: #111827; min-width: 120px; }
+.zg-fl-co { position: relative; }
+.zg-fl-pop { position: absolute; top: 100%; left: 0; z-index: 50; margin-top: 6px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 10px 12px; min-width: 280px; max-height: 360px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.zg-filters { margin-bottom: 8px; }
+.zg-fl-co > .zg-btn { padding: 6px 10px; font-size: 13px; border-radius: 8px; min-width: 120px; text-align: left; }
+.zg-fl-pop label.zg-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #111827; margin: 0; padding: 2px 0; }
+.zg-fl-pop label.zg-chk input { width: 16px; height: 16px; flex: 0 0 16px; margin: 0; }
+.zg-fl-pop .zg-btn { align-self: flex-end; margin-top: 6px; }
+.zg-filters > .zg-link { align-self: center; }
+.zg-fl-pop label.zg-chk { display: flex !important; grid-template-columns: none !important; justify-content: flex-start !important; width: auto !important; }
+.zg-fl-pop label.zg-chk input[type=checkbox] { width: 16px !important; min-width: 0 !important; max-width: 16px !important; }

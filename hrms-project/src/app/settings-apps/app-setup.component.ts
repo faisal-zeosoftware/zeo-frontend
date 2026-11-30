@@ -4,7 +4,8 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, RouterModule, Routes } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule, Routes } from '@angular/router';
+import { startWizard } from '../shared-ui/z-app-wizard.component';
 import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -48,6 +49,11 @@ import { zConfirm } from '../shared-ui/z-confirm';
     <span>{{ 'Transactions of {0} wait until these steps are done: {1}.' | t:[d.title, d.open.join(', ')] }}</span></div>
   <div class="sa-core" *ngIf="d.enforced && !d.blocked && d.allow"><mat-icon aria-hidden="true">lock_open</mat-icon>
     <span>{{ 'Transactions are allowed before the setup is finished (switched on by an administrator).' | t }}</span></div>
+  <!-- v1.102.0 linked apps first -->
+  <div class="sa-core" *ngIf="d.first?.length" data-setup-first><mat-icon aria-hidden="true">low_priority</mat-icon>
+    <span>{{ "Set up {0} first – this app's entries need it." | t:[firstNames()] }}</span></div>
+  <div class="as-acts" style="margin:0 0 12px" *ngIf="d.can_manage && d.enforced && (d.blocked || d.first?.length)">
+    <button type="button" class="lp-btn primary" (click)="wizard()" data-open-wizard>{{ 'Open the setup wizard' | t }}</button></div>
   <div class="as-bar" [attr.aria-label]="done() + ' / ' + d.steps.length"><span [style.width.%]="100 * done() / d.steps.length"></span></div>
   <div class="as-list">
     <div class="as-step" *ngFor="let s of d.steps; let i = index" [class.done]="s.status === 'done'" [class.skipped]="s.status === 'skipped'" [attr.data-step]="s.key">
@@ -70,9 +76,10 @@ import { zConfirm } from '../shared-ui/z-confirm';
       </div>
     </div>
   </div>
-  <div class="as-allow" *ngIf="d.can_manage && d.enforced">
-    <span style="flex:1">{{ 'Allow transactions before the setup is finished' | t }}</span>
-    <button type="button" class="lp-btn" [class.primary]="!d.allow" (click)="allow(!d.allow)" [disabled]="busy" data-setup-allow>{{ (d.allow ? 'Wait for the setup again' : 'Allow now') | t }}</button>
+  <!-- v1.102.0 (user request 27 Nov): no entries before the wizard is finished – "Allow now" is gone; an allow given before can be withdrawn -->
+  <div class="as-allow" *ngIf="d.can_manage && d.enforced && d.allow">
+    <span style="flex:1">{{ 'Transactions were allowed before the setup was finished (before 1.102.0).' | t }}</span>
+    <button type="button" class="lp-btn" (click)="allow(false)" [disabled]="busy" data-setup-allow>{{ 'Wait for the setup again' | t }}</button>
   </div>
 </div>
 <p class="lp-muted container" *ngIf="!d && !msg">{{ 'Loading…' | t }}</p>
@@ -80,7 +87,10 @@ import { zConfirm } from '../shared-ui/z-confirm';
 })
 export class AppSetupComponent implements OnInit {
   d: any = null; msg = ''; busy = false; key = '';
-  constructor(private http: HttpClient, private route: ActivatedRoute, private cd: ChangeDetectorRef) {}
+  constructor(private http: HttpClient, private route: ActivatedRoute, private cd: ChangeDetectorRef, private router: Router) {}
+  firstNames(): string { return (this.d?.first_titles || this.d?.first || []).join(', '); }
+  /** v1.102.0 the wizard asks when the app is opened */
+  wizard(): void { startWizard(this.key); if (this.d?.home) { this.router.navigateByUrl(this.d.home); } }
   private u(): string { let s = ''; try { s = localStorage.getItem('selectedSchema') || ''; } catch { s = ''; } return `${environment.apiBaseUrl}/zeo-apps/api/apps/${this.key}/setup/?schema=${encodeURIComponent(s)}`; }
   ngOnInit(): void { this.route.paramMap.subscribe(p => { this.key = p.get('app') || ''; this.load(); }); }
   done(): number { return (this.d?.steps || []).filter((s: any) => s.status === 'done' || s.status === 'skipped').length; }
@@ -99,6 +109,57 @@ export class AppSetupComponent implements OnInit {
   }
 }
 
+/** v1.102.0 Settings › Setup of the apps: every active app's wizard in priority order – ERP first, HR last; linked apps come first */
+@Component({
+  selector: 'app-setup-overview',
+  standalone: true,
+  imports: [CommonModule, RouterModule, MatIconModule, ...I18N_UI],
+  styleUrls: ['../leave-policy/leave-policy.css', './settings-apps.css'],
+  styles: [`
+    .so-list { display: flex; flex-direction: column; gap: 10px; }
+    .so-row { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid #e3e6ea; border-radius: 12px; padding: 12px 14px; flex-wrap: wrap; }
+    .so-row mat-icon.ic { color: #5b4fe0; } .so-row .grow { flex: 1; min-width: 200px; } .so-row b { display: block; color: #1f2433; }
+    .so-row small { color: #5d6670; } .so-bar { height: 6px; width: 140px; background: #eef0f2; border-radius: 4px; overflow: hidden; }
+    .so-bar span { display: block; height: 100%; background: #5b4fe0; }
+    .so-st { font-size: 12px; padding: 2px 8px; border-radius: 10px; } .so-st.ok { background: #e3f4ea; color: #1d6b37; } .so-st.wait { background: #fde8e6; color: #9b2c24; }
+    .so-st.free { background: #eef0f2; color: #3c4450; }`],
+  template: `
+<div class="container sa-wrap" data-setup-overview>
+  <div class="lp-head"><div>
+    <h1 class="page-title">{{ 'Setup of the apps' | t }}</h1>
+    <p class="lp-desc">{{ 'Each app has its own setup wizard; it asks when the app is opened, after the apps it is linked to (Accounting before Sales and Purchase, HR before Payroll). Entries of an app open when its wizard is finished.' | t }}</p>
+  </div></div>
+  <div class="lp-msg err" *ngIf="msg" role="alert">{{ msg }}</div>
+  <div class="so-list" *ngIf="rows">
+    <div class="so-row" *ngFor="let r of rows; let i = index" [attr.data-setup-app]="r.app">
+      <mat-icon class="ic" aria-hidden="true">{{ r.icon }}</mat-icon>
+      <div class="grow"><b>{{ i + 1 }}. {{ r.title }}</b>
+        <small *ngIf="r.first?.length">{{ 'After: {0}' | t:[names(r.first)] }} · </small>
+        <small>{{ '{0} of {1} steps done' | t:[r.done, r.total] }}</small></div>
+      <div class="so-bar"><span [style.width.%]="100 * r.done / (r.total || 1)"></span></div>
+      <span class="so-st" [ngClass]="r.pending ? 'wait' : (r.enforced ? 'ok' : 'free')">{{ (r.pending ? 'Entries wait' : (r.enforced ? 'Finished' : 'In use before')) | t }}</span>
+      <button type="button" class="lp-btn primary" *ngIf="r.pending && can" (click)="start(r)" data-setup-start>{{ 'Start the wizard' | t }}</button>
+      <a class="lp-btn" [routerLink]="r.link">{{ 'Steps' | t }}</a>
+    </div>
+  </div>
+  <p class="lp-muted" *ngIf="!rows && !msg">{{ 'Loading…' | t }}</p>
+</div>`,
+})
+export class AppSetupOverviewComponent implements OnInit {
+  rows: any[] | null = null; msg = ''; can = false;
+  constructor(private http: HttpClient, private router: Router, private cd: ChangeDetectorRef) {}
+  async ngOnInit(): Promise<void> {
+    let sc = ''; try { sc = localStorage.getItem('selectedSchema') || ''; } catch { sc = ''; }
+    try { const r: any = await firstValueFrom(this.http.get(`${environment.apiBaseUrl}/zeo-apps/api/setup-overview/?schema=${encodeURIComponent(sc)}`)); this.rows = r.apps; this.can = r.can_manage; }
+    catch (e) { this.msg = httpErrorText(e); }
+    this.cd.markForCheck();
+  }
+  names(keys: string[]): string { return keys.map(k => this.rows?.find(x => x.app === k)?.title || k).join(', '); }
+  /** open the app: its wizard (with the linked apps first) asks there */
+  start(r: any): void { startWizard(r.app); this.router.navigateByUrl(r.home); }
+}
+
 export const APP_SETUP_ROUTES: Routes = [
+  { path: 'app-setup', component: AppSetupOverviewComponent, data: { title: 'Setup of the apps' } },   // v1.102.0
   { path: 'app-setup/:app', component: AppSetupComponent, data: { title: 'App setup' } },
 ];

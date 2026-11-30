@@ -169,3 +169,9 @@
 .zp-job.js-done { opacity: .6; } .zp-job.js-cancelled { opacity: .45; text-decoration: line-through; }
 .zp-load { font-size: 11px; color: #6b7185; margin-bottom: 4px; } .zp-load.over { color: #b42318; font-weight: 600; }
 .zp-nowrap td.r, .zp-nowrap th.r { white-space: nowrap; }
+
+/* v1.99.0 Job costing tab */
+.zp-jc-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.zp-jc-t th { text-align: left; font-weight: 600; color: #5b5a72; border-bottom: 1px solid #ecebf3; padding: 6px 8px; white-space: nowrap; }
+.zp-jc-t td { border-bottom: 1px solid #f3f2f8; padding: 6px 8px; }
+.zp-jc-t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

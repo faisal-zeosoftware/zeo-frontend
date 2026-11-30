@@ -52,6 +52,10 @@ export class ZpApiService {
   delete(path: string): Promise<any> { return firstValueFrom(this.http.delete(this.url(path))); }
 
   /** v1.17.0 – the project's HSE figures from the HSE app; null when HSE is not installed or not linked with Projects. */
+  /** v1.99.0 the Job costing tab: the job's dashboard (null when the project has no job or Job Costing is off) */
+  jobCost(projectId: number): Promise<any> {
+    return firstValueFrom(this.http.get(`${this.api}/zeo-job-costing/api/project/${projectId}/?schema=${encodeURIComponent(this.schema)}`)).catch(() => null);
+  }
   hse(projectId: number): Promise<any> {
     return firstValueFrom(this.http.get(`${this.api}/zeo-hse/api/project/${projectId}/?schema=${encodeURIComponent(this.schema)}`)).catch(() => null);
   }

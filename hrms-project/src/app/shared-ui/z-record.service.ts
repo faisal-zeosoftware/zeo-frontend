@@ -26,6 +26,10 @@ const SKIP_RE = /\/(chatter|tools|dashboard)\/api\/|\/permissions\/|notification
  *  - the user clicked a row of a list (matched with the list the screen loaded),
  *  - the user pressed Create / Add / New (a new record; its id arrives with the screen's POST).
  */
+/** v1.105.2 lists the top bar and the panels read on every screen (to-dos, notifications, status …): never a screen's own list –
+ *  before, a new form of a screen with an empty table could be taken for a to-do, and its extra fields designed on the to-dos */
+const SYSTEM_LIST = /\/(chatter|users|cloud|ask-zeo|notifications?|tools)\/api\//;
+
 @Injectable({ providedIn: 'root' })
 export class ZRecordService {
   private ctxs: RecordCtx[] = [];
@@ -56,7 +60,7 @@ export class ZRecordService {
       this.push({ endpoint: m[1], id: m[2], at: Date.now(), source: 'detail' });
     }
     // v1.22.0: a record page of an add-on app opened by its address (bookmark, refresh, link) – remember its detail call too
-    if (m && ok && method === 'GET' && !recent && /^\/zeo-[a-z]+\/api\//.test(m[1])) {
+    if (m && ok && method === 'GET' && !recent && /^\/zeo-[a-z]+(?:-[a-z]+)*\/api\//.test(m[1])) {
       this.bg.push({ endpoint: m[1], id: m[2], at: Date.now(), source: 'detail' });
       if (this.bg.length > 20) { this.bg.splice(0, this.bg.length - 20); }
     }
@@ -92,7 +96,7 @@ export class ZRecordService {
     const c = [...this.ctxs].reverse().find(x => x.id === id && (x.source === 'detail' || x.source === 'row'));
     if (c) { return c; }
     // v1.22.0: …/zeo-crm/r/opportunity/16 → the detail call /zeo-crm/api/r/opportunity/16/ of the same app
-    const app = /\/(zeo-[a-z]+)\//.exec(location.pathname)?.[1];
+    const app = /\/(zeo-[a-z]+(?:-[a-z]+)*)\//.exec(location.pathname)?.[1];
     return (app && [...this.bg].reverse().find(x => x.id === id && x.endpoint.startsWith('/' + app + '/api/') && Date.now() - x.at < 30000)) || null;
   }
 
@@ -182,7 +186,7 @@ export class ZRecordService {
     if (big) {
       const rows = Array.from(big.querySelectorAll('tbody tr')).slice(0, 40).map(r => Array.from((r as HTMLTableRowElement).cells).map(c => rawText(c).trim()));   // v1.62.0 ui
       const ep = this.z.endpointFor(rows);
-      if (ep && !/\/options\//.test(ep)) { return ep.endsWith('/') ? ep : ep + '/'; }   // v1.56.1 a drop-down source is not the screen's list
+      if (ep && !/\/options\//.test(ep) && !SYSTEM_LIST.test(ep)) { return ep.endsWith('/') ? ep : ep + '/'; }   // v1.56.1 a drop-down source is not the screen's list
     }
     // no rows to compare: the list whose address shares the most words with the page (leave-approval-level → leave-approval-levels)
     const words = (x: string) => x.toLowerCase().replace(/[^a-z]+/g, ' ').split(' ')
@@ -190,7 +194,7 @@ export class ZRecordService {
     const page = words(location.pathname.split('/').pop() || '');
     let best: string | null = null; let bestN = 0;
     for (const l of this.z.recordedLists()) {
-      if (/\/options\//.test(l.path)) { continue; }   // v1.56.1 drop-down sources (HSE Training and competency asked for extra fields of one: 400)
+      if (/\/options\//.test(l.path) || SYSTEM_LIST.test(l.path)) { continue; }   // v1.56.1 drop-down sources (HSE Training and competency asked for extra fields of one: 400)
       const w = words(l.path.split('/').filter(Boolean).pop() || '');
       const n = page.filter(x => w.some(y => y === x || (x.length > 4 && (y.startsWith(x) || x.startsWith(y))))).length;
       // "shift-pattern" ↔ "shiftpattern": the whole name joined is the strongest match

@@ -105,6 +105,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
     <button type="button" class="er-link" (click)="sel.clear()">Clear selection</button>
   </div>
 
+  <p class="er-cut" *ngIf="cutNote" role="status" data-er-cut>{{ cutNote }}</p>
   <div class="er-card er-table-wrap" *ngIf="mode === 'table'">
     <table class="er-table">
       <thead><tr>
@@ -220,6 +221,7 @@ export class EmployeeListComponent implements OnInit {
   ];
 
   rows: any[] = []; shown: any[] = []; look: any = null; counters: any = {};
+  cutNote = '';   // v1.105.2 a company with more employees than the list holds is told so (the list stopped at 3,000 without a word)
   q = ''; view = 'all'; mode: 'table' | 'cards' | 'kanban' | 'graph' | 'pivot' = 'table'; menu = ''; rowMenu = 0;
   f: any = { branch: '', department: '', designation: '', category: '', status: '', nationality: '', joined_from: '', expiring: '' };
   // v1.62.1 (tester 30-10 item 182): newest first by default – sorted by name, a new employee landed on whatever page its
@@ -330,7 +332,7 @@ export class EmployeeListComponent implements OnInit {
     if (this.view === 'incomplete') { q.incomplete = 1; }
     try {
       const d: any = await this.api.get('employee-profile/api/directory/', q);
-      this.rows = (d.rows || []).filter((r: any) => !this.orgf || this.orgf.ok(r.id)); this.counters = d.counters || {}; this.canAdd = !!d.can_add; this.canDelete = !!d.can_delete;
+      this.rows = (d.rows || []).filter((r: any) => !this.orgf || this.orgf.ok(r.id)); this.counters = d.counters || {}; this.cutNote = d.note || ''; this.canAdd = !!d.can_add; this.canDelete = !!d.can_delete;
     } catch (e) { this.rows = []; zToast(ErService.error(e, 'The employee list could not be loaded.'), 'err'); }
     this.loading = false; this.pg = 0; this.applySort();
   }

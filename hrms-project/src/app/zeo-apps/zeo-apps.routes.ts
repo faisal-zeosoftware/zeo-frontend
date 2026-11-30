@@ -68,6 +68,14 @@ const hrPages: Routes = [
 ];
 export const ZEO_HR_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: hrPages }];
 
+/** v1.97.0 Manufacturing: the kit pages plus the shop floor screen and the resource planning Gantt. */
+const mfgPages: Routes = [
+  ...pages,
+  { path: 'shop-floor', loadComponent: () => import('./zf-pages.component').then(m => m.ZfFloorComponent) },
+  { path: 'planning', loadComponent: () => import('./zf-pages.component').then(m => m.ZfPlanningComponent) },
+];
+export const ZEO_MFG_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: mfgPages }];
+
 /** v1.18.0 CRM, Property and Maintenance (each a separate app on the ZEO app kit) – add `...ZEO_APPS_ROUTES` to HR_MODULE_ROUTES
  *  (main-sidebar children). Remove the entry of an app that is not installed. Menus: shared-ui/menu-config.ts (crm, property, maintenance). */
 export const ZEO_APPS_ROUTES: Routes = [
@@ -78,14 +86,25 @@ export const ZEO_APPS_ROUTES: Routes = [
   { path: 'zeo-ledger', component: ZaShellComponent, children: pages },   // v1.76.0 Accounting
   { path: 'zeo-sales', component: ZaShellComponent, children: pages },   // v1.77.0 Sales
   { path: 'zeo-purchase', component: ZaShellComponent, children: pages },   // v1.78.0 Purchase
-  { path: 'zeo-manufacturing', component: ZaShellComponent, children: pages },   // v1.79.0 Manufacturing
+  { path: 'zeo-manufacturing', component: ZaShellComponent, children: mfgPages },   // v1.79.0 Manufacturing (v1.97.0 shop floor, planning)
+  { path: 'zeo-garage', component: ZaShellComponent, children: pages },   // v1.83.0 Garage
+  { path: 'zeo-pos', loadChildren: () => import('./zeo-apps.routes').then(m => m.ZEO_POS_LAZY) },   // v1.94.0 POS
+  { path: 'zeo-job-costing', component: ZaShellComponent, children: pages },   // v1.94.0 Job Costing
   { path: 'zeo-assets', component: ZaShellComponent, children: assetPages },
   { path: 'zeo-people', component: ZaShellComponent, children: peoplePages },
   { path: 'zeo-masters', component: ZaShellComponent, children: masterPages },   // v1.41.0 (v1.44.0 statement, valuation)
 ];
 
+
 /** v1.21.0: each app loaded on first use (main-sidebar children: zeo-crm / zeo-property / zeo-maintenance). */
 export const ZEO_APP_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: pages }];
+/** v1.94.0 POS: the kit pages plus the till (full screen), the kitchen screen and the shelf labels. */
+export const ZEO_POS_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: [...pages,
+  { path: 'till', loadComponent: () => import('../zeo-pos/pos-till.component').then(m => m.PosTillComponent) },
+  { path: 'kds', loadComponent: () => import('../zeo-pos/pos-kds.component').then(m => m.PosKdsComponent) },
+  { path: 'labels', loadComponent: () => import('../zeo-pos/pos-labels.component').then(m => m.PosLabelsComponent) },
+  { path: 'handheld', loadComponent: () => import('../zeo-pos/pos-handheld.component').then(m => m.PosHandheldComponent) },
+  { path: 'drive', loadComponent: () => import('../zeo-pos/pos-drive.component').then(m => m.PosDriveComponent) }] }];
 /** v1.75.0 Inventory: the kit pages plus scan / print and the opening stock import. */
 export const ZEO_INVENTORY_LAZY: Routes = [{ path: '', component: ZaShellComponent, children: [...pages, { path: 'scan', component: ZiScanComponent }, { path: 'import', component: ZiImportComponent }] }];
 

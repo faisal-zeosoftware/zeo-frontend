@@ -48,7 +48,7 @@ const ACT_TYPES = [
         <h4>More details</h4>
         <span class="zr-grow"></span>
         <button type="button" class="zr-link" *ngIf="canDesign" (click)="designing = true"><mat-icon>tune</mat-icon>{{ owned ? 'Design ' + ownerTitle.toLowerCase() + ' fields' : 'Design this form' }}</button>
-        <button type="button" class="zr-link" *ngIf="canDesign && endpoint" (click)="arrange()" title="Drag the fields of this form to arrange them"><mat-icon>drag_indicator</mat-icon>Arrange fields</button>
+        <button type="button" class="zr-link" *ngIf="canDesign && endpoint && mode !== 'page'" (click)="arrange()" title="Drag the fields of this form to arrange them"><!-- v1.105.2 forms only: a record page is not the form --><mat-icon>drag_indicator</mat-icon>Arrange fields</button>
       </div>
       <p class="zr-muted" *ngIf="!fields.length && !owned">No extra fields yet. Use “Design this form” to add fields such as a cost centre, a contract file or a rating.</p>
       <p class="zr-muted" *ngIf="!fields.length && owned">{{ ownerTitle }} fields have one designer: the fields you add there appear in this form with the other {{ ownerTitle.toLowerCase() }} details (reopen the form after designing).</p>
@@ -510,6 +510,11 @@ export class ZRecordPanelComponent implements OnInit, OnDestroy {
         const r = await firstValueFrom(this.rec.record(this.endpoint, this.id));
         this.owner = r.owner || null;
         this.applyFields(r.fields || [], r.values || {});
+        if (this.mode === 'page' && (r.own_fields || []).length) {
+          // v1.105.2 the employee page: the fields of Settings › Form designer, filled in here (before: designed but nowhere to fill them)
+          this.fields = r.own_fields; this.groups = bySection(this.fields); this._vg = null;
+          Object.assign(this.values, r.own_values || {});
+        }
         this.attachments = r.attachments || [];
         this.activities = r.activities || [];
         this.me = r.me; this.admin = r.admin;
@@ -780,7 +785,7 @@ export class ZRecordPanelComponent implements OnInit, OnDestroy {
 
   // ---------- v1.45.0 star, tags, followers
   async star(): Promise<void> {
-    try { const r = await firstValueFrom(this.rec.toggleStar(this.endpoint!, this.id!, this.label)); this.starred = r.starred; this.rec.stars$.next(r); }
+    try { const r = await firstValueFrom(this.rec.toggleStar(this.endpoint!, this.id!, this.label)); this.starred = r.on !== undefined ? !!r.on : !!r.starred; this.rec.stars$.next(r); }
     catch (e: any) { this.error = e?.error?.detail || 'Not saved.'; }
     this.cd.detectChanges();
   }

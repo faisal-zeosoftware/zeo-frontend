@@ -16,34 +16,82 @@
   <main class="zg-main">
     <div class="zg-err" *ngIf="error" role="alert">{{ error }}</div>
 
+
+    <!-- v1.106.2 filters of the Dashboard and Finance tabs (the drill-down follows them) -->
+    <div class="zg-filters" *ngIf="(tab === 'dashboard' || tab === 'finance') && group?.features">
+      <div class="zg-fl zg-fl-co">{{ 'Companies' | t }}
+        <button type="button" class="zg-btn sm" (click)="flCoOpen = !flCoOpen">{{ flt.companies.length ? flt.companies.length + ' / ' + (group.companies?.length || 0) : ('All' | t) }} ▾</button>
+        <div class="zg-fl-pop" *ngIf="flCoOpen">
+          <label class="zg-chk"><input type="checkbox" [checked]="!flt.companies.length" (change)="flt.companies = []"> {{ 'All companies' | t }}</label>
+          <label class="zg-chk" *ngFor="let c of group.companies"><input type="checkbox" [checked]="flt.companies.includes(c.schema_name)" (change)="toggleCo(c.schema_name)"> {{ c.name }}</label>
+          <button type="button" class="zg-btn pri sm" (click)="flCoOpen = false; applyFilters()">{{ 'Apply' | t }}</button>
+        </div>
+      </div>
+      <label class="zg-fl">{{ 'Period' | t }}<select [(ngModel)]="flt.period" (ngModelChange)="onPeriod()">
+        <option *ngFor="let p of periods" [value]="p.key">{{ p.label | t }}</option></select></label>
+      <ng-container *ngIf="flt.period === 'custom'">
+        <label class="zg-fl">{{ 'From' | t }}<input type="date" [(ngModel)]="flt.from"></label>
+        <label class="zg-fl">{{ 'To' | t }}<input type="date" [(ngModel)]="flt.to"></label>
+        <button type="button" class="zg-btn pri sm" (click)="applyFilters()" [disabled]="!flt.from || !flt.to">{{ 'Apply' | t }}</button>
+      </ng-container>
+      <ng-container *ngIf="tab === 'dashboard'">
+        <label class="zg-fl">{{ 'Branch' | t }}<select [(ngModel)]="flt.branch" (ngModelChange)="applyFilters()"><option value="">{{ 'All' | t }}</option>
+          <option *ngFor="let b of flOpts.branches" [value]="b">{{ b }}</option></select></label>
+        <label class="zg-fl">{{ 'Department' | t }}<select [(ngModel)]="flt.department" (ngModelChange)="applyFilters()"><option value="">{{ 'All' | t }}</option>
+          <option *ngFor="let d of flOpts.departments" [value]="d">{{ d }}</option></select></label>
+        <label class="zg-fl">{{ 'Documents expiring within' | t }}<select [(ngModel)]="flt.expiry_days" (ngModelChange)="applyFilters()">
+          <option *ngFor="let n of expiryDays" [ngValue]="n">{{ '{0} days' | t:n }}</option></select></label>
+        <label class="zg-fl">{{ 'Invoices and bills overdue' | t }}<select [(ngModel)]="flt.overdue_days" (ngModelChange)="applyFilters()">
+          <option [ngValue]="0">{{ 'Any' | t }}</option><option *ngFor="let n of overdueDays" [ngValue]="n">{{ 'More than {0} days' | t:n }}</option></select></label>
+      </ng-container>
+      <label class="zg-fl">{{ 'Currency' | t }}<select [(ngModel)]="flt.currency" (ngModelChange)="applyFilters()"><option value="">{{ 'Group currency' | t }}</option>
+        <option *ngFor="let c of currencies" [value]="c">{{ c }}</option></select></label>
+      <button type="button" class="zg-link" *ngIf="filtered()" (click)="resetFilters()">{{ 'Clear filters' | t }}</button>
+    </div>
     <!-- ================= dashboard -->
     <section *ngIf="tab === 'dashboard' && group?.features">
       <div class="zg-head"><h1>{{ 'Group dashboard' | t }}</h1>
         <button type="button" class="zg-btn" (click)="loadDash(true)" [disabled]="busy">{{ busy ? ('Updating…' | t) : ('Update now' | t) }}</button></div>
-      <p class="zg-muted">{{ 'Every company of the group, side by side. Figures are kept for 15 minutes – Update now reads them again.' | t }}</p>
+      <p class="zg-muted">{{ 'Every company of the group, side by side. Figures are kept for 15 minutes – Update now reads them again.' | t }}
+        <span *ngIf="flt.branch || flt.department"> {{ 'Branch and department narrow the HR figures; the ERP alerts are for the whole company.' | t }}</span></p>
       <ng-container *ngIf="dash">
         <div class="zg-kpis">
-          <div class="zg-kpi"><b>{{ dash.total.employees }}</b><span>{{ 'Employees' | t }}</span></div>
-          <div class="zg-kpi"><b>{{ dash.total.joiners }} / {{ dash.total.leavers }}</b><span>{{ 'Joined / left this month' | t }}</span></div>
-          <div class="zg-kpi"><b>{{ dash.total.on_leave }}</b><span>{{ 'On leave today' | t }}</span></div>
-          <div class="zg-kpi"><b>{{ money(dash.total.payroll_gross) }}</b><span>{{ 'Gross pay, last payroll' | t }}{{ dash.currency ? ', ' + dash.currency : '' }}</span></div>
-          <div class="zg-kpi" [class.warn]="dash.total.documents_30 > 0"><b>{{ dash.total.documents_30 }}</b><span>{{ 'Documents expiring in 30 days' | t }}</span></div>
-          <div class="zg-kpi" [class.warn]="dash.total.approvals > 0"><b>{{ dash.total.approvals }}</b><span>{{ 'Requests waiting for approval' | t }}</span></div>
+          <div class="zg-kpi click" (click)="drill('employees')" title="{{ 'Show the details' | t }}"><b>{{ dash.total.employees }}</b><span>{{ 'Employees' | t }}</span></div>
+          <div class="zg-kpi click" (click)="drill('joiners')" title="{{ 'Show the details' | t }}"><b>{{ dash.total.joiners }} / {{ dash.total.leavers }}</b><span>{{ (flt.period === 'this_month' ? 'Joined / left this month' : 'Joined / left in the period') | t }}</span></div>
+          <div class="zg-kpi click" (click)="drill('on_leave')" title="{{ 'Show the details' | t }}"><b>{{ dash.total.on_leave }}</b><span>{{ (dash.filters?.as_at && dash.filters.as_at !== dash.today ? 'On leave on {0}' : 'On leave today') | t:(dash.filters?.as_at || '') }}</span></div>
+          <div class="zg-kpi click" (click)="drill('payroll_gross')" title="{{ 'Show the details' | t }}"><b>{{ money(dash.total.payroll_gross) }}</b><span>{{ 'Gross pay, last payroll' | t }}{{ dash.currency ? ', ' + dash.currency : '' }}</span></div>
+          <div class="zg-kpi click" (click)="drill('documents_30')" title="{{ 'Show the details' | t }}" [class.warn]="dash.total.documents_30 > 0"><b>{{ dash.total.documents_30 }}</b><span>{{ 'Documents expired or expiring in {0} days' | t:flt.expiry_days }}</span></div>
+          <div class="zg-kpi click" (click)="drill('approvals')" title="{{ 'Show the details' | t }}" [class.warn]="dash.total.approvals > 0"><b>{{ dash.total.approvals }}</b><span>{{ 'Requests waiting for approval' | t }}</span></div>
+        </div>
+        <!-- v1.106.1 alerts of the ERP apps – every figure opens its rows -->
+        <h2 class="zg-sub" *ngIf="hasErp()">{{ 'Alerts' | t }}</h2>
+        <div class="zg-kpis" *ngIf="hasErp()">
+          <div class="zg-kpi click" [class.warn]="dash.total.erp_approvals > 0" (click)="drill('erp_approvals')"><b>{{ dash.total.erp_approvals || 0 }}</b><span>{{ 'ERP documents waiting for approval' | t }}</span></div>
+          <div class="zg-kpi click" [class.warn]="dash.total.overdue_receivables_n > 0" (click)="drill('overdue_receivables')"><b>{{ dash.total.overdue_receivables_n || 0 }}</b><span>{{ 'Customer invoices overdue' | t }}</span></div>
+          <div class="zg-kpi click" [class.warn]="dash.total.overdue_payables_n > 0" (click)="drill('overdue_payables')"><b>{{ dash.total.overdue_payables_n || 0 }}</b><span>{{ 'Supplier bills overdue' | t }}</span></div>
+          <div class="zg-kpi click" [class.warn]="dash.total.low_stock > 0" (click)="drill('low_stock')"><b>{{ dash.total.low_stock || 0 }}</b><span>{{ 'Items below their minimum' | t }}</span></div>
         </div>
         <div class="zg-table"><table>
           <thead><tr><th>{{ 'Company' | t }}</th><th class="n">{{ 'Employees' | t }}</th><th class="n">{{ 'Joined' | t }}</th><th class="n">{{ 'Left' | t }}</th>
-            <th class="n">{{ 'On leave today' | t }}</th><th>{{ 'Last payroll' | t }}</th><th class="n">{{ 'Gross pay' | t }}</th><th class="n">{{ 'Documents (30 days)' | t }}</th><th class="n">{{ 'Waiting for approval' | t }}</th><th></th></tr></thead>
+            <th class="n">{{ (dash.filters?.as_at && dash.filters.as_at !== dash.today ? 'On leave on {0}' : 'On leave today') | t:(dash.filters?.as_at || '') }}</th><th>{{ 'Last payroll' | t }}</th><th class="n">{{ 'Gross pay' | t }}</th><th class="n">{{ 'Documents ({0} days)' | t:flt.expiry_days }}</th><th class="n">{{ 'Waiting for approval' | t }}</th>
+            <ng-container *ngIf="hasErp()"><th class="n">{{ 'ERP approvals' | t }}</th><th class="n">{{ 'Invoices overdue' | t }}</th><th class="n">{{ 'Bills overdue' | t }}</th><th class="n">{{ 'Low stock' | t }}</th></ng-container><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let c of dash.companies">
               <td><b>{{ c.company }}</b><div class="zg-err-s" *ngIf="c.error">{{ c.error }}</div></td>
-              <td class="n">{{ c.employees }}</td><td class="n">{{ c.joiners }}</td><td class="n">{{ c.leavers }}</td><td class="n">{{ c.on_leave }}</td>
-              <td>{{ c.payroll_month || '–' }}</td><td class="n">{{ c.payroll_month ? money(c.payroll_gross) + (c.currency ? ' ' + c.currency : '') : '–' }}</td>
-              <td class="n">{{ c.documents_30 }}</td><td class="n">{{ c.approvals }}</td>
+              <td class="n"><a class="zg-dl" (click)="drill('employees', c.schema_name)">{{ c.employees }}</a></td><td class="n"><a class="zg-dl" (click)="drill('joiners', c.schema_name)">{{ c.joiners }}</a></td>
+              <td class="n"><a class="zg-dl" (click)="drill('leavers', c.schema_name)">{{ c.leavers }}</a></td><td class="n"><a class="zg-dl" (click)="drill('on_leave', c.schema_name)">{{ c.on_leave }}</a></td>
+              <td>{{ c.payroll_month || '–' }}</td><td class="n"><a class="zg-dl" *ngIf="c.payroll_month" (click)="drill('payroll_gross', c.schema_name)">{{ money(c.payroll_gross) + (c.currency ? ' ' + c.currency : '') }}</a><span *ngIf="!c.payroll_month">–</span></td>
+              <td class="n"><a class="zg-dl" (click)="drill('documents_30', c.schema_name)">{{ c.documents_30 }}</a></td><td class="n"><a class="zg-dl" (click)="drill('approvals', c.schema_name)">{{ c.approvals }}</a></td>
+              <ng-container *ngIf="hasErp()"><td class="n"><a class="zg-dl" [class.warn]="c.erp_approvals" (click)="drill('erp_approvals', c.schema_name)">{{ c.erp_approvals || 0 }}</a></td>
+                <td class="n"><a class="zg-dl" [class.warn]="c.overdue_receivables_n" (click)="drill('overdue_receivables', c.schema_name)">{{ c.overdue_receivables_n || 0 }}</a><div class="zg-muted s" *ngIf="c.overdue_receivables">{{ money(c.overdue_receivables) }} {{ c.currency }}</div></td>
+                <td class="n"><a class="zg-dl" [class.warn]="c.overdue_payables_n" (click)="drill('overdue_payables', c.schema_name)">{{ c.overdue_payables_n || 0 }}</a><div class="zg-muted s" *ngIf="c.overdue_payables">{{ money(c.overdue_payables) }} {{ c.currency }}</div></td>
+                <td class="n"><a class="zg-dl" [class.warn]="c.low_stock" (click)="drill('low_stock', c.schema_name)">{{ c.low_stock || 0 }}</a></td></ng-container>
               <td class="r"><button type="button" class="zg-link" *ngIf="group.role !== 'viewer'" (click)="openCompany(c.schema_name)">{{ 'Open (button)' | t }}</button></td>
             </tr>
           </tbody>
           <tfoot><tr><td>{{ 'Group total' | t }}</td><td class="n">{{ dash.total.employees }}</td><td class="n">{{ dash.total.joiners }}</td><td class="n">{{ dash.total.leavers }}</td>
-            <td class="n">{{ dash.total.on_leave }}</td><td></td><td class="n">{{ money(dash.total.payroll_gross) }} {{ dash.currency }}</td><td class="n">{{ dash.total.documents_30 }}</td><td class="n">{{ dash.total.approvals }}</td><td></td></tr></tfoot>
+            <td class="n">{{ dash.total.on_leave }}</td><td></td><td class="n">{{ money(dash.total.payroll_gross) }} {{ dash.currency }}</td><td class="n">{{ dash.total.documents_30 }}</td><td class="n">{{ dash.total.approvals }}</td>
+            <ng-container *ngIf="hasErp()"><td class="n">{{ dash.total.erp_approvals || 0 }}</td><td class="n">{{ dash.total.overdue_receivables_n || 0 }}</td><td class="n">{{ dash.total.overdue_payables_n || 0 }}</td><td class="n">{{ dash.total.low_stock || 0 }}</td></ng-container><td></td></tr></tfoot>
         </table></div>
       </ng-container>
       <p class="zg-muted" *ngIf="!dash && busy">{{ 'Reading the companies…' | t }}</p>
@@ -52,17 +100,20 @@
     <!-- ================= v1.53.0 payroll in one currency -->
     <section *ngIf="tab === 'cost' && group?.features"><z-group-cost [key]="key"></z-group-cost></section>
 
+    <!-- ================= v1.106.0 the group's ERP: finance, documents, master data, inter-company, assets, group approvals, access -->
+    <z-group-erp *ngIf="group?.features && erpTabs.includes(tab)" [key]="key" [view]="tab" [group]="group" [openCompany]="openFn" [drill]="drillFn" [filterQs]="finQs"></z-group-erp>
+
     <!-- ================= approvals -->
     <section *ngIf="tab === 'inbox'">
       <div class="zg-head"><h1>{{ 'Waiting for my approval' | t }}</h1><button type="button" class="zg-btn" (click)="loadInbox()" [disabled]="busy">{{ 'Refresh' | t }}</button></div>
-      <p class="zg-muted">{{ 'Requests of every company of the group where you approve. Open takes you to the request in its company.' | t }}</p>
+      <p class="zg-muted">{{ 'Requests and documents (purchase and sales orders, journal entries, write-offs, credit approvals) of every company of the group where you approve. Open takes you to it in its company.' | t }}</p>
       <p class="zg-empty" *ngIf="inbox && !inbox.items.length">{{ 'Nothing is waiting for your approval.' | t }}</p>
       <div class="zg-table" *ngIf="inbox?.items.length"><table>
         <thead><tr><th>{{ 'Company' | t }}</th><th>{{ 'Type' | t }}</th><th>{{ 'Employee' | t }}</th><th>{{ 'Request' | t }}</th><th>{{ 'Waiting' | t }}</th><th></th></tr></thead>
         <tbody><tr *ngFor="let i of inbox.items">
           <td>{{ i.company }}</td><td>{{ i.module_label || i.module }}</td><td>{{ i.employee }}<div class="zg-muted s">{{ i.employee_code }}</div></td>
           <td>{{ i.summary }}<div class="zg-muted s" *ngIf="i.document_number">{{ i.document_number }}</div></td><td>{{ age(i.date) }}</td>
-          <td class="r"><button type="button" class="zg-btn pri sm" (click)="openApproval(i)">{{ 'Open (button)' | t }}</button></td>
+          <td class="r"><button type="button" class="zg-btn pri sm" (click)="i.route ? openCompany(i.schema_name, i.route) : openApproval(i)">{{ 'Open (button)' | t }}</button></td>
         </tr></tbody>
       </table></div>
     </section>
@@ -76,7 +127,8 @@
         <li *ngFor="let n of feed.items" [class.unread]="!n.is_read">
           <span class="zg-co">{{ n.company }}</span>
           <div><b>{{ n.title }}</b><p>{{ n.message }}</p><small>{{ n.created_at | zdate:'datetime' }}<span *ngIf="n.branch"> · {{ n.branch }}</span></small></div>
-          <button type="button" class="zg-link" (click)="openCompany(n.schema_name)">{{ 'Open company' | t }}</button>
+          <button type="button" class="zg-link" *ngIf="!n.is_read" (click)="readOne(n)">{{ 'Mark as read' | t }}</button>
+          <button type="button" class="zg-link" (click)="readOne(n); openCompany(n.schema_name, n.link || '/main-sidebar/home')">{{ 'Open company' | t }}</button>
         </li>
       </ul>
     </section>
@@ -185,7 +237,7 @@
       <p class="zg-muted">{{ 'Group HR head: every company of the group, with HR Manager rights in the companies they do not work in yet, the approval inbox, copy settings and transfers. Group viewer: the group dashboard and reports only.' | t }}</p>
       <div class="zg-form">
         <label>{{ 'User' | t }}<select [(ngModel)]="roleUser"><option value="">–</option><option *ngFor="let m of members" [ngValue]="m.id">{{ m.email }}</option></select></label>
-        <label>{{ 'Role' | t }}<select [(ngModel)]="roleKind"><option value="hr_head">{{ 'Group HR head' | t }}</option><option value="viewer">{{ 'Group viewer' | t }}</option></select></label>
+        <label>{{ 'Role' | t }}<select [(ngModel)]="roleKind"><option value="hr_head">{{ 'Group HR head' | t }}</option><option value="finance">{{ 'Group finance head' | t }}</option><option value="viewer">{{ 'Group viewer' | t }}</option></select></label>
         <button type="button" class="zg-btn pri" (click)="addRole()" [disabled]="busy || !roleUser">{{ 'Give the role' | t }}</button>
         <span class="zg-ok-s" *ngIf="roleMsg">{{ roleMsg }}</span>
       </div>
@@ -198,3 +250,25 @@
     </section>
   </main>
 </div>
+
+<!-- v1.106.1 drill-down: the rows behind a figure, each opening in its company -->
+<div class="zg-drill-back" *ngIf="dr" (click)="dr = null"></div>
+<aside class="zg-drill" *ngIf="dr" role="dialog" aria-modal="true">
+  <div class="zg-head"><h1>{{ dr.title }}<span class="zg-muted s" *ngIf="dr.company"> · {{ dr.company }}</span></h1>
+    <span><button type="button" class="zg-btn" *ngIf="dr.rows?.length" (click)="drillExcel()">{{ 'Excel' | t }}</button>
+    <button type="button" class="zg-btn" (click)="dr = null">{{ 'Close' | t }}</button></span></div>
+  <p class="zg-muted" *ngIf="dr.busy">{{ 'Reading the companies…' | t }}</p>
+  <ng-container *ngIf="!dr.busy">
+    <p class="zg-muted">{{ '{0} rows' | t:dr.count }}<span *ngIf="dr.currencies?.length"> · {{ "Amounts in each company's own currency" | t }} ({{ dr.currencies.join(', ') }})</span><span *ngIf="dr.count > 1000"> · {{ 'The first 1,000 rows are shown – Excel has them all.' | t }}</span></p>
+    <div class="zg-err" *ngFor="let e of dr.errors">{{ e.company }}: {{ e.error }}</div>
+    <p class="zg-empty" *ngIf="!dr.rows?.length">{{ 'Nothing to show.' | t }}</p>
+    <div class="zg-table tall" *ngIf="dr.rows?.length"><table>
+      <thead><tr><th *ngFor="let c of dr.columns" [class.n]="isNum(c)">{{ c.label }}</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let r of drillRows()">
+        <td *ngFor="let c of dr.columns" [class.n]="isNum(c)">{{ drillCell(r, c) }}</td>
+        <td class="r"><button type="button" class="zg-link" *ngIf="r.route && group?.role !== 'viewer'" (click)="openCompany(r._schema, r.route)">{{ 'Open in company' | t }}</button></td>
+      </tr></tbody>
+      <tfoot *ngIf="drillTotals()"><tr><td *ngFor="let c of dr.columns; let i = index" [class.n]="isNum(c)">{{ i === 0 ? ('Total' | t) : (drillTotals()[c.key] !== undefined ? money2(drillTotals()[c.key]) : '') }}</td><td></td></tr></tfoot>
+    </table></div>
+  </ng-container>
+</aside>

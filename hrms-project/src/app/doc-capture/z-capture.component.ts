@@ -115,6 +115,8 @@ const KIND_UI: Record<string, { icon: string; who: string; hint: string }> = {
 
       <div class="zc-grid">
         <label>Create<select [(ngModel)]="target" data-capture-target><option *ngFor="let t of targets()" [value]="t.value">{{ t.label }}</option></select></label>
+        <label *ngIf="target === 'bill'">Purchase order<select [(ngModel)]="poId"><option [ngValue]="null">Find it from the document</option><option *ngFor="let r of meta?.orders" [ngValue]="r.id">{{ r.label }}</option></select></label>
+        <label *ngIf="target === 'bill'">Invoice date<input type="date" [(ngModel)]="p.date"></label>
         <label *ngIf="target === 'rfq_quote'">RFQ<select [(ngModel)]="rfqId"><option [ngValue]="null">Choose…</option><option *ngFor="let r of meta?.rfqs" [ngValue]="r.id">{{ r.label }}</option></select></label>
         <label *ngIf="target !== 'request' && target !== 'rfq' && kind !== 'price_list'">{{ kind === 'sales_order' ? 'Customer PO no.' : (kind.startsWith('purchase') ? "Supplier's ref." : 'Their reference') }}<input [(ngModel)]="p.reference"></label>
         <label *ngIf="kind === 'sales_quote' || kind === 'sales_order'">Date<input type="date" [(ngModel)]="p.date"></label>
@@ -298,6 +300,7 @@ export class ZCaptureComponent implements OnInit, OnDestroy {
   p: any = null;
   target = '';
   rfqId: number | null = null;
+  poId: number | null = null;   // v1.96.0 (#242) the purchase order a supplier bill is matched to
   department = '';
   done: any = null;
   fileUrl = '';
@@ -338,7 +341,7 @@ export class ZCaptureComponent implements OnInit, OnDestroy {
   drop(ev: DragEvent): void { ev.preventDefault(); this.over = false; this.file = ev.dataTransfer?.files?.[0] || null; }
   targets(): any[] { return (this.meta?.kinds || []).find((k: any) => k.value === this.kind)?.targets || []; }
   targetLabel(): string { return (this.targets().find(t => t.value === this.target)?.label || '').replace(/ \(.*\)$/, '').toLowerCase(); }
-  needItem(): boolean { return ['request', 'rfq', 'rfq_quote', 'price_list'].includes(this.target); }
+  needItem(): boolean { return ['request', 'rfq', 'rfq_quote', 'price_list', 'bill'].includes(this.target); }
   updatePrices = true;
   stLabel(s: string): string { return ({ matched: 'Matched', check: 'Check', none: 'Not found', new: 'Not found' } as any)[s] || s; }
   count(s: string): number { return (this.p?.lines || []).filter((l: any) => !l.skip && l.item.status === s).length; }
@@ -460,7 +463,7 @@ export class ZCaptureComponent implements OnInit, OnDestroy {
     const body: any = {
       target: this.target, partner_id: this.newPartner ? null : this.partnerId, new_partner: this.newPartner ? this.np : null,
       reference: this.p.reference, date: this.p.date, valid_until: this.p.valid_until, delivery_date: this.p.delivery_date, currency: this.p.currency,
-      notes: this.p.notes, lead_days: this.p.lead_days, rfq_id: this.rfqId, department: this.department,
+      notes: this.p.notes, lead_days: this.p.lead_days, rfq_id: this.rfqId, po_id: this.poId, department: this.department,
       valid_from: this.p.valid_from, update_prices: this.kind === 'purchase_quote' && this.updatePrices && !!this.meta?.can_update_prices,
       lines: this.p.lines.map((l: any) => ({ n: l.n, product: l.newItem ? null : l.pid, description: l.description || l.code, qty: l.qty, price: l.price,
                                              discount_pct: l.discount_pct, skip: l.skip, changed: !!l.changed, code: l.code, min_qty: l.min_qty || 0,

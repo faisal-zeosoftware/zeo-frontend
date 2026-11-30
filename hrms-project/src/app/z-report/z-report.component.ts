@@ -16,6 +16,7 @@ import { ZLocationService } from '../shared-ui/z-location.service';   // v1.31.1
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 reports
 import { ZReportChartComponent } from './z-report-chart.component';   // v1.62.0 reports
 import { exportCsv, exportExcel } from '../shared-ui/z-export';   // v1.79.1 a long report: export of every row
+import { ALL_APPS } from '../shared-ui/menu-config';   // v1.105.8 the menu's name of a report while it runs
 
 // v1.62.0 reports: fmt / status / long / hidden come from the report centre (DashboardManagement/report_present.py)
 interface Col { key: string; label: string; type: 'text' | 'number' | 'date'; fmt?: string; status?: boolean; long?: boolean; hidden?: boolean; daycode?: boolean; nowrap?: boolean; }
@@ -52,7 +53,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
   asOf: string | null = null;   // v1.20.2: snapshot reports (gratuity) as of a date
   colMode: string | null = null;   // v1.73.7 payroll reports: 'category' (default) | 'item'
   colPick = '';
-  colLabels: string[] = ['Payroll category', 'Salary item'];
+  colLabels: string[] = ['Payroll category', 'Salary component'];
   from = '';
   to = '';
   preset = '';
@@ -120,10 +121,29 @@ export class ZReportComponent implements OnInit, OnDestroy {
   visaAll(): void { this.visaPick = []; this.visaGo(); }
   private visaGo(): void { this.router.navigate([], { relativeTo: this.route, queryParams: { visa: this.visaPick.length ? this.visaPick.join(',') : null }, queryParamsHandling: 'merge', replaceUrl: true }); }
 
+  /** v1.105.8 the report's name in the menu (shown while it runs) */
+  private static names: Map<string, string> | null = null;
+  static menuName(key: string): string {
+    if (!ZReportComponent.names) {
+      ZReportComponent.names = new Map();
+      for (const a of ALL_APPS) { for (const sec of a.sections || []) { for (const it of sec.items || []) {
+        const m = /\/report-options\/r\/([^/?#]+)/.exec(it.link || '');
+        if (m && !ZReportComponent.names.has(m[1])) { ZReportComponent.names.set(m[1], it.label); }
+      } } }
+    }
+    return ZReportComponent.names.get(key) || '';
+  }
+
   ngOnInit(): void {
     this.subs.push(combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([p, q]) => {
       const nk = p.get('key') || '';
-      if (nk !== this.key) { this.dashOpen = false; this.dashPick = null; this.menuOpen = false; this.moreTotals = false; this.showZero = false; }   // v1.62.0 reports (P3-2)
+      if (nk !== this.key) {
+        this.dashOpen = false; this.dashPick = null; this.menuOpen = false; this.moreTotals = false; this.showZero = false;   // v1.62.0 reports (P3-2)
+        // v1.105.8 another report picked: the last one's title, columns and rows go at once – they stayed on screen while the new
+        // report ran, so a click on Cost of production orders still showed Planning by role ("every option opens the same screen")
+        this.title = i18nT(ZReportComponent.menuName(nk) || 'Report'); this.description = ''; this.all = []; this.columns = []; this.ui = {};
+        this.notes = []; this.filterKeys = []; this.serverTotals = {}; this.paged = null; this.pagedRows = []; this.pagedCount = 0;
+      }
       this.key = nk; this.note = ''; this.fav = zrepGet('fav').includes(nk);
       this.noDefaults = q.get('all') === '1';
       this.from = q.get('from') || ''; this.to = q.get('to') || ''; this.preset = '';
@@ -223,7 +243,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.repOpts = d.options || null;   // v1.79.3 report options (buttons)
       this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period;
       // v1.67.17: a report whose description says "up to N months" never accepts a year – hide This year / Last year from the start
-      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary item']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
+      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary component']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
       if (d.period) { this.from = d.period.from; this.to = d.period.to; }
       this.preset = this.presets.find(p => { const [a, b] = this.range(p.k); return a === this.from && b === this.to; })?.k || '';
       this.columns = i18nLocalize(cpServerFields(d.columns || [], this.cp)); this.all = d.rows; this.serverTotals = d.totals || {};
@@ -506,6 +526,14 @@ export class ZReportComponent implements OnInit, OnDestroy {
     this.router.navigate([], { relativeTo: this.route, queryParams: q });
   }
 
+  /** v1.105.4 drill-down from the chart: the rows of the bar clicked (as the filter row: f_<column>=value, shared by the address) */
+  chartPick(f: Record<string, string>): void {
+    const q: Record<string, string> = { ...this.route.snapshot.queryParams };
+    for (const [k, v] of Object.entries(f)) { if (k === 'nz') { q['nz'] = v; } else { q['f_' + k] = v; } }
+    if (this.from && this.to) { q['from'] = this.from; q['to'] = this.to; }
+    this.router.navigate([], { relativeTo: this.route, queryParams: q });
+  }
+
   get nzLabel(): string { return this.columns.find(c => c.key === this.nz)?.label || this.nz; }
 
   /** Show all rows of the report again (keep the period). */
@@ -564,6 +592,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
   /** v1.62.0 reports: money with 2 decimals, % with 1 decimal and the sign, counts without decimals – thousands separators. */
   num(v: number, f?: string): string {
     if (typeof v !== 'number') { return String(v ?? ''); }
+    if (Math.abs(v) < 0.005) { v = 0; }   // v1.105.3 a total that adds up to nothing showed "-0.00" (the closing column of the trial balance)
     if (f === 'money') { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     if (f === 'pct') { return v.toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%'; }
     if (f === 'int') { return v.toLocaleString('en-US', { maximumFractionDigits: 0 }); }

@@ -7,7 +7,8 @@
  */
 export type ZToastKind = 'ok' | 'err' | 'info';
 
-const BAD = /\b(fail|failed|error|errors|could not|couldn't|cannot|can't|not allowed|invalid|required|denied|refused|missing|not found|wrong|already exists|unable|please (select|enter|fill|choose|provide)|must|exceed|no permission|do not have)\b/i;
+const BAD = /\b(fail|failed|error|errors|could not|couldn't|cannot|can't|not allowed|invalid|required|denied|refused|missing|not found|wrong|already exists|unable|please (select|enter|fill|choose|provide)|must|exceed|no permission|do not have|nothing (was|were) saved|not saved|need fixing|was not accepted)\b/i;
+// v1.105.2: "… – nothing was saved: Row 2: …" (an older bulk upload that refused the file) was shown green as a success.
 const GOOD = /\b(success|successfully|saved|created|added|updated|deleted|removed|approved|rejected|submitted|sent|done|uploaded|imported|completed|assigned|generated|cancelled|restored|published|copied)\b/i;
 const KEY = 'zeo_toast_queue';
 let host: HTMLElement | null = null;

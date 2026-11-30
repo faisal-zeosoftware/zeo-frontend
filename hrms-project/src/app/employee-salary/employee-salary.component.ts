@@ -307,6 +307,7 @@ CreatePayStructure(): void {
       this.registerButtonClicked = false;   // v1.67.19: close the form and show the new line
       this.closeapplicationModal();
       this.loadEmp();
+      this.refreshRows();   // v1.86.1 (BUG-003): the table shows the new assignment at once (it needed a page reload)
     },
     (error) => {
       console.error('Added failed', error);
@@ -527,8 +528,8 @@ updateEmployeeSalary(): void {
     (response) => {
       alert('Employee salary  updated successfully!');
       this.closeEditModal();
-      // this.loadLAsset(); 
-      window.location.reload();
+      this.assignFor = null;
+      this.refreshRows();   // v1.86.1 (BUG-004): the table again, without a page reload
     },
 (error) => {
   console.error('Error updating asset:', error);
@@ -548,6 +549,18 @@ updateEmployeeSalary(): void {
 }
   );
 }
+
+  /** v1.86.1 (BUG-003): read the assignments again (the table) */
+  refreshRows(): void {
+    const schema = this.currentSchema || localStorage.getItem('selectedSchema') || '';
+    if (schema) { this.fetchEmployeesSalary(schema, this.currentBranchIds || []); }
+  }
+
+  /** v1.86.1 (BUG-004): every assignment of one employee – active or not – with Edit (an assignment saved without "Active" could
+   *  not be opened again: the table shows amounts only) */
+  assignFor: any = null;
+  openAssignments(emp: any): void { this.assignFor = emp; }
+  closeAssignments(): void { this.assignFor = null; }
 
   closeEditModal(): void {
     this.isEditModalOpen = false;

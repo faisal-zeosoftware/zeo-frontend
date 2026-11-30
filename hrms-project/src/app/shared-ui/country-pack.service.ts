@@ -75,6 +75,7 @@ const CACHE_PREFIX = 'zeoCountryPack:';
 
 let CURRENT: CountryPack = AE_PACK;
 let TEXT_RE: RegExp | null = null;
+let DONE_RE: RegExp | null = null;   // v1.104.0 the company's terms already in a caption
 let TEXT_MAP: Map<string, string> = new Map();
 
 function lcFirst(s: string): string { return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
@@ -124,6 +125,7 @@ function buildText(p: CountryPack): void {
   if (changed('nationals_plural')) { add('UAE nationals', L('nationals_plural')); }
   if (changed('nationals')) { add('UAE National', L('nationals')); }
   if (changed('states')) { add('States / emirates', L('states')); }
+  if (changed('wps')) { add('WPS transfer', L('wps')); }   // v1.104.0 "WPS transfer list" → "Salary bank transfer list" (not "… transfer transfer list")
   if (p.pack !== 'AE') {
     add('Emiratisation', 'Nationalisation'); add('Nafis / Emiratisation position', 'Nationalisation position');
     add('Nafis position', 'Nationalisation position');
@@ -135,6 +137,11 @@ function buildText(p: CountryPack): void {
   }
   if (p.currency.code && p.currency.code !== 'AED') { m.set('AED', p.currency.code); }
   TEXT_MAP = m;
+  // v1.104.0 the terms put in, longest first – a caption already in the company's terms is not changed again (a caption passes the pipe and the
+  // page translation: "Gratuity" became "Gratuity (Payment of Gratuity Act) (Payment of Gratuity (Payment of Gratuity Act) Act)")
+  DONE_RE = null;
+  const outs = Array.from(new Set(Array.from(m.values()).filter(v => v && !m.has(v)))).sort((a, b) => b.length - a.length).map(esc);
+  if (outs.length) { DONE_RE = new RegExp('(?<![A-Za-z])(' + outs.join('|') + ')(?![A-Za-z])', 'g'); }
   if (!m.size) { TEXT_RE = null; return; }
   const keys = Array.from(m.keys()).sort((a, b) => b.length - a.length).map(esc);
   // "Emirates" in "Emirates NBD" (a bank) is not a region
@@ -150,7 +157,10 @@ export function cpText(s: any, keepCurrency = false): string {
   if (s === null || s === undefined) { return ''; }
   const t = String(s);
   if (!TEXT_RE) { return t; }
-  return t.replace(TEXT_RE, (x: string) => (keepCurrency && x === 'AED') ? x : (TEXT_MAP.get(x) ?? x));
+  const done: [number, number][] = [];
+  if (DONE_RE) { DONE_RE.lastIndex = 0; let d: RegExpExecArray | null; while ((d = DONE_RE.exec(t)) !== null) { done.push([d.index, d.index + d[0].length]); } }
+  return t.replace(TEXT_RE, (x: string, _g: string, at: number) =>
+    (keepCurrency && x === 'AED') || done.some(([a, b]) => at >= a && at < b) ? x : (TEXT_MAP.get(x) ?? x));
 }
 
 /** "AED 1,250.00" in the company currency. digits: Angular digitsInfo ('1.0-0') or a decimals count. */

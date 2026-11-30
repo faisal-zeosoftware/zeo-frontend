@@ -25,13 +25,13 @@ export const TOURS: Tour[] = [
     { sel: '[data-strip]', title: 'Needs your action', text: 'Only what you must act on today. Each tile opens the rows behind it.' },
     { sel: '[data-cmd=help]', title: 'Help is here', text: "Keyboard shortcuts, what's new in this version and this tour again." },
   ] },
-  { id: 'list', title: 'Working with lists', match: /^\/main-sidebar\/zeo-[a-z]+\/r\/[\w-]+(\?|$)/, steps: [
+  { id: 'list', title: 'Working with lists', match: /^\/main-sidebar\/zeo-[a-z]+(?:-[a-z]+)*\/r\/[\w-]+(\?|$)/, steps: [
     { sel: '.zl-search', title: 'Search and filter', text: 'Type to search. Pick a suggestion to filter by a field; filters show as chips you can remove.' },
     { sel: '[data-menu=views]', title: 'Saved views', text: 'Save the search, filters, grouping and columns as a view – for you, everyone or a team.' },
     { sel: '[data-menu=columns]', title: 'Columns, totals and colours', text: 'Choose the columns, add a totals row, colour rows by a rule and switch on editing cells with a double-click.' },
     { sel: '.ex-actions .ex-btn.primary', title: 'New record', text: 'Create a record here, or from anywhere with the + button.' },
   ] },
-  { id: 'record', title: 'A record', match: /^\/main-sidebar\/zeo-[a-z]+\/r\/[\w-]+\/\d+/, steps: [
+  { id: 'record', title: 'A record', match: /^\/main-sidebar\/zeo-[a-z]+(?:-[a-z]+)*\/r\/[\w-]+\/\d+/, steps: [
     { sel: '.zr-star', title: 'Star it', text: 'Starred records are on your home page and in the app launcher.' },
     { sel: '.zr-fol', title: 'Followers', text: 'Followers get the messages and changes of this record. You follow what you create or are assigned to.' },
     { sel: '.zr-bar', title: 'Notes, messages and activities', text: 'Log a note (with voice or a photo), send a message, plan an activity or set a reminder for yourself. @mention a colleague to tell them.' },

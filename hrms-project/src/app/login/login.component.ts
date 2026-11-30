@@ -116,9 +116,11 @@ export class LoginComponent implements OnInit {
   version = APP_VERSION;
   appGroups = [   // v1.79.5: every app by group (ZeoApps.services.APPS) – ERP (Accounting and the supply apps), Operations, HR and payroll
     { key: 'erp', name: 'ERP', apps: [{ icon: 'account_balance', name: 'Accounting' }, { icon: 'point_of_sale', name: 'Sales' },
-      { icon: 'shopping_cart', name: 'Purchase' }, { icon: 'warehouse', name: 'Inventory' }, { icon: 'precision_manufacturing', name: 'Manufacturing' }] },
-    { key: 'ops', name: 'Operations', apps: [{ icon: 'account_tree', name: 'Projects' }, { icon: 'handshake', name: 'CRM' }, { icon: 'apartment', name: 'Property' },
-      { icon: 'build', name: 'Maintenance' }, { icon: 'inventory_2', name: 'Asset Management' }, { icon: 'health_and_safety', name: 'HSE' }] },
+      { icon: 'shopping_cart', name: 'Purchase' }, { icon: 'warehouse', name: 'Inventory' }, { icon: 'precision_manufacturing', name: 'Manufacturing' }, { icon: 'storefront', name: 'POS' }] },
+    // v1.105.6: Property, Garage and HSE are the Industry apps
+    { key: 'ops', name: 'Operations', apps: [{ icon: 'account_tree', name: 'Projects' }, { icon: 'handshake', name: 'CRM' }, { icon: 'request_quote', name: 'Job Costing' },
+      { icon: 'build', name: 'Maintenance' }, { icon: 'inventory_2', name: 'Asset Management' }, { icon: 'folder_copy', name: 'Documents' }] },
+    { key: 'industry', name: 'Industry apps', apps: [{ icon: 'apartment', name: 'Property' }, { icon: 'car_repair', name: 'Garage' }, { icon: 'health_and_safety', name: 'HSE' }] },
     { key: 'hr', name: 'HR and payroll', apps: [{ icon: 'groups', name: 'HR' }, { icon: 'payments', name: 'Payroll' }, { icon: 'diversity_3', name: 'People' }] },
   ];
   private say(msg: string): void { this.error = i18nT(msg); this.notice = ''; }
@@ -195,6 +197,9 @@ togglePassword() {
   
           // If credentials validated → get user_id
           const validatedUserId = res.user_id;
+          // v1.86.1 the e-mail code only on a new device, network or country (the server says what is new)
+          this.otpNeeded = res?.otp_needed !== false;
+          this.otpWhy = Array.isArray(res?.otp_why) ? res.otp_why : [];
   
           // Step 2 → Login to get token
           this.authService.login(this.password, this.username).subscribe(
@@ -259,6 +264,11 @@ togglePassword() {
                   // **************************************************
                   // is_superuser = false AND is_ess = null/false
                   this.userId = loggedUserId;
+                  if (!this.otpNeeded) {   // v1.86.1 known device, network and country – no code (as Zoho's trusted browsers)
+                    this.afterLoginRedirect();
+                    return;
+                  }
+                  this.notice = this.otpWhyText();
                   this.step = 2;  // Move to OTP send step
                   
   
@@ -291,6 +301,16 @@ togglePassword() {
   // hbsjdfb
   
   
+  otpNeeded = true;
+  otpWhy: string[] = [];
+  /** v1.86.1 why the code is asked: a new device, network or country */
+  otpWhyText(): string {
+    const w = this.otpWhy;
+    if (!w.length) { return ''; }
+    const parts = w.map(x => x === 'device' ? i18nT('a new device or browser') : x === 'country' ? i18nT('a new country') : i18nT('a new network'));
+    return i18nT('Sign-in from {0} – we send a code to confirm it is you.', [parts.join(', ')]);
+  }
+
   sendOtp() {
       this.isLoading = true;
 

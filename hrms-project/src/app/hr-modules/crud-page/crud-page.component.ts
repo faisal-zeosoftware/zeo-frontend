@@ -43,6 +43,7 @@ export class CrudPageComponent implements OnInit {
 
   page = 1;
   pageSize = 100000; // paging, search, filters and export come from the shared list bar (z-list)
+  readonly bigLimit = 1000;   // v1.105.2 more rows than this (Daily attendance of 7,000 employees: 30 s to draw): drawn 1,000 at a time
 
   // form modal
   formOpen = false;
@@ -149,6 +150,8 @@ export class CrudPageComponent implements OnInit {
     this.api.list(this.config.endpoint, this.filters).subscribe({
       next: rows => {
         this.rows = this.config.sortRows ? [...rows].sort(this.config.sortRows) : rows;   // v1.62.0 talent-ops
+        this.pageSize = this.rows.length > this.bigLimit ? this.bigLimit : 100000;   // v1.105.2
+        if (this.page > this.pageCount) { this.page = 1; }
         this.loading = false;
         if (this.detail) {
           const fresh = rows.find(r => r.id === this.detail.id);
@@ -182,6 +185,8 @@ export class CrudPageComponent implements OnInit {
     const start = (this.page - 1) * this.pageSize;
     return this.filteredRows.slice(start, start + this.pageSize);
   }
+
+  bigEnd(): string { return Math.min(this.page * this.pageSize, this.filteredRows.length).toLocaleString(); }   // v1.105.2
 
   get pageCount(): number {
     return Math.max(1, Math.ceil(this.filteredRows.length / this.pageSize));

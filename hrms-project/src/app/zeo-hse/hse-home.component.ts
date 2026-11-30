@@ -299,8 +299,12 @@ export class HseHomeComponent implements OnInit {
   constructor(private api: HseApiService, private router: Router, private route: ActivatedRoute, private zlist6: ZListService) { dashboardsAllowed(this.zlist6).then(ok => { this.dashOk = ok; }); }
 
   async ngOnInit(): Promise<void> {
-    const r = this.route.snapshot.paramMap.get('report') || this.route.snapshot.queryParamMap.get('report');
-    if (r) this.reporting = r;
+    // v1.105.8 Report an incident → Report an observation is the same page with another report: follow the route, not its
+    // first snapshot (the form stayed on the first kind)
+    this.route.paramMap.subscribe(pm => {
+      const r = pm.get('report') || this.route.snapshot.queryParamMap.get('report');
+      this.reporting = r || this.reporting;
+    });
     try {
       this.lk = await this.api.lookups();
       this.my = await this.api.get('my/');

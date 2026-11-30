@@ -40,3 +40,21 @@
 
 /* v1.67.3 (apps) what an app needs */
 .cc-needs { margin-inline-start: 4px; font-size: 11.5px; color: #5b4ff5; font-weight: 600; }
+
+/* v1.105.6 approvals, console settings, app groups */
+.cc-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-inline-start: 6px; border-radius: 9px; background: #E5484D; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.cc-grp td { background: #F4F5FA; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6B7185; }
+.cc-set { display: grid; gap: 16px; max-width: 760px; }
+.cc-switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.cc-switch input { margin-top: 3px; width: 18px; height: 18px; }
+.cc-switch b { display: block; color: #1B1640; }
+.cc-switch small, .cc-f small { display: block; color: #6B7185; font-size: 12px; line-height: 1.4; }
+.cc-f { display: grid; gap: 4px; }
+.cc-f span { font-weight: 600; font-size: 13px; }
+.cc-f input { padding: 8px 10px; border: 1px solid #D6D9E4; border-radius: 8px; max-width: 420px; }
+.cc-req-act { white-space: nowrap; }
+.cc-req-act .lp-btn { margin-inline-end: 6px; }
+table.cc-apps { display: table; }   /* v1.105.6: the licence table (the flex row is for the Enterprise form) */
+.cc-switch input { flex: none; }
+.cc-set .lp-act { display: flex; align-items: center; gap: 12px; }
+.cc-set .lp-act small { color: #6B7185; font-size: 12px; }

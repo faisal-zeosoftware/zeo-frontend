@@ -8,7 +8,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { ZSuiteService } from './z-suite.service';
 import { ZRecordService } from './z-record.service';
 
-interface Msg { role: 'user' | 'assistant'; content: string; html?: SafeHtml; links?: { label: string; url: string }[]; error?: boolean; }
+interface Msg { role: 'user' | 'assistant'; content: string; html?: SafeHtml; links?: { label: string; url: string }[]; error?: boolean; cards?: any[]; files?: any[]; attached?: string[]; }
 
 /** Only links into the app are kept; everything else is shown as text. */
 const SAFE_LINK = /^\/main-sidebar\/[\w\-./?=&%|()+,:]*$/;
@@ -112,8 +112,27 @@ export function renderAnswer(md: string): string {
         <button type="button" class="za-sug" *ngFor="let s of suggestions" (click)="send(s)">{{ s }}</button>
       </div>
       <div *ngFor="let m of msgs" [class]="'za-msg ' + m.role + (m.error ? ' err' : '')" dir="auto">
-        <div *ngIf="m.role === 'user'">{{ m.content }}</div>
+        <div *ngIf="m.role === 'user'">{{ m.content }}<div class="za-files" *ngIf="m.attached?.length"><span *ngFor="let f of m.attached">📎 {{ f }}</span></div></div>
         <div *ngIf="m.role === 'assistant'" class="za-md" [innerHTML]="m.html" (click)="linkClick($event)"></div>
+        <!-- v1.81.0 (#220) the AI agent's drafts: checked and confirmed here, on the screen the user is on -->
+        <div class="za-card za-dl" *ngFor="let c of m.files" data-agent-download>
+          <p class="za-ct">{{ c.title }}</p>
+          <div class="za-cb"><button type="button" class="za-ok" (click)="download(c)" [disabled]="busy">Download PDF</button></div>
+          <p class="za-cm" [class.bad]="c._bad" *ngIf="c._msg" role="status">{{ c._msg }}</p>
+        </div>
+        <div class="za-card" *ngFor="let c of m.cards" [attr.data-state]="c.state">
+          <p class="za-ct">{{ c.title }} <span class="za-st">{{ state(c.state) }}</span></p>
+          <p class="za-cs" *ngIf="c.summary">{{ c.summary }}</p>
+          <div class="za-tw" *ngIf="c.rows?.length"><table><tbody><tr *ngFor="let r of c.rows"><td>{{ r.record }}</td><td>{{ r.after }}</td></tr></tbody></table></div>
+          <ul class="za-cn" *ngIf="c.agent?.notes?.length"><li *ngFor="let n of c.agent.notes">{{ n }}</li></ul>
+          <div class="za-cb">
+            <ng-container *ngIf="c.state === 'preview'">
+              <button type="button" class="za-ok" (click)="act(c, 'confirm')" [disabled]="busy || c.blocked">Confirm</button>
+              <button type="button" (click)="act(c, 'cancel')" [disabled]="busy">Cancel</button></ng-container>
+            <button type="button" *ngIf="c.state === 'applied' && c.undoable" (click)="act(c, 'undo')" [disabled]="busy">Undo</button>
+          </div>
+          <p class="za-cm" [class.bad]="c._bad" *ngIf="c._msg" role="status">{{ c._msg }}</p>
+        </div>
         <div class="za-links" *ngIf="m.links?.length">
           <a *ngFor="let l of m.links" [href]="l.url" (click)="go(l.url, $event)">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>{{ l.label }}</a>
@@ -122,9 +141,11 @@ export function renderAnswer(md: string): string {
       <div class="za-msg assistant za-wait" *ngIf="busy"><span></span><span></span><span></span> Looking it up…</div>
     </div>
 
+    <div class="za-pend" *ngIf="pending.length"><span *ngFor="let u of pending; let i = index">📎 {{ u.name }} <button type="button" (click)="pending.splice(i, 1)" aria-label="Remove the file">×</button></span></div>
     <form class="za-in" (ngSubmit)="send()">
+      <label class="za-att" *ngIf="askzeo" title="Attach a file (a bill, a receipt photo …)">📎<input type="file" (change)="pick($event)" aria-label="Attach a file"></label>
       <textarea #box [(ngModel)]="q" name="q" rows="1" placeholder="Ask a question…" dir="auto" (keydown)="key($event)" [disabled]="busy" aria-label="Your question"></textarea>
-      <button type="submit" [disabled]="busy || !q.trim()" aria-label="Send">
+      <button type="submit" [disabled]="busy || (!q.trim() && !pending.length)" aria-label="Send">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </form>
     <p class="za-foot">Answers use only the data you have access to. Check important figures in the linked report.</p>
@@ -142,6 +163,7 @@ export class ZAskComponent implements OnInit, OnDestroy {
   suggestions: string[] = [];
   askzeo = false;          // v1.71.0 the Ask ZEO app answers
   conv: number | null = null;
+  pending: { id: number; name: string }[] = [];   // v1.81.0 files attached to the next prompt
 
   private sub?: Subscription;
   suite = '';
@@ -179,29 +201,88 @@ export class ZAskComponent implements OnInit, OnDestroy {
     if (this.open) { setTimeout(() => { this.box?.nativeElement.focus(); this.scroll(); }, 50); }
   }
 
-  reset(): void { this.msgs = []; this.q = ''; this.conv = null; setTimeout(() => this.box?.nativeElement.focus(), 30); }
+  reset(): void { this.msgs = []; this.q = ''; this.conv = null; this.pending = []; setTimeout(() => this.box?.nativeElement.focus(), 30); }
+
+  /** v1.81.0 (#220) the screen and the record open on it – "invoice it" on an order means that order. */
+  private context(): { screen: string; record: string } {
+    const path = (this.router.url || '').split('?')[0];
+    const m = path.match(/\/r\/([\w-]+)\/(\d+)/) || path.match(/\/([\w-]+)\/(\d+)(?:\/|$)/);
+    return { screen: path, record: m ? `${m[1]} ${m[2]}` : '' };
+  }
+
+  state(s: string): string {
+    return ({ preview: 'Draft – not done yet', applied: 'Done', undone: 'Undone', failed: 'Failed', cancelled: 'Cancelled', approval: 'Waiting for approval' } as any)[s] || s;
+  }
+
+  async pick(e: Event): Promise<void> {
+    const inp = e.target as HTMLInputElement; const f = inp.files?.[0]; inp.value = '';
+    if (!f) { return; }
+    const fd = new FormData(); fd.append('file', f, f.name);
+    try {
+      const u = await firstValueFrom(this.http.post<any>(`${this.rec.api}/ask-zeo/api/uploads/?schema=${encodeURIComponent(this.schema)}`, fd));
+      this.pending.push({ id: u.id, name: u.name });
+    } catch (er: any) {
+      const t = er?.error?.detail || er?.error?.file || 'The file could not be uploaded.';
+      this.msgs.push({ role: 'assistant', content: String(t), html: this.san.bypassSecurityTrustHtml(renderAnswer(String(t))), error: true });
+    }
+    this.cd.markForCheck();
+  }
+
+  /** v1.81.1 a PDF the agent prepared: fetched with the user's sign-in and saved. */
+  async download(c: any): Promise<void> {
+    if (!/^\/zeo-[a-z]+(?:-[a-z]+)*\/api\/r\/[a-z_]+\/\d+\/pdf\/$/.test(c.url || '')) { return; }
+    c._msg = ''; c._bad = false;
+    try {
+      const b = await firstValueFrom(this.http.get(`${this.rec.api}${c.url}?schema=${encodeURIComponent(this.schema)}`, { responseType: 'blob' }));
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = c.name || 'document.pdf'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      c._msg = 'Downloaded.';
+    } catch { c._msg = 'The PDF could not be downloaded.'; c._bad = true; }
+    this.cd.markForCheck();
+  }
+
+  /** A draft card: confirm, cancel or undo; the card shows the new state. */
+  async act(c: any, action: 'confirm' | 'cancel' | 'undo'): Promise<void> {
+    this.busy = true; c._msg = ''; c._bad = false;
+    try {
+      const d = await firstValueFrom(this.http.post<any>(`${this.rec.api}/ask-zeo/api/changes/${c.id}/${action}/?schema=${encodeURIComponent(this.schema)}`, {}));
+      Object.assign(c, d.card || {});
+      c._msg = action === 'confirm' ? (c.state === 'approval' ? 'Sent to approval – nothing is booked until it is approved.' : 'Done. It is recorded as made via Ask ZEO.')
+        : action === 'undo' ? 'Undone.' : 'Cancelled – nothing was made.';
+      if (action !== 'cancel' && this.context().record) { window.dispatchEvent(new CustomEvent('zeo-reopen-page')); }   // v1.81.1 the open record shows the change
+    } catch (er: any) {
+      if (er?.error?.change) { c.state = er.error.change.state; }
+      c._msg = er?.error?.detail || 'It could not be done.'; c._bad = true;
+    }
+    this.busy = false; this.cd.markForCheck();
+  }
 
   key(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.send(); }
   }
 
   async send(text?: string): Promise<void> {
-    const q = (text ?? this.q).trim();
+    let q = (text ?? this.q).trim();
+    if (!q && this.pending.length) { q = 'Record this bill'; }
     if (!q || this.busy) { return; }
     this.q = '';
-    this.msgs.push({ role: 'user', content: q });
+    const ups = this.pending.map(p => p.id);
+    this.msgs.push({ role: 'user', content: q, attached: this.pending.map(p => p.name) });
+    this.pending = [];
     this.busy = true; this.scroll();
     let branch = '';
     try { branch = (JSON.parse(localStorage.getItem('selectedBranchIds') || '[]') as number[]).join(','); } catch { branch = ''; }
     const history = this.msgs.filter(m => !m.error).map(m => ({ role: m.role, content: m.content })).slice(-12);
     try {
       if (this.askzeo) {   // v1.71.0 Ask ZEO: one conversation per panel; cards (tables, previews …) open on the Ask ZEO page
-        const r = await firstValueFrom(this.http.post<any>(`${this.rec.api}/ask-zeo/api/ask/?schema=${encodeURIComponent(this.schema)}`, { question: q, conversation: this.conv, branch, suite: this.suite }));
+        const r = await firstValueFrom(this.http.post<any>(`${this.rec.api}/ask-zeo/api/ask/?schema=${encodeURIComponent(this.schema)}`, { question: q, conversation: this.conv, branch, suite: this.suite, uploads: ups, ...this.context() }));
         this.conv = r.conversation?.id || null;
         const m = r.message || {};
         const links = [...(m.links || [])];
-        if ((m.cards || []).length && this.conv) { links.unshift({ label: 'Show the details in Ask ZEO', url: `/main-sidebar/ask-zeo?c=${this.conv}` }); }
-        this.msgs.push({ role: 'assistant', content: m.text || '', html: this.san.bypassSecurityTrustHtml(renderAnswer(m.text || '')), links });
+        const drafts = (m.cards || []).filter((c: any) => c.type === 'change' && c.agent);
+        const dls = (m.cards || []).filter((c: any) => c.type === 'download');   // v1.81.1 the agent's PDFs
+        if ((m.cards || []).length > drafts.length + dls.length && this.conv) { links.unshift({ label: 'Show the details in Ask ZEO', url: `/main-sidebar/ask-zeo?c=${this.conv}` }); }
+        this.msgs.push({ role: 'assistant', content: m.text || '', html: this.san.bypassSecurityTrustHtml(renderAnswer(m.text || '')), links, cards: drafts, files: dls });
         this.busy = false; this.cd.markForCheck(); this.scroll(); setTimeout(() => this.box?.nativeElement.focus(), 30);
         return;
       }

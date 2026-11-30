@@ -99,9 +99,9 @@
           <div class="er-f" [class.wide]="f.type === 'text' && (f.key.includes('address') || f.key === 'note')" [class.bad]="err?.[f.key]">
             <label *ngIf="f.type !== 'bool'" [attr.for]="'f-' + f.key">{{ f.label }}</label>
             <ng-container [ngSwitch]="f.type">
-              <select *ngSwitchCase="'select'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
-              <select *ngSwitchCase="'fk'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
-              <select *ngSwitchCase="'look'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
+              <select *ngSwitchCase="'select'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
+              <select *ngSwitchCase="'fk'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
+              <select *ngSwitchCase="'look'" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true" [disabled]="lockOn(f.key)"><option [ngValue]="null">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
               <input *ngSwitchCase="'date'" type="date" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true">
               <input *ngSwitchCase="'number'" type="number" [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true">
               <label *ngSwitchCase="'bool'" class="er-check"><input type="checkbox" [(ngModel)]="v[f.key]" [name]="f.key" (ngModelChange)="dirty = true"> {{ f.label }}</label>
@@ -110,6 +110,7 @@
               <input *ngSwitchDefault [id]="'f-' + f.key" [(ngModel)]="v[f.key]" [name]="f.key" [placeholder]="f.placeholder || ''" [attr.dir]="f.dir || null"
                      (input)="e ? maskIn(f, e) : touch(f)" (blur)="dup && dupCheck(f.key, v[f.key])">
             </ng-container>
+            <small class="er-muted small" *ngIf="lockOn(f.key)" [attr.data-er-lock]="f.key">Changes with the change wizard (current and new salary and leave figures). <a href="" (click)="$event.preventDefault(); openWizard()">Change…</a></small>   <!-- v1.80.0 (#210) -->
             <small class="er-err" *ngIf="err?.[f.key]">{{ err[f.key] }}</small>
             <small class="er-err" *ngIf="!err?.[f.key] && live(f, v[f.key])">{{ live(f, v[f.key]) }}</small>   <!-- v1.40.1: Emirates ID / IBAN checked while typing -->
             <small class="er-muted small" *ngIf="!err?.[f.key] && !live(f, v[f.key]) && maskNote[f.key]">{{ maskNote[f.key] }}</small>
@@ -125,7 +126,7 @@
               <button type="button" class="er-btn sm" *ngIf="r.can_edit" (click)="openPanel(tk)">+ Add</button></div>
             <div class="er-table-wrap" *ngIf="rows(tk).length">
               <table class="er-table">
-                <thead><tr><th *ngFor="let c of cols" [class.num]="c.num">{{ c.label }}</th><th class="act" *ngIf="r.can_edit || tk === 'files'"></th></tr></thead>
+                <thead><tr><th *ngFor="let c of cols" [class.num]="c.num">{{ c.label }}</th><th *ngFor="let c of customCols(tk)" data-er-custom>{{ c.label }}</th><th class="act" *ngIf="r.can_edit || tk === 'files'"></th></tr></thead>
                 <tbody>
                   <tr *ngFor="let x of rows(tk)" class="er-row">
                     <td *ngFor="let c of cols" [class.num]="c.num" [ngSwitch]="c.kind">
@@ -144,6 +145,7 @@
                       <ng-container *ngSwitchCase="'pct'"><span class="er-bar"><i [style.width.%]="+x[c.key] || 0"></i></span> {{ x[c.key] ?? '–' }}{{ isNum(x[c.key]) ? '%' : '' }}</ng-container>
                       <ng-container *ngSwitchDefault>{{ x[c.key] ?? '–' }}</ng-container>
                     </td>
+                    <td *ngFor="let c of customCols(tk)">{{ customShow(x.custom?.[c.name], c) }}</td><!-- v1.105.2 the form designer's fields -->
                     <td class="act" *ngIf="r.can_edit || tk === 'files'">
                       <span class="er-hover">
                         <a *ngIf="tk === 'files' && x.file" class="er-icon" [href]="x.file" download aria-label="Download">⇩</a>
@@ -452,9 +454,9 @@
               <div class="er-f" [class.bad]="e.errors[f.key]" [class.wide]="f.type === 'textarea' || f.type === 'file'">
                 <label *ngIf="f.type !== 'bool'" [attr.for]="'p' + i + f.key">{{ f.label }}<i class="req" *ngIf="required(panel.table).includes(f.key)"> *</i></label>
                 <ng-container [ngSwitch]="f.type">
-                  <select *ngSwitchCase="'select'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
-                  <select *ngSwitchCase="'fk'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
-                  <select *ngSwitchCase="'look'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f)" [ngValue]="o.value">{{ o.label }}</option></select>
+                  <select *ngSwitchCase="'select'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
+                  <select *ngSwitchCase="'fk'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
+                  <select *ngSwitchCase="'look'" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]"><option [ngValue]="''">–</option><option *ngFor="let o of optionsOf(f); trackBy: trackOpt" [ngValue]="o.value">{{ o.label }}</option></select>
                   <input *ngSwitchCase="'date'" type="date" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]">
                   <input *ngSwitchCase="'number'" type="number" [id]="'p' + i + f.key" [(ngModel)]="e.values[f.key]">
                   <label *ngSwitchCase="'bool'" class="er-check"><input type="checkbox" [(ngModel)]="e.values[f.key]"> {{ f.label }}</label>
@@ -467,6 +469,14 @@
                 <small class="er-err" *ngIf="e.errors[f.key]">{{ e.errors[f.key] }}</small>
                 <small class="er-err" *ngIf="!e.errors[f.key] && live(f, e.values[f.key])">{{ live(f, e.values[f.key]) }}</small>   <!-- v1.40.1 -->
                 <small class="er-muted small" *ngIf="!e.errors[f.key] && !live(f, e.values[f.key]) && maskNote[f.key]">{{ maskNote[f.key] }}</small>
+              </div>
+            </ng-container>
+            <!-- v1.105.2 the fields of Settings › Form designer for this list -->
+            <ng-container *ngIf="customDefs(panel.table.key).length">
+              <div class="er-f wide" data-er-custom><b>{{ t('More details') }}</b></div>
+              <div class="er-f" *ngFor="let c of customDefs(panel.table.key)" [class.wide]="c.field_type === 'textarea' || c.field_type === 'multiselect'">
+                <z-field-input [field]="c" [value]="e.custom[c.name]" [error]="e.errors['custom:' + c.name] || ''" [disabled]="c.read_only"
+                               (valueChange)="e.custom[c.name] = $event; e.errors['custom:' + c.name] = ''"></z-field-input>
               </div>
             </ng-container>
             <div class="er-f wide" *ngIf="panel.table.key === 'files' && !hasFileField(panel)"><label [attr.for]="'pf' + i">File</label><input type="file" [id]="'pf' + i" (change)="fileFor(e, $event)"></div>

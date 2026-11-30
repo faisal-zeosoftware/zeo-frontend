@@ -7,8 +7,8 @@ import { ActivatedRouteSnapshot, CanActivateFn, Route, Router } from '@angular/r
  * (old bookmarks such as …/asset-options/asset-master?asset=3 keep working).
  *   moved('asset-master', '/main-sidebar/asset-plus/register')
  */
-export function moved(path: string, to: string): Route {
+export function moved(path: string, to: string, extra: Record<string, string> = {}): Route {   // v1.87.0 (#201) extra: e.g. { tab: 'rules' }
   const go: CanActivateFn = (r: ActivatedRouteSnapshot) =>
-    inject(Router).createUrlTree([to], { queryParams: r.queryParams, fragment: r.fragment ?? undefined });
+    inject(Router).createUrlTree([to], { queryParams: { ...r.queryParams, ...extra }, fragment: r.fragment ?? undefined });
   return { path, pathMatch: 'full', canActivate: [go], children: [] };
 }

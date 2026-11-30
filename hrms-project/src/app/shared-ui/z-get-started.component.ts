@@ -125,7 +125,7 @@ export function nextOpen(steps: any[], after = -1): any {
              [attr.aria-label]="'Setup progress' | t"><i [style.width.%]="done() / total() * 100"></i></div>
         <span class="zgs-count" data-gs-count>{{ '{0}/{1} completed' | t:[done(), total()] }}</span>
       </div>
-      <span class="zgs-pend" [class.none]="!pending()" data-gs-pending>{{ (pending() === 1 ? '1 step pending' : pending() ? '{0} steps pending' : 'Nothing pending') | t:[pending()] }}</span>
+      <span class="zgs-pend" [class.none]="!open()" data-gs-pending>{{ (open() === 1 ? '1 step pending' : open() ? '{0} steps pending' : 'Nothing pending') | t:[open()] }}</span>
       <a class="zgs-go" *ngIf="home && nxt" [routerLink]="link" [queryParams]="{ step: nxt.key }" data-gs-continue data-setup-gate-continue>
         {{ 'Continue' | t }}<mat-icon class="zgs-chev" style="font-size:18px;width:18px;height:18px">chevron_right</mat-icon></a>
     </div>
@@ -177,9 +177,13 @@ export class ZGetStartedComponent {
 
   get nxt(): any { return nextOpen(this.ov?.steps || []); }
   total(): number { return this.ov?.total || (this.ov?.steps || []).length || 15; }
-  done(): number { return (this.ov?.steps || []).filter((s: any) => s.status === 'done').length; }
+  // v1.105.4: a skipped step is finished in the counts (as in the setup gate and the wizard: "14/15 completed" stood next to
+  // "Every setup step is done"); it still stays on the Pending list so it can be completed later
+  done(): number { return (this.ov?.steps || []).filter((s: any) => s.status === 'done' || s.status === 'skipped').length; }
   /** every row that is not COMPLETED (skipped rows too – they stay on the list) */
   pending(): number { return (this.ov?.steps || []).filter((s: any) => s.status !== 'done').length; }
+  /** the steps still to do: neither completed nor skipped */
+  open(): number { return (this.ov?.steps || []).filter((s: any) => s.status !== 'done' && s.status !== 'skipped').length; }
 
   byStage = (_i: number, g: any) => g.stage;
   byKey = (_i: number, s: any) => s.key;
@@ -194,7 +198,7 @@ export class ZGetStartedComponent {
       let g = out.find(x => x.stage === s.stage);
       if (!g) { g = { stage: s.stage, steps: [], shown: [], done: 0 }; out.push(g); }
       g.steps.push(s);
-      if (s.status === 'done') { g.done++; }
+      if (s.status === 'done' || s.status === 'skipped') { g.done++; }
       if (!this.only || s.status !== 'done') { g.shown.push(s); }
     }
     const res = out.filter(g => g.shown.length);

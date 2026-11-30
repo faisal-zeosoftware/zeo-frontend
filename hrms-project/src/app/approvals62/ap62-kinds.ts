@@ -33,7 +33,7 @@ export interface Ap62Kind {
   escalation?: { endpoint: string; model: string; route: string; title: string; desc: string };
 }
 
-const U = '/users/tenant-users/';
+const U = '/users/tenant-users/?purpose=approver';   // v1.86.1 (BUG-007) only the company's own people as approvers
 
 export const AP62_KINDS: Record<string, Ap62Kind> = {
   general: {

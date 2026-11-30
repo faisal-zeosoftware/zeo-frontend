@@ -18,9 +18,14 @@ export class AskZeoApi {
   patch<T = any>(p: string, body: any): Promise<T> { return firstValueFrom(this.http.patch<T>(this.url(p), body)); }
   del(p: string): Promise<any> { return firstValueFrom(this.http.delete(this.url(p))); }
 
+  /** v1.81.1 a PDF the agent prepared (a /zeo-<app>/api/r/<kind>/<id>/pdf/ path), with the user's sign-in. */
+  pdf(path: string): Promise<Blob> {
+    const s = encodeURIComponent(localStorage.getItem('selectedSchema') || '');
+    return firstValueFrom(this.http.get(`${environment.apiBaseUrl}${path}?schema=${s}`, { responseType: 'blob' }));
+  }
   home() { return this.get('home/'); }
   ask(question: string, conversation: number | null, uploads: number[], suite = '', branch = '') {
-    return this.post('ask/', { question, conversation, uploads, suite, branch });
+    return this.post('ask/', { question, conversation, uploads, suite, branch, screen: '/main-sidebar/ask-zeo' });   // v1.81.0 the screen, for the agent's log
   }
   conversation(id: number) { return this.get(`conversations/${id}/`); }
   deleteConversation(id: number) { return this.del(`conversations/${id}/`); }

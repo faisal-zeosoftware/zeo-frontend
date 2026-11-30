@@ -9,7 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Subscription, filter } from 'rxjs';
-import { ALL_APPS, MAIN_GROUPS, MenuApp, SUITES, appForUrl, menuPicked } from './menu-config';
+import { ALL_APPS, APP_GROUPS, MAIN_GROUPS, MenuApp, SUITES, SuiteDef, appForUrl, appGroup, menuPicked } from './menu-config';
 import { appLanding, suiteOfApp, visibleGroups, visibleSections } from './z-module-menu.component';
 import { ZListService } from './z-list.service';
 import { CountryPackService } from './country-pack.service';
@@ -38,11 +38,14 @@ const TILE_ICON: Record<string, string> = {
       <mat-icon aria-hidden="true">apps</mat-icon><span class="zal-btn-t">{{ suiteLabel(suite) | t }}</span>
     </button>
     <div class="zal-panel" *ngIf="open" role="dialog" [attr.aria-label]="'Apps and modules' | t">
-      <div class="zal-suites" role="tablist">
-        <button type="button" role="tab" *ngFor="let s of shownSuites()" [class.on]="view === s.key" [attr.aria-selected]="view === s.key" (click)="openSuite(s.key)">
-          <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon><span><b>{{ s.label | t }}</b><small>{{ s.hint | t }}</small></span>
-        </button>
-      </div>
+      <ng-container *ngFor="let g of suiteGroups()">
+        <div class="zal-grp" *ngIf="suiteGroups().length > 1">{{ g.label | t }}</div>
+        <div class="zal-suites" role="tablist" [attr.aria-label]="g.label | t">
+          <button type="button" role="tab" *ngFor="let s of g.suites" [class.on]="view === s.key" [attr.aria-selected]="view === s.key" (click)="openSuite(s.key)">
+            <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon><span><b>{{ s.label | t }}</b><small>{{ s.hint | t }}</small></span>
+          </button>
+        </div>
+      </ng-container>
       <div class="zal-top">
         <label class="zal-search"><mat-icon aria-hidden="true">search</mat-icon>
           <input #box [(ngModel)]="q" (ngModelChange)="search()" (keydown.enter)="first()" [placeholder]="'Search modules and pages…' | t"
@@ -80,6 +83,7 @@ const TILE_ICON: Record<string, string> = {
   .zal-panel { position: absolute; top: calc(100% + 10px); left: 0; z-index: 3000; width: min(820px, calc(100vw - 24px)); background: #fff; border-radius: 14px;
     box-shadow: 0 16px 48px rgba(27,22,64,.22); padding: 16px; color: #1F2433;
     max-height: calc(100vh - 84px); overflow-y: auto; overscroll-behavior: contain; }   /* v1.28.1 short windows: the module grid scrolls instead of being cut */
+  .zal-grp { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6B7185; margin: 2px 2px 6px; }   /* v1.105.6 */
   .zal-suites { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 14px; }
   .zal-suites button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #E3E5EE; background: #fff; cursor: pointer; }
   .zal-suites button mat-icon { color: #6B7185; }
@@ -176,6 +180,15 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
   shownSuites() {
     // v1.21.0: only the apps active in the company (Settings → Apps) and with at least one module the user may open
     return this.suites.filter(s => this.ss.isActive(s.key) && (s.key === this.suite || this.tiles(s.key).some(t => t.key !== 'cal' && t.key !== 'todo')));
+  }
+  /** v1.105.6: the apps in groups – Business apps, Industry apps (Property, Garage, HSE), then HR and payroll and Settings */
+  suiteGroups(): { key: string; label: string; suites: SuiteDef[] }[] {
+    const shown = this.shownSuites();
+    const out = APP_GROUPS.map(g => ({ key: g.key, label: g.label, suites: shown.filter(s => s.key !== 'settings' && appGroup(s.key) === g.key) }));
+    const hr = out.find(g => g.key === 'hr');
+    const st = shown.find(s => s.key === 'settings');
+    if (hr && st) { hr.suites.push(st); if (hr.suites.length === 1) hr.label = 'Settings'; }
+    return out.filter(g => g.suites.length);
   }
   /** v1.37.1: clicking an app opens it (its home page) – it used to only show the app's modules in the panel. */
   openSuite(key: AppSuite): void {

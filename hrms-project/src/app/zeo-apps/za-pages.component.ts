@@ -12,7 +12,9 @@ import { ZA_APPS, ZaApiService, ZaClient, appOf, base, day, when } from './za-ap
 import { zConfirm } from '../shared-ui/z-confirm';
 import { ZListService } from '../shared-ui/z-list.service';
 import { ZSuiteService } from '../shared-ui/z-suite.service';   // v1.75.0 the menu follows Settings › Features
-import { dashboardsAllowed } from '../shared-ui/menu-rights.guard';   // v1.73.6   // v1.62.10 (item 180) new-design confirm window
+import { dashboardsAllowed, menuRefusal } from '../shared-ui/menu-rights.guard';
+import { SUITE_OF_APP } from '../shared-ui/menu-config';   // v1.105.4
+import { firstValueFrom } from 'rxjs';   // v1.73.6   // v1.62.10 (item 180) new-design confirm window
 
 /** Frame of a kit app (CRM / Property / Maintenance): module menu (shared-ui/menu-config.ts) and the page.
  *  Until the app is activated every page goes to its activation step. v1.18.0 */
@@ -185,6 +187,17 @@ const ZH_STYLES = `
   .zh2-k.fill { color: #fff; } .zh2-k.fill .top, .zh2-k.fill .h { color: rgba(255,255,255,.88); } .zh2-k.fill .v { color: #fff !important; font-size: 32px; }
   .zh2-k.fill .ic { background: rgba(255,255,255,.2) !important; color: #fff !important; } .zh2-k.fill .go { color: rgba(255,255,255,.7); }
   .zh2-k.fill:before { content: ''; position: absolute; right: -30px; top: -34px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.13); }
+  .zh2-filt { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
+  .zh2-filt label { display: flex; flex-direction: column; font-size: 12px; color: #5b5a72; gap: 3px; min-width: 160px; }
+  .zh2-filt select { border: 1px solid #dcdbe8; border-radius: 10px; padding: 6px 10px; background: #fff; font-size: 13px; max-width: 280px; }
+  .zh2-kpis.sm .zh2-k { min-height: 82px; }
+  .zh2-tc { margin-top: 18px; }
+  .zh2-tw { overflow-x: auto; }
+  .zh2-t { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .zh2-t th { text-align: left; font-weight: 600; color: #5b5a72; border-bottom: 1px solid #ecebf3; padding: 7px 8px; white-space: nowrap; }
+  .zh2-t td { border-bottom: 1px solid #f3f2f8; padding: 7px 8px; }
+  .zh2-t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .zh2-t tr.link { cursor: pointer; } .zh2-t tr.link:hover td { background: #f7f6fc; }
   .zh2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; margin-top: 18px; }
   .zh2-c { background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(27,22,64,.06), 0 8px 24px rgba(27,22,64,.06); }
   .zh2-c h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #1B1640; display: flex; align-items: center; gap: 8px; }
@@ -209,7 +222,7 @@ const ZH_THEMES: Record<string, { hero: string; kpi: string[]; pal: string[] }> 
   emerald: { hero: 'linear-gradient(120deg,#063D33 0%,#0E7A62 55%,#3CCB8F 100%)', kpi: ['#1E8E50,#46C98A', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#2EAD6B', '#12A4A0', '#2F80ED', '#F2A33A', '#8E6CEF', '#E3567A', '#5B6478', '#6D4AFF'] },
   aurora: { hero: 'linear-gradient(120deg,#22155E 0%,#5B3BF0 55%,#B76CF0 100%)', kpi: ['#4B2FD6,#8B6CFF', '#0B7F80,#28C2B5', '#1C5FC4,#4FA0F5', '#D9821A,#F6B955'], pal: ['#6D4AFF', '#12A4A0', '#2F80ED', '#F2A33A', '#E3567A', '#2EAD6B', '#8E6CEF', '#5B6478'] },
 };
-const ZH_APP_THEME: Record<string, string> = { 'zeo-crm': 'ocean', 'zeo-property': 'sunset', 'zeo-maintenance': 'ocean', 'zeo-assets': 'emerald', 'zeo-people': 'aurora', 'zeo-hr': 'aurora', 'zeo-inventory': 'emerald', 'zeo-ledger': 'ocean', 'zeo-sales': 'sunset', 'zeo-purchase': 'emerald', 'zeo-manufacturing': 'ocean' };
+const ZH_APP_THEME: Record<string, string> = { 'zeo-crm': 'ocean', 'zeo-property': 'sunset', 'zeo-maintenance': 'ocean', 'zeo-assets': 'emerald', 'zeo-people': 'aurora', 'zeo-hr': 'aurora', 'zeo-inventory': 'emerald', 'zeo-ledger': 'ocean', 'zeo-sales': 'sunset', 'zeo-purchase': 'emerald', 'zeo-manufacturing': 'ocean', 'zeo-garage': 'sunset', 'zeo-pos': 'emerald', 'zeo-job-costing': 'emerald' };
 const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opportunit|won|sales|deal/i, 'trending_up'], [/quotation|offer/i, 'request_quote'], [/lost/i, 'trending_down'],
   [/contact|first contact|follow/i, 'call'], [/activit/i, 'event_note'], [/viewing/i, 'visibility'], [/complaint/i, 'report_problem'], [/enquir/i, 'help_center'],
   [/contract/i, 'description'], [/onboarding/i, 'rocket_launch'], [/churn|risk/i, 'warning'], [/conversation|message/i, 'forum'], [/campaign/i, 'campaign'], [/suggestion|ai/i, 'auto_awesome'],
@@ -237,6 +250,9 @@ const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opp
   </div>
   <!-- v1.22.0: period presets and branch, like the HRMS dashboards; figures open their records for the same period -->
   <div class="zh2-bar" *ngIf="app"><z-period-bar [name]="app" (changed)="period($event)"></z-period-bar></div>
+  <div class="zh2-filt" *ngIf="dash?.filters?.length" data-home-filters>
+    <label *ngFor="let f of dash.filters">{{ f.label }}<select [value]="fv[f.name] ?? f.value" (change)="filter(f.name, $any($event.target).value)">
+      <option *ngFor="let o of f.options" [value]="o.value" [selected]="(fv[f.name] ?? f.value) == o.value">{{ o.label }}</option></select></label></div>
   <p class="hs-note err" *ngIf="msg">{{ msg }}</p>
   <div class="zh2-kpis" *ngIf="dash" data-kpis>
     <div class="zh2-k" *ngFor="let c of dash.cards; let i = index" [ngClass]="[c.tone || '', i < 4 ? 'fill' : '']" [class.link]="c.link" [style.background]="i < 4 ? kbg(i) : null"
@@ -245,9 +261,19 @@ const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opp
       <div class="v">{{ c.value }}</div><div class="h" *ngIf="c.hint">{{ c.hint }}</div>
       <mat-icon class="go" *ngIf="c.link">chevron_right</mat-icon></div>
   </div>
+  <!-- v1.99.0 more figures in groups and tables (apps that send them, e.g. Job Costing) -->
+  <div class="zh2-gp" *ngFor="let g of dash?.groups; let gi = index" data-home-group><div class="zh2-sec">{{ g.title }}</div>
+    <div class="zh2-kpis sm"><div class="zh2-k" *ngFor="let c of g.cards; let i = index" [ngClass]="c.tone || ''" [class.link]="c.link" (click)="c.link && link(c.link)" [attr.data-kpi]="c.label">
+      <div class="top"><span class="ic" [style.background]="pal(i + gi) + '1A'" [style.color]="pal(i + gi)"><mat-icon>{{ icon(c.label) }}</mat-icon></span>{{ c.label }}</div>
+      <div class="v">{{ c.value }}</div><div class="h" *ngIf="c.hint">{{ c.hint }}</div></div></div></div>
+  <div class="zh2-c zh2-tc" *ngFor="let t of dash?.tables" data-home-table><h3><span class="ic" [style.background]="pal(1) + '1A'" [style.color]="pal(1)"><mat-icon>table_chart</mat-icon></span>{{ t.label }}</h3>
+    <div class="zh2-tw"><table class="zh2-t"><thead><tr><th *ngFor="let col of t.columns" [class.num]="col.type === 'number'">{{ col.label }}</th></tr></thead>
+      <tbody><tr *ngFor="let r of t.rows" [class.link]="t.link_key && r[t.link_key]" (click)="t.link_key && r[t.link_key] && link(r[t.link_key])">
+        <td *ngFor="let col of t.columns" [class.num]="col.type === 'number'">{{ col.type === 'number' ? num(r[col.key], t.rows, col.key) : r[col.key] }}</td></tr></tbody></table>
+      <p class="zh2-empty" *ngIf="!t.rows?.length">Nothing yet.</p></div></div>
   <div class="zh2-grid" *ngIf="dash">
     <div class="zh2-c" *ngFor="let b of dash.bars; let bi = index" data-home-bars><h3><span class="ic" [style.background]="pal(bi) + '1A'" [style.color]="pal(bi)"><mat-icon>bar_chart</mat-icon></span>{{ b.title }}</h3>
-      <div class="zh2-b" *ngFor="let it of b.items; let k = index"><span [title]="it.label">{{ it.label }}</span><b>{{ it.value }}<small>{{ share(it.value, b.items) }}</small></b>
+      <div class="zh2-b" *ngFor="let it of b.items; let k = index"><span [title]="it.label">{{ it.label }}</span><b>{{ barValue(it.value, b.money) }}<small>{{ share(it.value, b.items) }}</small></b>
         <div class="t"><i [style.width.%]="pct(it.value, b.items)" [style.background]="'linear-gradient(90deg,' + pal(k) + 'AA,' + pal(k) + ')'"></i></div></div>
       <p class="zh2-empty" *ngIf="!b.items?.length">Nothing yet.</p></div>
     <div class="zh2-c" *ngFor="let l of dash.lists; let li = index" data-home-list><h3><span class="ic" [style.background]="pal(li + 2) + '1A'" [style.color]="pal(li + 2)"><mat-icon>{{ icon(l.title) }}</mat-icon></span>{{ l.title }}</h3>
@@ -285,7 +311,9 @@ export class ZaHomeComponent implements OnInit {
       this.mine = await this.api.get('my/');
     } catch (e) { this.msg = ZaApiService.error(e); }
     try {   // only when the person may open Reports › Dashboards and may run cards of it
-      const ok = await dashboardsAllowed(this.zlist);
+      const suite = SUITE_OF_APP[this.app];   // v1.105.4 the app's own Reports › Dashboards (an accountant has no HR reports)
+      const acc: any = suite ? await firstValueFrom(this.zlist.permissions()).catch(() => null) : null;
+      const ok = (suite && acc && !menuRefusal('/main-sidebar/report-options/dashboards/' + suite, acc)) || await dashboardsAllowed(this.zlist);
       const d: any = ok ? await this.za.for('insights').get(`dashboards/for-app/${this.app.replace(/^zeo-/, '')}/`) : null;
       this.dashId = d?.id || null;
     } catch { this.dashId = null; }
@@ -293,16 +321,34 @@ export class ZaHomeComponent implements OnInit {
   pick: ZPeriodPick | null = null;
   async period(p: ZPeriodPick): Promise<void> {
     this.pick = p;
-    try { this.dash = await this.api.get('dashboard/', { from: p.from, to: p.to, branch: p.branch || '' }); } catch (e) { this.msg = ZaApiService.error(e); }
+    try { this.dash = await this.api.get('dashboard/', { from: p.from, to: p.to, branch: p.branch || '', ...this.fv }); } catch (e) { this.msg = ZaApiService.error(e); }
+  }
+  fv: { [k: string]: string } = {};   // v1.99.0 the dashboard's own filters (job, customer, status …)
+  filter(name: string, v: string): void { this.fv = { ...this.fv, [name]: v }; if (this.pick) this.period(this.pick); }
+  /** a figure of a dashboard table: counts (a column of small whole numbers) as they are, amounts with 2 decimals */
+  num(v: any, rows: any[] = [], key = ''): string {
+    const n = +v;
+    if (v === null || v === undefined || v === '') return '';
+    if (isNaN(n)) return String(v);
+    const counts = rows.every(r => { const x = +r[key]; return isNaN(x) || (Number.isInteger(x) && Math.abs(x) < 1000); });
+    return n.toLocaleString('en-US', { minimumFractionDigits: counts ? 0 : 2, maximumFractionDigits: 2 });
   }
   badge(b: any): string { return typeof b === 'string' && /^\d{4}-\d{2}-\d{2}/.test(b) ? (b.length > 10 ? when(b) : day(b)) : (b ?? ''); }
   pct(v: number, items: any[]): number { const m = Math.max(1, ...items.map(i => +i.value || 0)); return Math.max(2, Math.round(100 * (+v || 0) / m)); }
+  /** v1.105.3 a bar's figure: thousands separators; an amount (b.money) with two decimals (the bank balances showed "-1606.5") */
+  barValue(v: any, money?: boolean): string {
+    if (typeof v !== 'number') { return v ?? ''; }
+    return money ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  }
   share(v: number, items: any[]): string { const t = items.reduce((a, i) => a + (+i.value || 0), 0); return t ? Math.round(100 * (+v || 0) / t) + '%' : ''; }
   pal(i: number): string { return this.th.pal[((i % this.th.pal.length) + this.th.pal.length) % this.th.pal.length]; }
   kbg(i: number): string { return `linear-gradient(135deg, ${this.th.kpi[i % this.th.kpi.length]})`; }
   icon(label: string): string { return (ZH_ICONS.find(([r]) => r.test(label || '')) || [null, 'insights'])[1] as string; }
   initial(t: string): string { const w = String(t || '').replace(/^[A-Z]{2,4}-\d+\s*/, '').trim(); return (w[0] || '•').toUpperCase(); }
-  openDash(): void { this.router.navigate(['/main-sidebar/report-options/dashboards'], { queryParams: { d: this.dashId } }); }
+  openDash(): void {   // v1.105.4 in the app (its Reports › Dashboards), not in HR's
+    const suite = SUITE_OF_APP[this.app];
+    this.router.navigate([suite ? '/main-sidebar/report-options/dashboards/' + suite : '/main-sidebar/report-options/dashboards'], { queryParams: { d: this.dashId } });
+  }
   go(p: any[]): void { this.router.navigate([base(this.app), ...p]); }
   rec(kind: string, id: number): void { if (id) this.router.navigate([base(this.app), 'r', kind, id]); else this.router.navigate([base(this.app), 'r', kind]); }
   link(l: string): void {

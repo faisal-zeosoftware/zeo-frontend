@@ -70,3 +70,16 @@
 /* v1.67.3 (apps) employee directory */
 .sa-dir-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .sa-dir-card { margin: 14px 24px 0; overflow-x: auto; }
+
+/* v1.102.0 companion apps, features, history, what deactivating leaves */
+.sa-more { margin: 10px 0 4px; padding: 8px 10px; border: 1px solid #e3e5ee; border-radius: 8px; background: #fafbfe; }
+.sa-more.warnbox { background: #fff8e6; border-color: #f0d89a; }
+.sa-more ul { margin: 2px 0 6px 18px; padding: 0; font-size: 13px; }
+.sa-q2 { margin: 0 0 6px; font-weight: 600; font-size: 13px; }
+.sa-chk { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; font-size: 13px; cursor: pointer; }
+.sa-chk input { margin-top: 3px; } .sa-chk small { display: block; color: #6b7185; font-size: 12px; }
+.sa-imp { display: block; }
+
+/* v1.105.6 app groups */
+.sa-grp { grid-column: 1 / -1; margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6B7185; }
+.sa-grp:first-child { margin-top: 0; }

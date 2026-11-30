@@ -31,7 +31,7 @@
         <a *ngFor="let a of g.apps"
            class="nav-item-link"
            [class.active-link]="a.app.key === currentAppKey"
-           [routerLink]="appLink(a)"
+           [routerLink]="linkPath(appLink(a))" [queryParams]="linkQuery(appLink(a))"
            [attr.aria-label]="a.app.label | t"
            [attr.aria-current]="a.app.key === currentAppKey ? 'page' : null"
            (mouseenter)="showTip($event, a.app.label)" (mouseleave)="hideTip()"
@@ -267,7 +267,7 @@
         >
           <div class="cmp_drop">
             <mat-icon class="cmp-icon">business</mat-icon>
-            <h1>{{ selectedSchemaNameDisplay || ("Select Company" | t) }}</h1>
+            <h1 [title]="selectedSchemaNameDisplay || ''">{{ selectedSchemaNameDisplay || ("Select Company" | t) }}</h1>
             <mat-icon
               class="chevron-arrow"
               [style.transform]="isCompanyDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'"
@@ -310,7 +310,7 @@
 
       <!-- Logout Button -->
       <li class="nav-item">
-        <button type="button" (click)="logout()" class="btn btn-logout m-0">
+        <button type="button" (click)="logout()" class="btn btn-logout m-0" [title]="'Logout' | t" data-topbar-logout>
           <mat-icon class="logout-btn-icon">logout</mat-icon>
           <span>{{ 'Logout' | t }}</span>
         </button>
@@ -636,6 +636,7 @@
 <!-- v1.47.0 command palette, release notes and guided tours (one each for the whole app) -->
 <z-palette></z-palette>
 <z-whats-new></z-whats-new>
+<z-app-wizard></z-app-wizard>   <!-- v1.102.0 the setup wizard of the app opened (linked apps first) -->
 <z-tour></z-tour>
 
 <!-- v1.62.0 ui: "Company and branches" – search; the current company first, then the recent ones, then A–Z; each row name,
@@ -686,5 +687,12 @@
       </div>
     </ng-container>
     <div class="zcm-none" *ngIf="!companyGroups().length">{{ 'No company matches.' | t }}</div>
+  </div>
+  <!-- v1.106.3 straight to the company and database list, or to a Group view -->
+  <div class="zcm-foot" data-zcm-foot>
+    <a class="zcm-link" routerLink="/schema-selection" (click)="closeCompanyMenus()" data-zcm-companies>
+      <mat-icon aria-hidden="true">apartment</mat-icon><span>{{ 'All companies and databases' | t }}</span></a>
+    <a class="zcm-link" *ngFor="let g of groupLinks" [routerLink]="['/group', g.key]" (click)="closeCompanyMenus()" [attr.data-zcm-group]="g.key">
+      <mat-icon aria-hidden="true">dashboard</mat-icon><span>{{ 'Group view' | t }}<small *ngIf="groupLinks.length > 1"> · {{ g.name }}</small></span></a>
   </div>
 </ng-template>

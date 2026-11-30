@@ -60,3 +60,8 @@ h1 { margin: 0 0 6px; font-size: 26px; font-weight: 600; } h2 { font-size: 16px;
 /* v1.67.3 (apps) what an app brings with it */
 .su-app .su-needs { grid-column: 2; font-style: normal; font-size: 12px; font-weight: 600; color: var(--plum); }
 .su-note { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #faf6fc; border: 1px solid var(--plum); font-size: 13px; font-weight: 600; }
+
+/* v1.105.6 app groups (Industry apps) and the waiting-for-approval page */
+.su-grp { grid-column: 1 / -1; margin: 10px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6B7185; }
+.su-pending { text-align: center; }
+.su-pending h1 { color: #1B1640; }

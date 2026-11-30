@@ -43,10 +43,10 @@ const FLAG_LABEL: Record<string, string> = { gratuity: 'Gratuity', pension: 'Pen
   <div class="card lv-head">
     <div>
       <h1>{{ (kind === 'leave' ? 'Leave categories' : 'Payroll categories') | t }}</h1>
-      <p *ngIf="kind === 'payroll'">{{ 'Every salary item belongs to a payroll category. Reports can show one column per category – all Basic items in one Basic column – and the ticks say what each category counts towards. The system categories keep their key; add your own for items like a site or fuel allowance.' | t }}</p>
+      <p *ngIf="kind === 'payroll'">{{ 'Every salary component belongs to a payroll category. Reports can show one column per category – all Basic components in one Basic column – and the ticks say what each category counts towards. The system categories keep their key; add your own for components like a site or fuel allowance.' | t }}</p>
       <p *ngIf="kind === 'leave'">{{ 'Every leave type belongs to a leave category. Leave reports can show one line per category – all annual leave types together. The system categories keep their key; add your own (Hajj, study leave …), each behaving like a system category.' | t }}</p>
     </div>
-    <a class="lv-btn" [routerLink]="kind === 'leave' ? '/main-sidebar/leave-options/leave-master' : '/main-sidebar/salary-options/salary'"><span class="material-icons">{{ kind === 'leave' ? 'category' : 'extension' }}</span>{{ (kind === 'leave' ? 'Leave types' : 'Salary items') | t }}</a>
+    <a class="lv-btn" [routerLink]="kind === 'leave' ? '/main-sidebar/leave-options/leave-setup' : '/main-sidebar/salary-options/salary'"><span class="material-icons">{{ kind === 'leave' ? 'category' : 'extension' }}</span>{{ (kind === 'leave' ? 'Leave types' : 'Salary components') | t }}</a>
   </div>
   <p class="msg" *ngIf="msg" [class.err]="bad" role="status" data-zc-msg>{{ msg }}</p>
 
@@ -56,7 +56,7 @@ const FLAG_LABEL: Record<string, string> = { gratuity: 'Gratuity', pension: 'Pen
       <tr><th>{{ 'Name' | t }}</th><th>{{ 'Arabic name' | t }}</th><th>{{ 'Report header' | t }}</th><th>{{ 'Order' | t }}</th>
         <th *ngIf="kind === 'payroll'">{{ 'Type' | t }}</th>
         <th *ngFor="let f of flags" class="c">{{ flagLabel(f) | t }}</th>
-        <th>{{ (kind === 'leave' ? 'Leave types' : 'Salary items') | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr>
+        <th>{{ (kind === 'leave' ? 'Leave types' : 'Salary components') | t }}</th><th>{{ 'Active' | t }}</th><th></th></tr>
       <tr *ngFor="let c of rows" [attr.data-zc-row]="c.key">
         <td><input type="text" [(ngModel)]="c.name" (change)="save(c, 'name')" [disabled]="!canEdit" [attr.data-zc-name]="c.key">
           <div class="zc-key">{{ c.key }}<span *ngIf="c.system"> · {{ 'system' | t }}</span><span *ngIf="!c.system && c.like"> · {{ 'like' | t }} {{ nameOf(c.like) }}</span></div>

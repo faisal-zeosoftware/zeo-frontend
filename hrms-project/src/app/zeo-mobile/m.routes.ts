@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { MCompaniesComponent, MConnectComponent, MLoginComponent, MStartComponent } from './m-auth.component';
 import { MApprovalsComponent, MAttendanceComponent, MHomeComponent, MLeaveComponent, MMoreComponent, MPayslipsComponent, MRequestsComponent,
   MShellComponent } from './m-app.component';
+import { MScanComponent } from './m-scan.component';   // v1.96.0 (#243)
 
 /** v1.25.0 – the mobile app screens (/m/…). The Android / iPhone app opens /m; the same screens work in a phone browser. */
 export const MOBILE_ROUTES: Routes = [
@@ -18,6 +19,7 @@ export const MOBILE_ROUTES: Routes = [
       { path: 'approvals', component: MApprovalsComponent, data: { title: 'Approvals' } },
       { path: 'requests', component: MRequestsComponent, data: { title: 'My requests' } },
       { path: 'more', component: MMoreComponent, data: { title: 'More' } },
+      { path: 'scan', component: MScanComponent, data: { title: 'Scan stock' } },
     ],
   },
 ];

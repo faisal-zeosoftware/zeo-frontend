@@ -48,6 +48,8 @@ export class ZRecordInjector {
         ref.setInput('screenName', appForUrl(location.pathname)?.label ? `${appForUrl(location.pathname)!.label} · ${this.title(box)}` : this.title(box));
         this.appRef.attachView(ref.hostView);
         ref.changeDetectorRef.detectChanges();
+        // v1.105.2 the company's layout of this form (Arrange fields) – before, these forms (z-form) never got it back
+        setTimeout(() => this.arranger.apply(box, endpoint), 400);
       });
       return () => { if (ref) { this.appRef.detachView(ref.hostView); ref.destroy(); } };
     });
@@ -80,7 +82,9 @@ export class ZRecordInjector {
   private tryForm(box: HTMLElement, attempt: number): void {
     if (!box.isConnected || box.closest(SKIP) || box.querySelector('z-record-panel') || this.mounted.some(m => m.box === box)) { return; }
     // an outer container already has a panel (nested modal-content inside mat-dialog)
-    if (this.mounted.some(m => m.box.contains(box) || box.contains(m.box))) { return; }
+    // v1.105.2 …but a record page's own panel never keeps a form opened on that page from its panel (an edit opened by its link:
+    // the page's panel came first, so the form had no extra fields and Arrange fields moved them out of the page panel)
+    if (this.mounted.some(m => (m.box.contains(box) || box.contains(m.box)) && (m.ref.instance as any).mode !== 'page')) { return; }
     const inputs = Array.from(box.querySelectorAll('input, select, textarea, mat-select'))
       .filter(i => !(i as HTMLInputElement).type || !['file', 'hidden', 'search', 'checkbox'].includes((i as HTMLInputElement).type));
     const ctx = this.rec.latest(6000);
@@ -111,7 +115,7 @@ export class ZRecordInjector {
     const ctx: RecordCtx | null = this.rec.forId(m[1]);
     if (!ctx) {
       // v1.22.0: add-on record pages load their record a little later
-      if (attempt < 3 && /\/zeo-[a-z]+\//.test(location.pathname)) { this.pageTimer = setTimeout(() => this.page(attempt + 1), 1500); }
+      if (attempt < 3 && /\/zeo-[a-z]+(?:-[a-z]+)*\//.test(location.pathname)) { this.pageTimer = setTimeout(() => this.page(attempt + 1), 1500); }
       return;
     }
     const outlet = document.querySelector('.sub-content-area router-outlet, main router-outlet, router-outlet');
@@ -144,7 +148,7 @@ export class ZRecordInjector {
       this.appRef.attachView(ref.hostView);
       ref.changeDetectorRef.detectChanges();
       this.mounted.push({ ref, host, box });
-      setTimeout(() => this.arranger.apply(box, endpoint), 400);   // v1.39.0: the company's layout of this form
+      if (mode === 'form') { setTimeout(() => this.arranger.apply(box, endpoint), 400); }   // v1.39.0: the company's layout of this form (v1.105.2 a form, not a record page)
     });
   }
 

@@ -16,8 +16,12 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 
 const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
 const API = () => `${environment.apiBaseUrl}/cloud/api/console`;
-const TITLES: Record<string, string> = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', assets: 'Asset Management', hse: 'HSE' };
-const PAID = ['payroll', 'projects', 'crm', 'property', 'maintenance', 'assets', 'hse'];
+const TITLES: Record<string, string> = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', assets: 'Asset Management', hse: 'HSE',
+  accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', inventory: 'Inventory', manufacturing: 'Manufacturing', pos: 'POS', jobcosting: 'Job Costing', garage: 'Garage', documents: 'Documents' };
+// v1.105.6: every paid app; the Industry apps (Property, Garage, HSE) together at the end, before Payroll
+const PAID = ['accounting', 'sales', 'purchase', 'inventory', 'manufacturing', 'pos', 'jobcosting', 'projects', 'crm', 'maintenance', 'assets', 'property', 'garage', 'hse', 'payroll'];
+const INDUSTRY = ['property', 'garage', 'hse'];
+const GROUP = (k: string) => INDUSTRY.includes(k) ? 'Industry apps' : (k === 'payroll' || k === 'hrms' ? 'HR and payroll' : 'Business apps');
 function err(e: any, fb: string): string { const b = e?.error; return b?.detail || (typeof b === 'string' && b.length < 300 ? b : fb); }
 
 /**
@@ -41,6 +45,8 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
       <a routerLink="/control/databases" [class.on]="view === 'databases'">{{ 'Databases' | t }}</a>
       <a routerLink="/control/enterprise" [class.on]="view === 'enterprise'">{{ 'Enterprise' | t }}</a>   <!-- v1.28.0 -->
       <a routerLink="/control/deleted" [class.on]="view === 'deleted'" data-console-deleted>{{ 'Deleted companies' | t }}</a>   <!-- v1.67.1 (companies) -->
+      <a routerLink="/control/approvals" [class.on]="view === 'approvals'" data-console-approvals>{{ 'Approvals' | t }}<b class="cc-badge" *ngIf="pendingN">{{ pendingN }}</b></a>   <!-- v1.105.6 -->
+      <a routerLink="/control/settings" [class.on]="view === 'settings'" data-console-settings>{{ 'Settings' | t }}</a>
     </nav>
     <main class="cc-main">
       <div class="lp-msg" *ngIf="msg" [class.err]="bad" role="status">{{ msg }}</div>
@@ -137,6 +143,11 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
             <label *ngIf="c.status === 'trial'">{{ 'Trial ends' | t }}<input type="date" [(ngModel)]="ed.trial_ends"></label>
             <label>{{ 'Renews on' | t }}<input type="date" [(ngModel)]="ed.renews_on"></label>
             <label>{{ 'Grace period (days)' | t }}<input type="number" min="0" [(ngModel)]="ed.grace_days"></label>
+            <!-- v1.105.7 per account: several companies / databases during the free trial -->
+            <label data-trial-companies>{{ 'Companies during the trial' | t }}<select [(ngModel)]="ed.trial_companies">
+              <option value="">{{ (cs.trial_one_company ? 'Console default (one company)' : 'Console default (several allowed)') | t }}</option>
+              <option value="many">{{ 'Several companies and databases allowed' | t }}</option>
+              <option value="one">{{ 'One company (database) only' | t }}</option></select></label>
             <label *ngIf="c.limits.extra_allowed">{{ 'Extra companies paid' | t }}<input type="number" min="0" [(ngModel)]="ed.extra_companies"></label>
             <label>{{ 'Employees (empty = plan)' | t }}<input type="number" min="0" [(ngModel)]="ed.max_employees"></label>
             <label>{{ 'Users (empty = plan)' | t }}<input type="number" min="0" [(ngModel)]="ed.max_users"></label>
@@ -204,7 +215,9 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
             <tr><th>{{ 'App' | t }}</th><th>{{ 'Licensed' | t }}</th><th>{{ 'Trial' | t }}</th><th>{{ 'Companies (empty = all)' | t }}</th><th>{{ 'Users' | t }}</th><th>{{ 'Valid until' | t }}</th><th>{{ 'Price' | t }}</th><th></th></tr>
             <tr><td>{{ 'Settings + employee master' | t }}</td><td colspan="7"><span class="zk-st included">{{ 'Always' | t }}</span></td></tr>
             <tr><td>HR</td><td colspan="7"><span class="zk-st included">{{ 'Included in every plan – free; a company can be made without it' | t }}</span></td></tr>
-            <tr *ngFor="let a of appRows">
+            <ng-container *ngFor="let a of appRows; let i = index">
+            <tr *ngIf="i === 0 || group(appRows[i - 1].app) !== group(a.app)" class="cc-grp"><td colspan="8">{{ group(a.app) | t }}</td></tr>
+            <tr>
               <td>{{ title(a.app) | t }}<small>{{ usedText(a) }}</small></td>
               <td><input type="checkbox" [(ngModel)]="a.licensed" [attr.aria-label]="('Licensed' | t) + ' ' + title(a.app)"></td>
               <td><input type="checkbox" [(ngModel)]="a.trial" [disabled]="!a.licensed" [attr.aria-label]="'Trial' | t"></td>
@@ -213,6 +226,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
               <td><input type="date" [(ngModel)]="a.valid_until" [disabled]="!a.licensed"></td>
               <td><input type="number" min="0" [(ngModel)]="a.price" [disabled]="!a.licensed"></td>
               <td><button type="button" class="lp-btn" (click)="saveApp(a)" [disabled]="busy">{{ 'Save' | t }}</button></td></tr>
+            </ng-container>
           </table></div></div>
         </ng-container>
 
@@ -305,6 +319,52 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
         <div class="zk-card zk-note">{{ 'On the server: python manage.py restore_company --list, then restore_company SCHEMA or restore_database KEY.' | t }}</div>
       </ng-container>
 
+      <!-- ===== v1.105.6 approvals: sign-ups, new companies, databases and copies waiting for Adept ===== -->
+      <ng-container *ngIf="view === 'approvals' && !denied">
+        <h1 class="cc-h1">{{ 'Approvals' | t }}</h1>
+        <p class="zk-note" *ngIf="!reqs.approval_required">{{ 'Approval is off – sign-ups create their company at once. Switch it on in Settings.' | t }}</p>
+        <p class="zk-note" *ngIf="reqs.approval_required">{{ 'Approval is on – a sign-up, a new company, a new database or a copy is made only after you approve it here. The details were sent to the enquiry e-mail.' | t }}</p>
+        <div class="lp-tabs cc-tabs"><button type="button" *ngFor="let s of reqStates" [class.on]="reqSt === s.k" (click)="reqSt = s.k; loadReqs()">{{ s.t | t }}</button></div>
+        <div class="zk-card"><div class="zk-scroll"><table class="zk-table" data-approvals>
+          <tr><th>{{ 'Asked' | t }}</th><th>{{ 'What' | t }}</th><th>{{ 'Customer' | t }}</th><th>{{ 'Contact' | t }}</th><th>{{ 'Details' | t }}</th><th>{{ 'Status' | t }}</th><th></th></tr>
+          <tr *ngFor="let r of reqs.requests || []" [attr.data-request]="r.id">
+            <td>{{ r.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td><b>{{ r.kind_label | t }}</b></td>
+            <td><a [routerLink]="['/control/c', r.account.id]">{{ r.account.name }}</a><small>{{ r.account.owner_email }} · {{ r.account.plan }}</small></td>
+            <td>{{ r.contact?.name || r.account.owner_name }}<small dir="ltr">{{ r.contact?.phone }}</small><small>{{ r.contact?.country }}<span *ngIf="r.contact?.ip"> · IP {{ r.contact.ip }}</span></small></td>
+            <td><span *ngIf="r.payload?.name">{{ r.payload.name }}</span><span *ngIf="r.payload?.label">{{ r.payload.label }}</span>
+              <small *ngIf="r.payload?.source_name">{{ 'Copy of {0}' | t:[r.payload.source_name] }}</small><small *ngIf="r.payload?.apps?.length">{{ r.apps }}</small></td>
+            <td><span class="zk-st" [class.included]="r.status === 'approved' || r.status === 'done'" [class.overdue]="r.status === 'rejected' || r.status === 'failed'">{{ r.status_label | t }}</span>
+              <small *ngIf="r.decided_by">{{ r.decided_by }} · {{ r.decided_at | date:'dd/MM/yyyy' }}</small><small *ngIf="r.note">{{ r.note }}</small></td>
+            <td class="cc-req-act"><ng-container *ngIf="r.status === 'pending'">
+              <button type="button" class="lp-btn primary" (click)="decide(r, 'approve')" [disabled]="busy" data-approve>{{ 'Approve' | t }}</button>
+              <button type="button" class="lp-btn" (click)="decide(r, 'reject')" [disabled]="busy" data-reject>{{ 'Refuse' | t }}</button></ng-container></td></tr>
+          <tr *ngIf="loaded && !reqs.requests?.length"><td colspan="7" class="zk-note">{{ 'Nothing here.' | t }}</td></tr>
+        </table></div></div>
+      </ng-container>
+
+      <!-- ===== v1.105.6 console settings: approval of new databases (lead check) ===== -->
+      <ng-container *ngIf="view === 'settings' && !denied">
+        <h1 class="cc-h1">{{ 'Settings' | t }}</h1>
+        <div class="zk-card cc-set" data-console-settings-card>
+          <label class="cc-switch"><input type="checkbox" [(ngModel)]="cs.approval_required" data-approval-switch>
+            <span><b>{{ 'New databases need the console\\'s approval' | t }}</b>
+            <small>{{ 'When on, a sign-up makes the login only: its details go to the enquiry e-mail and the company is created after you approve it in Approvals. New companies, databases and copies asked by owners wait for approval too. Use it to check leads and keep competitors out.' | t }}</small></span></label>
+          <label class="cc-f"><span>{{ 'Enquiry notification e-mail' | t }}</span>
+            <input type="text" [(ngModel)]="cs.enquiry_email" placeholder="info@adept-sol.com" dir="ltr" data-enquiry-email>
+            <small>{{ 'One or more addresses, separated by commas. Every request is sent here with the customer\\'s details.' | t }}<span *ngIf="cs.fallback_email"> {{ 'Now: {0} (the server setting).' | t:[cs.fallback_email] }}</span></small></label>
+          <label class="cc-switch"><input type="checkbox" [(ngModel)]="cs.trial_one_company" data-trial-one>   <!-- v1.105.7 -->
+            <span><b>{{ 'A trial account has one company (database) only' | t }}</b>
+            <small>{{ 'Off (default): a trial owner can create several companies and databases. On: one company per trial – no second company and no extra database. Each customer can be set differently on its page (Companies during the trial); Adept can always add one.' | t }}</small></span></label>
+          <label class="cc-switch"><input type="checkbox" [(ngModel)]="cs.tell_customer"><span><b>{{ 'E-mail the customer' | t }}</b><small>{{ 'when the request is received, approved or refused' | t }}</small></span></label>
+          <label class="cc-f"><span>{{ 'Test copies work (days)' | t }}</span><input type="number" min="1" max="90" [(ngModel)]="cs.copy_trial_days">
+            <small>{{ 'A copy of a licensed company or database is a neutralized test copy (no e-mails, WhatsApp, SMS, outside AI, connections or online stores) and is read-only after these days. Trial accounts cannot make copies.' | t }}</small></label>
+          <div class="lp-act"><button type="button" class="lp-btn primary" (click)="saveSettings()" [disabled]="busy" data-save-settings>{{ 'Save' | t }}</button>
+            <small *ngIf="cs.updated_by">{{ 'Last changed by {0} on {1}' | t:[cs.updated_by, (cs.updated_at | date:'dd/MM/yyyy HH:mm')] }}</small></div>
+        </div>
+        <div class="zk-card zk-note">{{ 'Trial accounts always: only the apps chosen at the sign-up and no copies. One company per trial only when switched on above or on the customer\\'s page. Adept can still add a company or an app to a trial from the customer\\'s page.' | t }}</div>
+      </ng-container>
+
       <!-- ===== unlinked ===== -->
       <ng-container *ngIf="view === 'unlinked' && !denied">
         <h1 class="cc-h1">{{ 'Companies without an account' | t }}</h1>
@@ -339,10 +399,13 @@ export class CloudConsoleComponent implements OnInit, OnDestroy {
       this.view = v; this.msg = '';
       this.common();
       if (v === 'customers') { this.loadList(); }
-      if (v === 'customer') { this.loadOne(+(p.get('id') || 0)); }
+      if (v === 'customer') { this.loadOne(+(p.get('id') || 0)); this.loadSettings(); }   // v1.105.7 the console default for the trial choice
       if (v === 'unlinked') { this.loadUnlinked(); }
       if (v === 'databases') { this.loadDbs(); }
       if (v === 'deleted') { this.loadDeleted(); }   // v1.67.1 (companies)
+      if (v === 'approvals') { this.loadReqs(); }   // v1.105.6
+      if (v === 'settings') { this.loadSettings(); }
+      this.countPending();
     });
   }
   ngOnDestroy(): void { this.sub?.unsubscribe(); if (this.poll) { clearInterval(this.poll); } if (this.mpoll) { clearInterval(this.mpoll); } }
@@ -440,6 +503,7 @@ export class CloudConsoleComponent implements OnInit, OnDestroy {
     this.ed = { plan: c.plan.code, trial_ends: c.trial_ends, renews_on: c.renews_on, grace_days: c.grace_days, extra_companies: c.extra_companies,
       max_employees: c.max_employees, max_users: c.max_users, storage_gb: c.storage_gb, allowed_email_domain: c.allowed_email_domain, notes: c.notes,
       contact_name: c.contact_name || '', contact_phone: c.contact_phone || '',   // v1.67.2 (signup)
+      trial_companies: c.trial_companies || '',   // v1.105.7
     };
     this.appRows = PAID.map(k => {
       const l = c.apps[k] || {}; const st = l.state || 'none';
@@ -575,6 +639,40 @@ export class CloudConsoleComponent implements OnInit, OnDestroy {
   }
   private say(m: string, b: boolean): void { this.msg = m; this.bad = b; }
 
+  // v1.105.6 approvals and console settings
+  reqs: any = {}; reqSt = 'pending'; pendingN = 0; cs: any = {};
+  reqStates = [{ k: 'pending', t: 'Waiting' }, { k: 'approved', t: 'Approved' }, { k: 'rejected', t: 'Refused' }, { k: 'all', t: 'All' }];
+  group(k: string): string { return GROUP(k); }
+  async countPending(): Promise<void> {
+    try { const r: any = await firstValueFrom(this.http.get(`${API()}/requests/?status=pending`)); this.pendingN = r.pending || 0; } catch { /* not staff */ }
+  }
+  async loadReqs(): Promise<void> {
+    try { this.reqs = await firstValueFrom(this.http.get(`${API()}/requests/?status=${this.reqSt}`)); this.pendingN = this.reqs.pending || 0; this.loaded = true; }
+    catch (e: any) { if (e?.status === 403) { this.denied = true; } else { this.say(err(e, T('Not loaded.')), true); } }
+  }
+  async decide(r: any, action: 'approve' | 'reject'): Promise<void> {
+    let note = '';
+    if (action === 'reject') {
+      const n = window.prompt(T('Why is it refused? (sent to the customer – optional)'), '');
+      if (n === null) { return; }
+      note = n;
+    } else if (!(await zConfirm(T('Approve {0} for {1}? It is made now and the customer gets an e-mail.', T(r.kind_label), r.account.name), { title: T('Approve?'), ok: 'Approve' }))) { return; }
+    this.busy = true;
+    try { await firstValueFrom(this.http.post(`${API()}/requests/${r.id}/`, { action, note })); this.say(action === 'approve' ? T('Approved – it is being made now.') : T('Refused.'), false); await this.loadReqs(); }
+    catch (e) { this.say(err(e, T('Not saved.')), true); }
+    this.busy = false;
+  }
+  async loadSettings(): Promise<void> {
+    try { this.cs = await firstValueFrom(this.http.get(`${API()}/settings/`)); this.loaded = true; }
+    catch (e: any) { if (e?.status === 403) { this.denied = true; } else { this.say(err(e, T('Not loaded.')), true); } }
+  }
+  async saveSettings(): Promise<void> {
+    this.busy = true;
+    try { this.cs = await firstValueFrom(this.http.patch(`${API()}/settings/`, this.cs)); this.say(T('Saved.'), false); }
+    catch (e) { this.say(err(e, T('Not saved.')), true); }
+    this.busy = false;
+  }
+
   // v1.67.1 (companies) deleted companies / databases – restore within 30 days
   deleted: any = {};
   async loadDeleted(): Promise<void> {
@@ -599,4 +697,6 @@ export const CONTROL_ROUTES: Routes = [
   { path: 'databases', component: CloudConsoleComponent, data: { view: 'databases', title: 'Databases' } },   // v1.24.0
   { path: 'enterprise', component: CloudConsoleComponent, data: { view: 'enterprise', title: 'Enterprise' } },   // v1.28.0
   { path: 'deleted', component: CloudConsoleComponent, data: { view: 'deleted', title: 'Deleted companies' } },   // v1.67.1 (companies)
+  { path: 'approvals', component: CloudConsoleComponent, data: { view: 'approvals', title: 'Approvals' } },   // v1.105.6
+  { path: 'settings', component: CloudConsoleComponent, data: { view: 'settings', title: 'Console settings' } },
 ];

@@ -83,7 +83,7 @@ export function suiteOfApp(key: string): Exclude<Suite, 'common'> | null {
       <li class="zm-rule" *ngIf="!open && !first"></li>
       <ng-container *ngIf="!open || !isClosed(s)">
         <li *ngFor="let it of s.items; trackBy: trackItem">
-          <a [routerLink]="it.link" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: exactLinks.has(it.link) }" class="nav-item-link"
+          <a [routerLink]="part(it.link).path" [queryParams]="part(it.link).qp" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: exactLinks.has(it.link) }" class="nav-item-link"
              [attr.title]="it.hint || it.label" (click)="picked.emit()">
             <mat-icon class="nav-icon">{{ it.icon || 'chevron_right' }}</mat-icon>
             <span class="sidenav-opt">{{ it.label }}</span>
@@ -146,13 +146,35 @@ export class ZModuleMenuComponent implements OnInit, OnDestroy {
     // v1.62.1 (tester 30-10 item 185): a link that is the start of another link of the menu (Automation "Dashboard" =
     // /automation, "My approvals" = /automation/approvals) is active only on its own page – both were highlighted
     const links = this.sections.flatMap(x => x.items.map(i => i.link));
-    this.exactLinks = new Set(links.filter(l => links.some(o => o !== l && o.startsWith(l + '/'))));
+    // v1.105.8 a link with a query (Inventory › Goods receipts = r/doc?kind=receipt) is active only with its own query, and a
+    // link whose path another link shares with a query is active only on itself
+    const paths = links.map(l => this.part(l).path);
+    this.exactLinks = new Set(links.filter((l, i) => l.includes('?') || links.some(o => o !== l && o.startsWith(l + '/'))
+      || paths.some((pp, j) => j !== i && pp === paths[i])));
     // a folded section opens by itself when the current page is in it
     const url = this.router.url.split('?')[0];
     for (const s of this.sections) {
-      if (s.collapsed && s.items.some(i => url === i.link || url.startsWith(i.link + '/'))) { this.opened.add(s.title); }
+      if (s.collapsed && s.items.some(i => url === this.part(i.link).path || url.startsWith(this.part(i.link).path + '/'))) { this.opened.add(s.title); }
     }
     this.cd.markForCheck();
+  }
+
+  /** v1.105.8 a menu link split into its path and its query: [routerLink] with the whole string encoded the "?" into the path
+   *  (/zeo-inventory/r/doc%3Fkind%3Dreceipt), so Goods receipts, Deliveries, Receipts, Payments … opened "no access" or the wrong list */
+  private parts = new Map<string, { path: string; qp: Record<string, string> | null }>();
+  part(link: string | undefined): { path: string; qp: Record<string, string> | null } {
+    const l = link || '';
+    let v = this.parts.get(l);
+    if (!v) {
+      const i = l.indexOf('?');
+      if (i < 0) { v = { path: l, qp: null }; } else {
+        const qp: Record<string, string> = {};
+        new URLSearchParams(l.slice(i + 1)).forEach((val, key) => { qp[key] = val; });
+        v = { path: l.slice(0, i), qp };
+      }
+      this.parts.set(l, v);
+    }
+    return v;
   }
 
   // v1.62.1: refresh() builds new section objects (permissions, language, navigation) – keep the links by key

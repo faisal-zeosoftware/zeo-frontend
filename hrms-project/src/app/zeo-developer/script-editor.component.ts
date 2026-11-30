@@ -7,6 +7,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ZApi } from '../shared-ui/z-api';
 import { zConfirm } from '../shared-ui/z-confirm';
 import { ZdCodeEditorComponent } from './code-editor.component';
+import { TPipe } from '../shared-ui/i18n.service';   // v1.80.6 (#218) the texts with values in Arabic
 
 const STYLES = ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css', './zd.css'];
 const TRIGGERS: [string, string][] = [['manual', 'Run by hand'], ['create', 'When a record is created'], ['update', 'When a record is changed'],
@@ -21,7 +22,7 @@ log("Hello from", api.company)
 @Component({
   selector: 'zd-script-editor',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, ZdCodeEditorComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, ZdCodeEditorComponent, TPipe],
   styleUrls: STYLES,
   template: `
 <div class="container"><div class="comapny_section">
@@ -47,19 +48,19 @@ log("Hello from", api.company)
       <div class="z26-row" style="justify-content:space-between"><h3 style="margin:0">Script</h3>
         <div class="z26-row"><button type="button" class="ex-btn sm" (click)="check()" data-zd-check>Check</button><button type="button" class="ex-btn sm" routerLink="/main-sidebar/settings/developer" [queryParams]="{ tab: 'help' }" target="_blank">Help</button></div></div>
       <zd-code-editor [(code)]="s.code" [errorLine]="errLine" [height]="360"></zd-code-editor>
-      <p class="hs-note err" *ngIf="errLine" data-zd-errline>Line {{ errLine }}: {{ errText }}</p>
+      <p class="hs-note err" *ngIf="errLine" data-zd-errline>{{ 'Line {0}' | t:errLine }}: {{ errText }}</p>
       <div class="z26-row" style="margin-top:10px"><button type="button" class="ex-btn primary" (click)="save()" [disabled]="busy" data-zd-save>Save</button>
         <input [(ngModel)]="note" placeholder="What changed (version note)" style="flex:1;min-width:180px"></div></div>
     <div class="hs-card"><h3>Test on sample data</h3>
       <p class="hs-muted">Runs the script as it is in the editor inside a transaction that is rolled back: you see the log and the changes it would make – nothing is kept, no e-mail is sent, no action runs.</p>
       <div class="z26-row">
         <ng-container *ngIf="s.module_key"><select [(ngModel)]="sample" data-zd-sample><option value="">(no record)</option><option *ngFor="let r of records" [value]="r.id">{{ r.number }} {{ r.state_label }}</option></select></ng-container>
-        <ng-container *ngIf="s.model_key"><input [(ngModel)]="appRecord" placeholder="Record id of {{ s.model_key }}" style="width:200px" data-zd-app-record></ng-container>
+        <ng-container *ngIf="s.model_key"><input [(ngModel)]="appRecord" [placeholder]="'Record id of {0}' | t:s.model_key" style="width:200px" data-zd-app-record></ng-container>
         <button type="button" class="ex-btn primary" (click)="test()" [disabled]="busy" data-zd-test>Test on sample data</button></div>
       <div *ngIf="res" style="margin-top:10px" data-zd-result>
         <span class="z26-pill" [class.ok]="res.status === 'ok'" [class.bad]="res.status !== 'ok'" data-zd-status>{{ res.status === 'ok' ? 'Ran without errors' : res.status }}</span>
-        <small class="hs-muted"> {{ res.duration_ms }} ms · {{ res.steps }} steps · read {{ res.records_read }} · would change {{ res.records_changed }}</small>
-        <p class="hs-note err" *ngIf="res.error">{{ res.line ? 'Line ' + res.line + ': ' : '' }}{{ res.error }}</p>
+        <small class="hs-muted"> {{ '{0} ms · {1} steps · read {2} · would change {3}' | t:res.duration_ms:res.steps:res.records_read:res.records_changed }}</small>
+        <p class="hs-note err" *ngIf="res.error">{{ res.line ? ('Line {0}' | t:res.line) + ': ' : '' }}{{ res.error }}</p>
         <h4>Log</h4><pre class="z26-mono" style="white-space:pre-wrap;direction:ltr" data-zd-log>{{ res.output || '(no log lines)' }}</pre>
         <h4>Changes it would make</h4><div *ngIf="!res.changes?.length" class="hs-muted">None.</div>
         <div *ngFor="let c of res.changes" data-zd-change>{{ c.label || (c.action + ' ' + (c.record || '') + ' ' + json(c.values || c.to || '')) }}<span class="z26-pill warn" *ngIf="c.approval"> needs approval</span></div></div></div>

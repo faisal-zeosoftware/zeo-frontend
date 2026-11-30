@@ -407,3 +407,11 @@ table.zl-table td.zl-k-mid:has(button, input, select, textarea, ul, ol, table) {
 table.zl-table td > b + small, table.zl-table td > strong + small, table.zl-table td > b + span.hs-code { margin-inline-start: 6px; }
 /* v1.67.9 (screens): column headings never wrap (some app screens' own table styles let them) */
 table.zl-table th { white-space: nowrap !important; }   /* also tables whose headings are not in a <thead> (HSE registers) */
+
+/* v1.105.4 drill-down from every view */
+.zv [data-drill-c] { cursor: pointer; }
+.zv path[data-drill-c]:hover, .zv circle[data-drill-c]:hover { opacity: .78; }
+.zv tr[data-drill-c]:hover td, .zv td[data-drill-c]:hover { background: var(--zl-soft); color: var(--zl-primary); }
+.zv .zv-lane header[data-drill-c]:hover b { color: var(--zl-primary); text-decoration: underline; }
+.zv .zv-more[data-drill-c] { cursor: pointer; text-decoration: underline; }
+.zv [data-drill-c]:focus-visible { outline: 2px solid var(--zl-primary); outline-offset: 1px; }

@@ -229,6 +229,7 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     this.busy = true; this.adding = true; this.msg = '';
     try {   // v1.62.1 in the background: the card shows the %, the steps and the time
       const r: any = await firstValueFrom(this.http.post(`${API()}/accounts/${this.accountId}/databases/`, { label: this.newLabel.trim(), background: true }));
+      if (r?.pending) { this.newLabel = ''; this.say(r.message || T('Sent to Adept for approval.'), false); this.busy = false; this.adding = false; return; }   // v1.105.6
       this.cjob = r.job; this.mem('add', r.job);
       this.cs = { state: 'running', percent: 0, step: 'Creating the database', label: this.newLabel.trim() };
       this.newLabel = ''; this.watchCreate(); await this.load();
@@ -299,6 +300,7 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     try {
       const r: any = await firstValueFrom(this.http.post(`${API()}/accounts/${this.accountId}/databases/${dp.key}/`,
         { action: 'duplicate', label: dp.label.trim(), suffix: dp.suffix.trim(), neutralize: dp.neutralize }));
+      if (r?.pending) { this.dup = null; this.say(r.message || T('Sent to Adept for approval.'), false); this.busy = false; return; }   // v1.105.6
       this.job = r.job; this.mem('dup', r.job); this.dup = null;
       this.js = { state: 'running', percent: 0, step: 'Creating the new database', label: dp.label.trim(), companies: [] };
       this.watch(); this.load();

@@ -1,9 +1,12 @@
 // v1.73.8: Leave › Setup › Leave setup – one page per leave type: Basics, Entitlement by policy, Who & when, Special rules.
+// v1.87.0 (#201): this is Leave › Setup › Leave types – new / delete a type here, the category picked (or added) here, every
+// duplicated setting kept once (below zero, document, minimum service, pay slabs on the policy line); the old screens redirect here.
 /**
  * Each field keeps one home: the basics are the leave type (calendars/api/leave-type/<id>/), the type-wide rules are the leave
  * rules (leave-policy/api/leave-rules/<id>/) and the rest is the line of each leave policy (leave-policy/api/setup/<id>/).
  * One Save writes all three. "Check my setup" lists what looks wrong for every leave type (leave-policy/api/setup/).
  */
+import { ZChangePreviewComponent, previewOf } from '../shared-ui/z-change-preview.component';   // v1.80.4 (#210)
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,7 +23,7 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
 @Component({
   selector: 'app-leave-setup',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, TPipe],
+  imports: [CommonModule, FormsModule, RouterModule, TPipe, ZChangePreviewComponent],
   styles: [LV_STYLES + `
 .lv .ls{display:grid;grid-template-columns:280px 1fr;gap:16px;margin-top:16px;align-items:start}
 @media(max-width:900px){.lv .ls{grid-template-columns:1fr}}
@@ -56,15 +59,52 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
 <div class="lv" data-ls>
   <div class="card lv-head">
     <div>
-      <h1>{{ 'Leave setup' | t }}</h1>
-      <p>{{ 'Everything about one leave type on one page: what it is, how many days each policy gives, who may take it and when, and the special rules. Each setting has one home, so the leave types, leave rules and leave policies screens show the same values.' | t }}</p>
+      <h1>{{ 'Leave types' | t }}</h1>
+      <p>{{ 'Everything about one leave type on one page: what it is, how many days each policy gives, who may take it and when, and the special rules. Each setting has one home – the Leave policies screen shows the same policy lines.' | t }}</p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="lv-btn primary" (click)="startNew()" data-ls-new><span class="material-icons">add</span>{{ 'New leave type' | t }}</button>
       <button type="button" class="lv-btn" (click)="checkAll()" data-ls-check><span class="material-icons">fact_check</span>{{ 'Check my setup' | t }}</button>
       <a class="lv-btn" routerLink="/main-sidebar/leave-options/leave-grants"><span class="material-icons">card_giftcard</span>{{ 'Leave grants' | t }}</a>
     </div>
   </div>
   <p class="msg" *ngIf="msg" [class.err]="bad" role="status" data-ls-msg>{{ msg }}</p>
+  <!-- v1.87.0 (#201): the old settings of the leave types moved to the policy lines, once, with the list of what to check -->
+  <div class="ls-prob" *ngIf="merge?.needed" data-ls-merge style="background:var(--infobg);color:var(--info)">
+    <b>{{ 'Some leave settings are still kept in the old places ({0}).' | t:[merge.count] }}</b>
+    {{ 'Move them to the policy lines so each setting has one home – see first what moves and what to check.' | t }}
+    <button type="button" class="lv-btn sm" style="margin-inline-start:8px" (click)="mergePreview()" data-ls-merge-see>{{ 'See what moves' | t }}</button>
+    <ng-container *ngIf="mergeShown">
+      <ul style="margin:8px 0 0;padding-inline-start:18px" data-ls-merge-list><li *ngFor="let x of mergeShown.moves">{{ x }}</li></ul>
+      <p *ngIf="mergeShown.check?.length" style="margin:8px 0 0"><b>{{ 'HR to check afterwards' | t }}:</b></p>
+      <ul *ngIf="mergeShown.check?.length" style="margin:4px 0 0;padding-inline-start:18px" data-ls-merge-check><li *ngFor="let x of mergeShown.check">{{ x }}</li></ul>
+      <div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="lv-btn primary sm" (click)="mergeApply()" [disabled]="busy" data-ls-merge-go>{{ 'Move them' | t }}</button>
+        <button type="button" class="lv-btn sm" (click)="mergeShown = null">{{ 'Not now' | t }}</button></div>
+    </ng-container>
+  </div>
+  <div class="ls-prob" *ngIf="merge?.done && merge?.check?.length" data-ls-merge-done>
+    <b>{{ 'Moved on {0}. To check:' | t:[merge.done] }}</b>
+    <ul style="margin:6px 0 0;padding-inline-start:18px"><li *ngFor="let x of merge.check">{{ x }}</li></ul>
+  </div>
+  <div class="ls-prob" *ngIf="noPolicy?.count" data-ls-nopolicy>
+    <b>{{ '{0} employee(s) have no leave policy (their category has none and there is no default policy) – they get no leave balance:' | t:[noPolicy.count] }}</b>
+    {{ noPolicy.names.join(', ') }}<span *ngIf="noPolicy.count > noPolicy.names.length"> …</span> –
+    <a class="lv-link" routerLink="/main-sidebar/leave-options/leave-policies">{{ 'Leave policies' | t }}</a>
+  </div>
+  <!-- v1.87.0 (#201) a new leave type -->
+  <div class="card" *ngIf="nw" style="padding:14px 18px;margin-top:12px" data-ls-newform>
+    <h3 style="margin:0 0 10px;font-size:15px">{{ 'New leave type' | t }}</h3>
+    <div class="ls-grid">
+      <label class="fl">{{ 'Name' | t }}<input class="f" [(ngModel)]="nw.name" data-ls-n="name"></label>
+      <label class="fl">{{ 'Code' | t }}<input class="f" [(ngModel)]="nw.code" data-ls-n="code"></label>
+      <label class="fl">{{ 'Leave category' | t }}<select class="f" [(ngModel)]="nw.leave_category" data-ls-n="leave_category"><option *ngFor="let c of cats" [value]="c.key">{{ c.name }}</option></select></label>
+      <label class="fl">{{ 'Pay' | t }}<select class="f" [(ngModel)]="nw.type"><option value="paid">{{ 'Paid' | t }}</option><option value="unpaid">{{ 'Unpaid' | t }}</option></select></label>
+      <label class="fl">{{ 'Counted in' | t }}<select class="f" [(ngModel)]="nw.unit"><option value="days">{{ 'Days' | t }}</option><option value="hours">{{ 'Hours (short leave, quarter days)' | t }}</option></select></label>
+    </div>
+    <p class="ls-help">{{ 'Then switch it on in the policies that give it (Entitlement by policy) – a type no policy has gives nobody a balance.' | t }}</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="lv-btn" (click)="nw = null">{{ 'Cancel' | t }}</button>
+      <button type="button" class="lv-btn primary" (click)="createType()" [disabled]="busy" data-ls-n-save>{{ 'Add the leave type' | t }}</button></div>
+  </div>
   <div class="ls-prob" *ngIf="checked" data-ls-allprob>
     <b *ngIf="!allProblems.length">{{ 'No problems found in the leave setup.' | t }}</b>
     <ng-container *ngIf="allProblems.length"><b>{{ 'Found {0} thing(s) to look at:' | t:[allProblems.length] }}</b>
@@ -90,19 +130,30 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
           <div class="ls-grid">
             <label class="fl">{{ 'Name' | t }}<input class="f" [(ngModel)]="cur.type.name" data-ls-f="name"></label>
             <label class="fl">{{ 'Code' | t }}<input class="f" [(ngModel)]="cur.type.code" data-ls-f="code"></label>
-            <label class="fl">{{ 'Leave category' | t }}<select class="f" [(ngModel)]="cur.type.leave_category" data-ls-f="leave_category">
-              <option *ngFor="let c of cats" [value]="c.key">{{ c.name }}</option></select></label>
+            <label class="fl">{{ 'Leave category' | t }}<select class="f" [ngModel]="cur.type.leave_category" (ngModelChange)="catPicked($event)" data-ls-f="leave_category">
+              <option *ngFor="let c of cats" [value]="c.key">{{ c.name }}</option><option value="__new">+ {{ 'New category…' | t }}</option></select></label>
             <label class="fl">{{ 'Pay' | t }}<select class="f" [(ngModel)]="cur.type.type" data-ls-f="type"><option value="paid">{{ 'Paid' | t }}</option><option value="unpaid">{{ 'Unpaid' | t }}</option></select></label>
             <label class="fl">{{ 'Counted in' | t }}<select class="f" [(ngModel)]="cur.type.unit"><option value="days">{{ 'Days' | t }}</option><option value="hours">{{ 'Hours (short leave, quarter days)' | t }}</option></select></label>
             <label class="fl">{{ 'Description' | t }}<input class="f" [(ngModel)]="cur.type.description"></label>
+            <label class="fl">{{ 'Branch' | t }}<select class="f" [(ngModel)]="cur.type.branch" data-ls-f="branch"><option [ngValue]="null">{{ 'Every branch' | t }}</option>
+              <option *ngFor="let b of cur.options.branches || []" [ngValue]="b.id">{{ b.name }}</option></select></label>
+            <label class="fl">{{ 'Valid from' | t }}<input class="f" type="date" [(ngModel)]="cur.type.valid_from"></label>
+            <label class="fl">{{ 'Valid to' | t }}<input class="f" type="date" [(ngModel)]="cur.type.valid_to"></label>
+          </div>
+          <div class="ls-grid" *ngIf="newCat" style="margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:10px" data-ls-newcat>
+            <label class="fl">{{ 'New category' | t }}<input class="f" [(ngModel)]="newCat.name" data-ls-nc="name"></label>
+            <label class="fl">{{ 'Behaves like' | t }}<select class="f" [(ngModel)]="newCat.like" data-ls-nc="like"><option *ngFor="let c of sysCats()" [value]="c.key">{{ c.name }}</option></select></label>
+            <div style="display:flex;gap:6px;align-items:flex-end"><button type="button" class="lv-btn sm primary" (click)="addCat()" data-ls-nc-save>{{ 'Add' | t }}</button>
+              <button type="button" class="lv-btn sm" (click)="newCat = null">{{ 'Cancel' | t }}</button></div>
           </div>
           <div class="ls-grid" style="margin-top:14px">
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.type.allow_half_day"> {{ 'Half days allowed' | t }}</label>
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.type.include_weekend"> {{ 'Weekends inside the leave count' | t }}</label>
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.type.include_holiday"> {{ 'Public holidays inside the leave count' | t }}</label>
-            <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.type.negative"> {{ 'Balance may go below zero' | t }}</label>
+            <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.type.include_dashboard"> {{ 'Shown on the dashboard' | t }}</label>
           </div>
-          <p class="ls-help">{{ 'A quarter day is 2 hours of an 8-hour day: count the type in hours.' | t }}</p>
+          <p class="ls-help">{{ 'A quarter day is 2 hours of an 8-hour day: count the type in hours.' | t }}
+            <a class="lv-link" routerLink="/main-sidebar/leave-options/leave-categories-list" data-ls-cats>{{ 'Rename or switch off leave categories' | t }}</a></p>
         </ng-container>
 
         <p class="ls-help" *ngIf="cur.copy_of" data-ls-copyof style="background:var(--infobg);color:var(--info);padding:8px 12px;border-radius:8px">
@@ -111,7 +162,7 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
         <!-- policy chips for the per-policy tabs -->
         <div class="ls-pol" *ngIf="tab !== 'basics'" data-ls-pols>
           <span class="mut">{{ 'Policy' | t }}:</span>
-          <span *ngFor="let l of cur.lines" class="chip" [class.acc]="l.on" [class.sel]="l === line" (click)="line = l" [attr.data-ls-pol]="l.policy_id">{{ l.policy }}<span *ngIf="!l.on"> · {{ 'off' | t }}</span></span>
+          <span *ngFor="let l of cur.lines" class="chip" [class.acc]="l.on" [class.sel]="l === line" (click)="pickLine(l)" [attr.data-ls-pol]="l.policy_id">{{ l.policy }}<span *ngIf="!l.on"> · {{ 'off' | t }}</span></span>
         </div>
 
         <!-- ENTITLEMENT -->
@@ -199,8 +250,14 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
             </div>
             <div class="ls-grid" style="margin-top:12px">
               <label class="ls-chk"><input type="checkbox" [ngModel]="line.more.exceed === 'lop'" (ngModelChange)="line.more.exceed = $event ? 'lop' : ''" data-ls-m="exceed"> {{ 'More days than the balance: the rest is unpaid (loss of pay)' | t }}</label>
-              <label class="ls-chk"><input type="checkbox" [(ngModel)]="line.requires_document"> {{ 'Needs a document' | t }}</label>
+              <label class="ls-chk"><input type="checkbox" [(ngModel)]="line.requires_document" data-ls-l="requires_document"> {{ 'Needs a document' | t }}</label>
+              <label class="fl" *ngIf="line.requires_document">{{ 'Only above (days)' | t }}<input class="f" type="number" min="0" [(ngModel)]="line.more.document_above_days" [placeholder]="'Always' | t" data-ls-m="document_above_days"></label>
+              <label class="ls-chk"><input type="checkbox" [(ngModel)]="line.allow_negative" data-ls-l="allow_negative"> {{ 'Balance may go below zero' | t }}</label>
+              <label class="fl" *ngIf="line.allow_negative">{{ 'At most below zero (days)' | t }}<input class="f" type="number" min="0" [(ngModel)]="line.more.negative_limit" [placeholder]="'No limit' | t" data-ls-m="negative_limit"></label>
             </div>
+            <h3 class="ls-sec">{{ 'Pay during the leave' | t }}</h3>
+            <p class="ls-help">{{ 'Days at pay %, counted from the start of the leave year, e.g. 15@100, 30@50, 45@0. Empty = full pay (paid leave).' | t }}</p>
+            <label class="fl" style="max-width:340px">{{ 'Pay slabs' | t }}<input class="f" [(ngModel)]="slabText" [placeholder]="'Full pay' | t" data-ls-l="pay_slabs"></label>
           </ng-container>
           <h3 class="ls-sec">{{ 'Rules of the leave type (every policy)' | t }}</h3>
           <div class="ls-grid">
@@ -210,17 +267,25 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.hr_eligibility"> {{ 'HR confirms who may take it' | t }}</label>
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.nationals_only"> {{ 'Nationals only' | t }}</label>
             <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.advance_salary"> {{ 'Leave salary paid before the leave' | t }}</label>
-            <label class="fl">{{ 'Document above (days)' | t }}<input class="f" type="number" min="0" [(ngModel)]="cur.rule.document_above_days"></label>
-            <label class="fl">{{ 'At most below zero (days)' | t }}<input class="f" type="number" min="0" [(ngModel)]="cur.rule.negative_limit"></label>
+            <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.nursing_breaks"> {{ 'Nursing breaks after this leave' | t }}</label>
+            <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.birth_required" data-ls-r="birth_required"> {{ 'Birth date asked (maternity / parental)' | t }}</label>
           </div>
+          <div class="ls-grid" *ngIf="cur.rule.birth_required" style="margin-top:12px">
+            <label class="fl">{{ 'Taken within (months)' | t }}<input class="f" type="number" min="1" max="24" [(ngModel)]="cur.rule.birth_window_months"></label>
+            <label class="fl">{{ 'Counted from' | t }}<select class="f" [(ngModel)]="cur.rule.birth_window_from"><option value="birth">{{ 'From the birth' | t }}</option><option value="before">{{ 'Up to 30 days before the birth' | t }}</option></select></label>
+            <label class="ls-chk"><input type="checkbox" [(ngModel)]="cur.rule.one_per_birth"> {{ 'Once per birth' | t }}</label>
+          </div>
+          <p class="ls-help">{{ 'Company rules (notice period, accrual catch-up, leave salary in advance, nursing breaks) and HR-confirmed eligibility are on Leave policies › Leave rules.' | t }}</p>
         </ng-container>
 
         <div class="ls-prob" *ngIf="cur.problems?.length" data-ls-prob><b>{{ 'To look at' | t }}:</b>
           <ul style="margin:6px 0 0;padding-inline-start:18px"><li *ngFor="let p of cur.problems">{{ p }}</li></ul></div>
       </div>
       <div class="ls-foot">
+        <button type="button" class="lv-btn danger" style="margin-inline-end:auto" (click)="remove()" [disabled]="busy" data-ls-delete>{{ 'Delete' | t }}</button>
         <button type="button" class="lv-btn" (click)="open(cur.type.id)">{{ 'Undo changes' | t }}</button>
         <button type="button" class="lv-btn primary" (click)="save()" [disabled]="busy" data-ls-save>{{ 'Save' | t }}</button>
+        <z-change-preview *ngIf="cp" [p]="cp.preview" [detail]="cp.detail" (answer)="cp = null; save($event)" (close)="cancelCp()"></z-change-preview>
       </div>
     </div>
   </div>
@@ -230,7 +295,8 @@ export class LeaveSetupComponent implements OnInit {
   types: any[] = []; cats: any[] = []; cur: any = null; line: any = null; tab: Tab = 'basics';
   tabs: { k: Tab; l: string }[] = [{ k: 'basics', l: 'Basics' }, { k: 'entitlement', l: 'Entitlement by policy' }, { k: 'who', l: 'Who & when' }, { k: 'special', l: 'Special rules' }];
   msg = ''; bad = false; busy = false; checked = false; allProblems: { id: number; name: string; text: string }[] = [];
-  rhText = '';
+  rhText = ''; slabText = '';
+  merge: any = null; mergeShown: any = null; noPolicy: any = null; nw: any = null; newCat: any = null;
 
   constructor(private http: HttpClient, private rec: ZRecordService, private route: ActivatedRoute, private router: Router, private cd: ChangeDetectorRef) {}
 
@@ -243,7 +309,7 @@ export class LeaveSetupComponent implements OnInit {
     if (id) { await this.open(id); }
   }
   async loadList(): Promise<void> {
-    try { const d = await firstValueFrom(this.http.get<any>(this.u('leave-policy/api/setup/'))); this.types = d.types || []; }
+    try { const d = await firstValueFrom(this.http.get<any>(this.u('leave-policy/api/setup/'))); this.types = d.types || []; this.merge = d.merge || null; this.noPolicy = d.no_policy || null; }
     catch (e) { this.msg = httpErrorText(e); this.bad = true; }
     this.cd.markForCheck();
   }
@@ -269,9 +335,79 @@ export class LeaveSetupComponent implements OnInit {
       this.cur = d;
       this.line = d.lines.find((l: any) => l.policy_id === keep) || d.lines.find((l: any) => l.on) || d.lines[0] || null;
       this.rhText = (this.line?.more?.rh_dates || []).join(', ');
+      this.slabText = this.slabsToText(this.line?.pay_slabs);
       this.router.navigate([], { relativeTo: this.route, queryParams: { type: id }, replaceUrl: true });
     } catch (e) { this.msg = httpErrorText(e); this.bad = true; }
     this.cd.markForCheck();
+  }
+  // v1.87.0 (#201) pay slabs on the line: "15@100, 30@50" ⇄ [[15,100],[30,50]]
+  slabsToText(v: any): string { return (v || []).map((x: any) => `${x[0]}@${x[1]}`).join(', '); }
+  private textToSlabs(t: string): any[] {
+    const out: any[] = [];
+    for (const part of (t || '').split(/[,;]+/).map(s => s.trim()).filter(s => s)) {
+      const m = part.match(/^(\d+(?:\.\d+)?)\s*[@x]\s*(\d+(?:\.\d+)?)\s*%?$/i);
+      if (!m) { throw new Error(i18nT('Pay slabs: write days@pay %, e.g. 15@100, 30@50.')); }
+      out.push([Number(m[1]), Number(m[2])]);
+    }
+    return out;
+  }
+  pickLine(l: any): void {   // v1.87.0 (#201) the texts typed for the line shown are kept on it before another policy is shown
+    if (this.line && this.line !== l) {
+      try { this.line.pay_slabs = this.textToSlabs(this.slabText); } catch { /* kept as typed until saved */ }
+      this.line.more.rh_dates = this.rhText.split(/[,\s]+/).map((x: string) => x.trim()).filter((x: string) => x);
+    }
+    this.line = l; this.slabText = this.slabsToText(l.pay_slabs); this.rhText = (l.more?.rh_dates || []).join(', ');
+  }
+  sysCats(): any[] { return this.cats.filter((c: any) => c.system); }
+  catPicked(v: string): void {
+    if (v === '__new') { this.newCat = { name: '', like: this.cur.type.leave_category || 'annual' }; const k = this.cur.type.leave_category; this.cur.type.leave_category = ''; setTimeout(() => { this.cur.type.leave_category = k; this.cd.markForCheck(); }); return; }
+    this.cur.type.leave_category = v;
+  }
+  async addCat(): Promise<void> {
+    try {
+      const c = await firstValueFrom(this.http.post<any>(this.u('leave-policy/api/categories/'), { name: this.newCat.name, like: this.newCat.like }));
+      const d = await firstValueFrom(this.http.get<any>(this.u('leave-policy/api/categories/'))); this.cats = (d.categories || []).filter((x: any) => x.active !== false);
+      this.cur.type.leave_category = c.key; this.newCat = null; this.msg = i18nT('Category added – save the leave type to keep it.'); this.bad = false;
+    } catch (e: any) { this.msg = this.errText(e); this.bad = true; }
+    this.cd.markForCheck();
+  }
+  startNew(): void { this.nw = { name: '', code: '', leave_category: 'annual', type: 'paid', unit: 'days' }; this.cd.markForCheck(); }
+  async createType(): Promise<void> {
+    this.busy = true; this.msg = '';
+    try {
+      const n = this.nw;
+      const r = await firstValueFrom(this.http.post<any>(this.u('calendars/api/leave-type/'), { ...n, description: n.name, negative: false }));
+      this.nw = null; await this.loadList(); await this.open(r.id); this.tab = 'entitlement'; this.msg = i18nT('Leave type added – switch it on in the policies that give it.'); this.bad = false;
+    } catch (e: any) { this.msg = this.errText(e); this.bad = true; }
+    this.busy = false; this.cd.markForCheck();
+  }
+  async remove(): Promise<void> {
+    if (!this.cur || !confirm(i18nT('Delete the leave type {0}? A type with leave requests or balances cannot be deleted.', [this.cur.type.name]))) { return; }
+    this.busy = true;
+    try {
+      await firstValueFrom(this.http.delete<any>(this.u(`calendars/api/leave-type/${this.cur.type.id}/`)));
+      this.cur = null; this.line = null; await this.loadList(); if (this.types[0]) { await this.open(this.types[0].id); }
+      this.msg = i18nT('Deleted.'); this.bad = false;
+    } catch (e: any) { this.msg = this.errText(e); this.bad = true; }
+    this.busy = false; this.cd.markForCheck();
+  }
+  async mergePreview(): Promise<void> {
+    try { this.mergeShown = await firstValueFrom(this.http.get<any>(this.u('leave-policy/api/setup/merge/'))); }
+    catch (e: any) { this.msg = this.errText(e); this.bad = true; }
+    this.cd.markForCheck();
+  }
+  async mergeApply(): Promise<void> {
+    this.busy = true;
+    try {
+      const r = await firstValueFrom(this.http.post<any>(this.u('leave-policy/api/setup/merge/'), {}));
+      this.mergeShown = null; await this.loadList(); if (this.cur) { await this.open(this.cur.type.id); }
+      this.msg = i18nT('{0} setting(s) moved to the policy lines.', [r.moved]); this.bad = false;
+    } catch (e: any) { this.msg = this.errText(e); this.bad = true; }
+    this.busy = false; this.cd.markForCheck();
+  }
+  private errText(e: any): string {
+    const er = e?.error;
+    return er?.detail || (er && typeof er === 'object' ? Object.entries(er).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' ') : typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ') : '') || httpErrorText(e);
   }
   addAnniv(): void { this.line.more.anniversary.push({ after_years: 1, days: 10, repeat: 'once', every_years: 1 }); }
   private clean(l: any): any {
@@ -280,27 +416,35 @@ export class LeaveSetupComponent implements OnInit {
     for (const k of Object.keys(m)) { if (m[k] === '' || m[k] === null || (Array.isArray(m[k]) && !m[k].length)) { delete m[k]; } }
     if (!m.times) { delete m.per; }
     const out: any = { ...l, more: m };
+    if (l === this.line) { out.pay_slabs = this.textToSlabs(this.slabText); }
     for (const k of ['max_per_request', 'max_per_year', 'max_times_in_service', 'carry_forward_max', 'carry_forward_expiry_months', 'encash_max_per_year']) {
       if (out[k] === '') { out[k] = null; }
     }
     return out;
   }
-  async save(): Promise<void> {
+  cp: { preview: any; detail: string } | null = null;   // v1.80.4 (#210) the change preview
+  cancelCp(): void { this.cp = null; this.msg = i18nT('Not saved – nothing was changed.'); this.bad = true; this.cd.markForCheck(); }
+  async save(change: any = null): Promise<void> {
     if (!this.cur) { return; }
     this.busy = true; this.msg = ''; this.bad = false;
     const t = this.cur.type, id = t.id;
     try {
       await firstValueFrom(this.http.patch<any>(this.u(`calendars/api/leave-type/${id}/`), {
         name: t.name, code: t.code, leave_category: t.leave_category, type: t.type, unit: t.unit, description: t.description || t.name,
-        allow_half_day: t.allow_half_day, include_weekend: t.include_weekend, include_holiday: t.include_holiday, negative: t.negative }));
+        allow_half_day: t.allow_half_day, include_weekend: t.include_weekend, include_holiday: t.include_holiday, include_dashboard: !!t.include_dashboard,
+        branch: t.branch || null, valid_from: t.valid_from || null, valid_to: t.valid_to || null }));
       const r = this.cur.rule;
       await firstValueFrom(this.http.post<any>(this.u(`leave-policy/api/leave-rules/${id}/`), {
         sandwich: r.sandwich, allow_projected: r.allow_projected, notice_exempt: r.notice_exempt, hr_eligibility: r.hr_eligibility,
-        nationals_only: r.nationals_only, advance_salary: r.advance_salary, document_above_days: r.document_above_days ?? '', negative_limit: r.negative_limit ?? '' }));
+        nationals_only: r.nationals_only, advance_salary: r.advance_salary, nursing_breaks: r.nursing_breaks, birth_required: r.birth_required,
+        birth_window_months: r.birth_window_months || 6, birth_window_from: r.birth_window_from || 'birth', one_per_birth: r.one_per_birth }));
+      if (this.line) { this.textToSlabs(this.slabText); }   // a typing error stops the save before anything is written
       const pols = this.cur.lines.map((l: any) => ({ id: l.policy_id, year_basis: l.year_basis }));
-      await firstValueFrom(this.http.put<any>(this.u(`leave-policy/api/setup/${id}/`), { policies: pols, lines: this.cur.lines.map((l: any) => this.clean(l)) }));
+      await firstValueFrom(this.http.put<any>(this.u(`leave-policy/api/setup/${id}/`), { policies: pols, lines: this.cur.lines.map((l: any) => this.clean(l)), ...(change ? { change } : {}) }));
       await this.loadList(); await this.open(id); this.msg = i18nT('Saved.'); this.bad = false;
     } catch (e: any) {
+      const pv = previewOf(e);
+      if (pv) { this.cp = pv; this.busy = false; this.cd.markForCheck(); return; }
       const er = e?.error;
       this.msg = er?.detail || (er && typeof er === 'object' ? Object.entries(er).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ') : '') || httpErrorText(e);
       this.bad = true;

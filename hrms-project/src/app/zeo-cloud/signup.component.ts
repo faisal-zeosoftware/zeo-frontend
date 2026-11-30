@@ -79,9 +79,12 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
       </div>
       <h2>{{ 'Apps – select at least one' | t }}</h2>
       <div class="su-apps">
-        <label class="su-app" *ngFor="let a of apps" [class.on]="f.apps.includes(a.key)">
+        <ng-container *ngFor="let a of apps; let i = index">
+        <h3 class="su-grp" *ngIf="a.group_label && (i === 0 || apps[i - 1].group !== a.group)">{{ a.group_label | t }}</h3>
+        <label class="su-app" [class.on]="f.apps.includes(a.key)">
           <input type="checkbox" [checked]="f.apps.includes(a.key)" (change)="toggle(a.key, $event)"><b>{{ a.title | t }}</b><span>{{ a.description | t }}</span>
           <em class="su-needs" *ngIf="a.needs?.length" data-app-needs>{{ 'Needs {0} – comes with it' | t:[needTitles(a)] }}</em></label>
+        </ng-container>
       </div>
       <!-- v1.67.3 (apps): what the chosen apps bring with them; HR is an app of its own -->
       <p class="su-note" *ngIf="appNote" role="status" data-app-note>{{ appNote }}</p>
@@ -101,7 +104,15 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
         <button type="button" class="su-btn" (click)="submit()" [disabled]="busy || !f.name.trim() || !f.email.trim() || f.password.length < 8">{{ 'Start the free trial' | t }}</button></div>
     </section>
 
-    <section *ngIf="step === 4">
+    <!-- v1.105.6: the console approves new sign-ups (lead check) – the details went to Adept, no company yet -->
+    <section *ngIf="step === 4 && pendingMsg" class="su-pending" data-pending>
+      <h1>{{ 'Thank you – your request is received' | t }}</h1>
+      <p class="su-sub">{{ f.company }}</p>
+      <p>{{ pendingMsg | t }}</p>
+      <p class="su-muted">{{ 'Your login is' | t }} <b dir="ltr" data-no-translate>{{ f.email }}</b>. {{ 'Questions? Contact Adept:' | t }}
+        <span dir="ltr" data-no-translate>info&#64;adept-sol.com · +971 55 890 9733</span></p>
+    </section>
+    <section *ngIf="step === 4 && !pendingMsg">
       <h1>{{ state === 'done' ? ('Your company is ready' | t) : (state === 'failed' || jobSt?.stalled) ? ('The company could not be created' | t) : ('Creating your company…' | t) }}</h1>
       <p class="su-sub">{{ f.company }}</p>
       <!-- v1.62.1: %, what is being done now, steps with times -->
@@ -130,6 +141,7 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
   jobSteps = ['Creating the company', 'Setting up the apps', 'Giving access', 'Finishing'];
   step = 1; ready = false; cloud = false; error = ''; busy = false; version = APP_VERSION;
   plans: any[] = []; apps: any[] = []; industries: any[] = [];
+  pendingMsg = '';   // v1.105.6 waiting for the console's approval
   countries: any[] = []; support = { email: '', phone: '' }; expected: number | null = null;   // v1.67.2 (signup)
   fieldErr: any = {}; jobId = ''; retryErr = ''; offlineSince = 0;
   f = { company: '', industry: 'OTH', plan: 'advance', apps: ['hrms'] as string[], name: '', email: '', password: '',   // v1.67.3 (apps) HR ticked to start with, can be left out
@@ -245,7 +257,8 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
     try {
       const r: any = await firstValueFrom(this.http.post(`${environment.apiBaseUrl}/cloud/api/signup/`, this.f));
       this.step = 4; this.expected = r.expected || this.expected;
-      this.follow(r.job);
+      if (r.pending) { this.pendingMsg = r.message || T('Your request is received – we will activate your company shortly.'); }   // v1.105.6
+      else { this.follow(r.job); }
     } catch (e: any) {
       const b = e?.error;
       this.error = b?.detail || T('The account could not be created.');

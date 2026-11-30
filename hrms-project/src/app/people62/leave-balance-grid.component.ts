@@ -67,6 +67,13 @@ import { exportExcel } from '../shared-ui/z-export';
         <label class="wide">{{ 'Reason' | t }}<input type="text" [(ngModel)]="adjNote" name="adjNote" [placeholder]="'e.g. correction of the opening balance' | t"></label>
         <button type="submit" class="btn-o pri" [disabled]="busy || !adjDays || !adjNote.trim()">{{ 'Adjust' | t }}</button>
       </form>
+      <!-- v1.87.0 (#202): Add days – a leave grant with the reason and paid / unpaid (as the leave type by default) -->
+      <form class="adj" *ngIf="canAdjust" (ngSubmit)="addDays()" data-lbg-add>
+        <label>{{ 'Add days' | t }}<input type="number" step="0.5" min="0.5" [(ngModel)]="addN" name="addN" data-lbg-add-days></label>
+        <label>{{ 'Pay' | t }}<select [(ngModel)]="addPay" name="addPay" data-lbg-add-pay><option value="type">{{ 'As the leave type' | t }}</option><option value="paid">{{ 'Paid' | t }}</option><option value="unpaid">{{ 'Unpaid' | t }}</option></select></label>
+        <label class="wide">{{ 'Reason' | t }}<input type="text" [(ngModel)]="addNote" name="addNote" [placeholder]="'e.g. worked on the national day' | t" data-lbg-add-note></label>
+        <button type="submit" class="btn-o pri" [disabled]="busy || !addN || !addNote.trim()" data-lbg-add-go>{{ 'Add days' | t }}</button>
+      </form>
       <p class="msg" *ngIf="adjMsg" [class.err]="adjErr">{{ adjMsg }}</p>
       <div class="mut pad" *ngIf="cell.loading">{{ 'Loading…' | t }}</div>
       <table class="lbg-t led" *ngIf="!cell.loading && cell.rows.length">
@@ -106,6 +113,7 @@ export class LeaveBalanceGridComponent implements OnInit {
   allCols: any[] = []; cols: any[] = []; rows: any[] = []; shown: any[] = []; depts: string[] = [];
   cell: any = null;
   canAdjust = false; adjDays: number | null = null; adjNote = ''; adjMsg = ''; adjErr = false; busy = false;   // v1.62.0 people
+  addN: number | null = null; addNote = ''; addPay = 'type';   // v1.87.0 (#202)
   constructor(private http: HttpClient, private rec: ZRecordService, private cd: ChangeDetectorRef) {}
   private url(p: string, q = ''): string { return `${this.rec.api}/leave-policy/api/${p}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`; }
   async ngOnInit(): Promise<void> {
@@ -143,6 +151,19 @@ export class LeaveBalanceGridComponent implements OnInit {
       this.cell.balance = nb; this.cell.x.balance = nb;
       this.adjMsg = 'Balance adjusted.'; this.adjErr = false; this.adjDays = null; this.adjNote = '';
       await this.open(this.cell.row, this.cell.col, this.cell.x); this.adjMsg = 'Balance adjusted.';
+    } catch (e: any) { const d = e?.error; this.adjMsg = (d && (d.detail || Object.values(d).flat().join(' '))) || 'It could not be saved.'; this.adjErr = true; }
+    this.busy = false; this.cd.detectChanges();
+  }
+
+  async addDays(): Promise<void> {   // v1.87.0 (#202) a leave grant to this employee (Leave grants lists it)
+    if (!this.cell || !this.addN) { return; }
+    this.busy = true;
+    try {
+      const r: any = await firstValueFrom(this.http.post(this.url('grants/'), { employees: [this.cell.row.employee_id], leave_type: this.cell.x.leave_type_id,
+        days: this.addN, reason: this.addNote.trim(), pay: this.addPay, date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }));
+      const nb = Math.round((Number(this.cell.balance) + Number(this.addN)) * 100) / 100;
+      this.cell.balance = nb; this.cell.x.balance = nb; this.addN = null; this.addNote = ''; this.addPay = 'type';
+      await this.open(this.cell.row, this.cell.col, this.cell.x); this.adjMsg = r.detail || 'Saved.'; this.adjErr = false;
     } catch (e: any) { const d = e?.error; this.adjMsg = (d && (d.detail || Object.values(d).flat().join(' '))) || 'It could not be saved.'; this.adjErr = true; }
     this.busy = false; this.cd.detectChanges();
   }

@@ -55,7 +55,15 @@
     <div class="hr-layout" [class.with-detail]="detail">
       <!-- list -->
       <div class="hr-list">
+        <div class="hr-big" *ngIf="rows.length > bigLimit" data-zl="own-pager" data-hr-big><!-- v1.105.2 a long list is drawn 1,000 rows at a time -->
+          <span>{{ 'Long list: {0} rows – {1} at a time. Search finds in all of them.' | t: [rows.length.toLocaleString(), bigLimit.toLocaleString()] }}</span>
+          <input type="search" class="hr-big-q" [(ngModel)]="search" (ngModelChange)="page = 1" [placeholder]="'Search all rows' | t" data-hr-big-q>
+          <span>{{ 'Rows {0}–{1} of {2}' | t: [(filteredRows.length ? (page - 1) * pageSize + 1 : 0).toLocaleString(), bigEnd(), filteredRows.length.toLocaleString()] }}</span>
+          <button type="button" class="page-btn" [disabled]="page <= 1" (click)="page = page - 1" data-hr-big-prev>{{ 'Previous' | t }}</button>
+          <button type="button" class="page-btn" [disabled]="page >= pageCount" (click)="page = page + 1" data-hr-big-next>{{ 'Next' | t }}</button>
+        </div>
         <div class="table-responsive">
+
           <table class="table hr-table" [attr.data-zl-endpoint]="config.importEndpoint || config.endpoint || null"><!-- v1.67.17 import into this screen's list -->
             <thead>
               <tr>

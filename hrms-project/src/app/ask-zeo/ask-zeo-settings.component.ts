@@ -107,6 +107,51 @@ import { AskZeoApi } from './ask-zeo.service';
         </div>
         </ng-container>
 
+        <!-- v1.81.0 (#220) the AI agent: who may use it, money waiting for approval, everything it did -->
+        <div class="os-sec" data-agent-perms>AI agent – who may use it</div>
+        <p class="lp-muted">The agent prepares accounting work from a prompt or an uploaded bill – expenses, journal entries, supplier bills, payments and receipts – always as a draft the user confirms. It never does more than the user may do on the screens.</p>
+        <p class="lp-muted" *ngIf="ag?.note">{{ ag.note }}</p>
+        <div class="lp-form" style="align-items:flex-end" *ngIf="ag">
+          <label>User<select [(ngModel)]="na.user" (ngModelChange)="na.role = ''" data-agent-user><option value="">–</option><option *ngFor="let u of ag.users" [value]="u.id">{{ u.label }}</option></select></label>
+          <label>or role<select [(ngModel)]="na.role" (ngModelChange)="na.user = ''" data-agent-role><option value="">–</option><option *ngFor="let r of ag.roles" [value]="r.id">{{ r.label }}</option></select></label>
+          <button type="button" class="lp-btn primary" (click)="addAgent()" [disabled]="busy || (!na.user && !na.role)" data-agent-add>Add</button>
+        </div>
+        <div class="table-responsive" *ngIf="ag?.rows?.length"><table class="table" data-agent-table>
+          <thead><tr><th>User or role</th><th *ngFor="let r of ag.rights">{{ r.label }}</th><th>Money limit (AED)</th><th></th></tr></thead>
+          <tbody><tr *ngFor="let row of ag.rows" [attr.data-agent-row]="row.user_label || row.role_label">
+            <td dir="auto">{{ row.user_label || row.role_label }}<small class="lp-muted d-block">{{ row.user ? 'User' : 'Role' }}</small></td>
+            <td *ngFor="let r of ag.rights"><input type="checkbox" [(ngModel)]="row[r.key]" [attr.aria-label]="r.label" [attr.data-agent-right]="r.key"></td>
+            <td><input type="number" min="0" step="100" style="width:110px" [(ngModel)]="row.money_limit" placeholder="no limit" aria-label="Money limit" data-agent-limit></td>
+            <td><button type="button" class="lp-btn" (click)="saveAgent(row)" [disabled]="busy" data-agent-save>Save</button>
+              <button type="button" class="lp-btn danger" (click)="delAgent(row)" [disabled]="busy">Remove</button></td></tr></tbody></table></div>
+
+        <ng-container *ngIf="appr?.length">
+        <div class="os-sec" data-agent-approvals>AI agent – money waiting for approval</div>
+        <p class="lp-muted">Payments, receipts and journal entries above the user's limit. Nothing is booked before it is approved; approving books it as you.</p>
+        <div class="os-card az-wait" *ngFor="let c of appr" [attr.data-agent-change]="c.id">
+          <h3 dir="auto">{{ c.title }}</h3>
+          <p class="lp-muted">{{ c.requested_by }} · {{ c.requested_at | date:'dd/MM/yyyy HH:mm' }} · {{ c.amount | number:'1.2-2' }} AED</p>
+          <p *ngIf="c.summary" class="lp-muted" dir="auto">{{ c.summary }}</p>
+          <div class="table-responsive" *ngIf="c.card?.rows?.length"><table class="table"><tbody>
+            <tr *ngFor="let r of c.card.rows"><td dir="auto">{{ r.record }}</td><td dir="auto">{{ r.after }}</td></tr></tbody></table></div>
+          <div class="lp-actions" *ngIf="c.can_approve"><button type="button" class="lp-btn primary" (click)="decideAgent(c, 'confirm')" [disabled]="busy" data-agent-approve>Approve</button>
+            <button type="button" class="lp-btn" (click)="decideAgent(c, 'reject')" [disabled]="busy" data-agent-reject>Reject</button></div>
+          <p class="lp-muted" *ngIf="!c.can_approve">Waiting for a company administrator or a user whose limit covers it.</p>
+        </div>
+        </ng-container>
+
+        <div class="os-sec" data-agent-log>AI agent – log</div>
+        <div class="lp-form" style="align-items:flex-end">
+          <label>What<select [(ngModel)]="logKind" (ngModelChange)="loadAgentLog()" data-agent-log-kind><option value="">Everything</option>
+            <option *ngFor="let k of agLog?.kinds || []" [value]="k.value">{{ k.label }}</option></select></label>
+        </div>
+        <p class="lp-muted" *ngIf="!agLog?.rows?.length">Nothing yet.</p>
+        <div class="table-responsive" *ngIf="agLog?.rows?.length"><table class="table" data-agent-log-table>
+          <thead><tr><th>When</th><th>Who</th><th>What</th><th>Detail</th><th>Screen</th><th>Draft</th></tr></thead>
+          <tbody><tr *ngFor="let r of agLog.rows"><td>{{ r.at | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ r.user }}</td><td>{{ r.kind_label }}<small class="lp-muted d-block" *ngIf="r.tool">{{ r.tool }}</small></td>
+            <td dir="auto" style="max-width:420px">{{ r.text | slice:0:300 }}</td><td><small>{{ r.screen }}</small><small class="lp-muted d-block" *ngIf="r.record">{{ r.record }}</small></td>
+            <td><span *ngIf="r.change">#{{ r.change }} · {{ r.change_state }}</span></td></tr></tbody></table></div>
+
         <div class="os-sec">Changes made via Ask ZEO</div>
         <p class="lp-muted" *ngIf="!h?.changes?.length">No changes yet.</p>
         <div class="table-responsive" *ngIf="h?.changes?.length"><table class="table">
@@ -115,6 +160,26 @@ import { AskZeoApi } from './ask-zeo.service';
             <td>{{ c.applied_at || c.created_at | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ c.user }}<small class="lp-muted d-block" *ngIf="c.api_key" data-ai-via>API key {{ c.api_key }}</small></td><td>{{ c.title }}</td>
             <td>{{ c.state_label }}<span *ngIf="c.undone_by"> ({{ c.undone_by }})</span><small class="lp-muted d-block" *ngIf="c.approved_by">approved by {{ c.approved_by }}</small><small class="lp-muted d-block" *ngIf="c.rejected_by">rejected by {{ c.rejected_by }}</small></td>
             <td><button type="button" class="lp-btn" *ngIf="c.undoable" (click)="undo(c)" [disabled]="busy">Undo</button></td></tr></tbody></table></div>
+
+        <!-- v1.80.3 (#214) the company's words – offline -->
+        <div class="os-sec" data-voc>Vocabulary – the company's words</div>
+        <p class="lp-muted">Ask ZEO corrects spelling by itself (about {{ voc?.known || 0 }} words: its question words, your departments, branches, salary components and leave types; names are kept as typed). Add the words your people use: a word that <b>means</b> another ("headcount" → "how many employees"), the company's <b>spelling</b>, or a <b>formula word</b> for the formula writer ("site pay" → SITE). No AI connection is used.</p>
+        <div class="lp-form" style="align-items:flex-end">
+          <label>Word<input [(ngModel)]="nw.phrase" placeholder="e.g. headcount" data-voc-phrase></label>
+          <label>Means<input [(ngModel)]="nw.means" placeholder="e.g. how many employees" data-voc-means></label>
+          <label>Kind<select [(ngModel)]="nw.kind" data-voc-kind><option *ngFor="let k of voc?.kinds || []" [value]="k.value">{{ k.label }}</option></select></label>
+          <button type="button" class="lp-btn primary" (click)="addWord()" [disabled]="busy || !nw.phrase || !nw.means" data-voc-add>Add word</button>
+        </div>
+        <div class="table-responsive" *ngIf="voc?.words?.length"><table class="table" data-voc-list>
+          <thead><tr><th>Word</th><th>Means</th><th>Kind</th><th>On</th><th></th></tr></thead>
+          <tbody><tr *ngFor="let w of voc.words" [attr.data-voc-row]="w.phrase"><td>{{ w.phrase }}</td><td>{{ w.means }}</td><td>{{ kindLabel(w.kind) }}</td>
+            <td><input type="checkbox" [checked]="w.active" (change)="toggleWord(w)" aria-label="On"></td>
+            <td><button type="button" class="lp-btn danger" (click)="delWord(w)" [disabled]="busy">Remove</button></td></tr></tbody></table></div>
+        <div class="lp-form" style="align-items:flex-end">
+          <label style="flex:1">Try a question<input [(ngModel)]="tryText" placeholder="e.g. wich pasports expir this month" data-voc-try></label>
+          <button type="button" class="lp-btn" (click)="tryIt()" [disabled]="!tryText" data-voc-try-go>How is it read?</button>
+        </div>
+        <p *ngIf="tried" data-voc-read>Read as: <b dir="auto">{{ tried.read_as }}</b><span class="lp-muted" *ngIf="tried.fixes?.length"> ({{ fixText(tried.fixes) }})</span></p>
 
         <div class="os-sec">Who asked what</div>
         <p class="lp-muted" *ngIf="!h?.questions?.length">No questions yet.</p>
@@ -133,7 +198,43 @@ export class AskZeoSettingsComponent implements OnInit {
   busy = false; msg = ''; err = false;
   constructor(private api: AskZeoApi, private cd: ChangeDetectorRef) {}
 
-  async ngOnInit(): Promise<void> { await this.load(); }
+  async ngOnInit(): Promise<void> { await this.load(); this.loadWords(); this.loadAgent(); }
+  // v1.81.0 (#220) the AI agent
+  ag: any = null; na: any = { user: '', role: '' }; appr: any[] = []; agLog: any = null; logKind = '';
+  async loadAgent(): Promise<void> {
+    try { this.ag = await this.api.get('agent/permissions/'); } catch { this.ag = null; }
+    try { this.appr = await this.api.get('agent/approvals/'); } catch { this.appr = []; }
+    await this.loadAgentLog();
+  }
+  async loadAgentLog(): Promise<void> {
+    try { this.agLog = await this.api.get('agent/log/' + (this.logKind ? `?kind=${this.logKind}` : '')); } catch { this.agLog = null; }
+    this.cd.markForCheck();
+  }
+  addAgent(): Promise<void> {
+    return this.run(async () => { await this.api.post('agent/permissions/', this.na.user ? { user: +this.na.user } : { role: +this.na.role }); this.na = { user: '', role: '' }; await this.loadAgent(); },
+      'Added – switch on what the agent may do and press Save.');
+  }
+  saveAgent(row: any): Promise<void> {
+    const body: any = { money_limit: row.money_limit === '' || row.money_limit === null ? null : row.money_limit };
+    (this.ag?.rights || []).forEach((r: any) => body[r.key] = !!row[r.key]);
+    return this.run(async () => { await this.api.patch(`agent/permissions/${row.id}/`, body); await this.loadAgent(); }, 'Saved.');
+  }
+  delAgent(row: any): Promise<void> { return this.run(async () => { await this.api.del(`agent/permissions/${row.id}/`); await this.loadAgent(); }, 'Removed.'); }
+  async decideAgent(c: any, action: 'confirm' | 'reject'): Promise<void> {
+    this.busy = true; this.msg = '';
+    try { await this.api.change(c.id, action); this.msg = action === 'confirm' ? 'Approved – it is booked.' : 'Rejected – nothing was booked.'; this.err = false; }
+    catch (e) { this.msg = AskZeoApi.error(e); this.err = true; }
+    this.busy = false; await this.loadAgent(); try { this.h = await this.api.history(); } catch { /* next load */ }
+  }
+  // v1.80.3 (#214) the company's words
+  voc: any = null; nw: any = { phrase: '', means: '', kind: 'synonym' }; tryText = ''; tried: any = null;
+  async loadWords(): Promise<void> { try { this.voc = await this.api.get('vocabulary/'); } catch { this.voc = null; } this.cd.markForCheck(); }
+  kindLabel(k: string): string { return (this.voc?.kinds || []).find((x: any) => x.value === k)?.label || k; }
+  fixText(f: any[]): string { return f.map(x => `${x.from} → ${x.to}`).join(', '); }
+  addWord(): Promise<void> { return this.run(async () => { await this.api.post('vocabulary/', this.nw); this.nw = { phrase: '', means: '', kind: this.nw.kind }; await this.loadWords(); }, 'Word added – Ask ZEO uses it now.'); }
+  toggleWord(w: any): Promise<void> { return this.run(async () => { await this.api.patch(`vocabulary/${w.id}/`, { active: !w.active }); await this.loadWords(); }, 'Saved.'); }
+  delWord(w: any): Promise<void> { return this.run(async () => { await this.api.del(`vocabulary/${w.id}/`); await this.loadWords(); }, 'Removed.'); }
+  async tryIt(): Promise<void> { try { this.tried = await this.api.post('vocabulary/try/', { text: this.tryText }); } catch (e) { this.msg = AskZeoApi.error(e); this.err = true; } this.cd.markForCheck(); }
 
   src(s: string): string { return ({ data: 'Company data', document: 'Company document', general: 'General knowledge', help: 'ZEO help', check: 'ZEO check' } as any)[s] || s || '–'; }
 

@@ -302,3 +302,31 @@ td.zmst-same { background: #FFF4DE; font-weight: 600; }
 .zm-einv { font-size: 13px; }
 .zm-einv.ok { color: #2e9d6a; } .zm-einv.miss { color: #b8730f; }
 @media print { .no-print, app-main-sidebar nav, .sidebar, .sub-sidebar, z-module-menu, header { display: none !important; } .zm-print { margin: 0; } }
+
+/* v1.83.0 Garage: the job's progress (Autorox-style stage tracker) and its warnings */
+.za-stages { display: flex; gap: 0; overflow-x: auto; padding: 12px 14px !important; }
+.za-stage { flex: 1 1 0; min-width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: 11.5px; color: #8a8fa3; text-align: center; }
+.za-stage::before { content: ''; position: absolute; top: 13px; inset-inline-start: -50%; width: 100%; height: 3px; background: #e3e5ee; z-index: 0; }
+.za-stage:first-child::before { display: none; }
+.za-stage.done::before, .za-stage.cur::before { background: #5b47e0; }
+.za-stage .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid #d6d9e4; font-weight: 700; z-index: 1; color: #8a8fa3; }
+.za-stage.done .dot { background: #5b47e0; border-color: #5b47e0; color: #fff; }
+.za-stage.cur .dot { border-color: #5b47e0; color: #5b47e0; box-shadow: 0 0 0 4px rgba(91, 71, 224, .15); }
+.za-stage.cur .lb { color: #1b1640; font-weight: 700; }
+.za-warns { display: grid; gap: 6px; padding: 10px 14px !important; }
+.za-warn { background: #fff7e8; border: 1px solid #f6d39a; color: #7a4b00; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; }
+.za-walink { color: #128c4a; font-weight: 600; }
+.za-due { color: #b4232f; }
+
+/* v1.83.0 Garage: inspection lights */
+.za-light { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; white-space: nowrap; }
+.za-light::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.za-light.za-green { color: #15803d; background: #dcfce7; }
+.za-light.za-amber { color: #b45309; background: #fef3c7; }
+.za-light.za-red { color: #b91c1c; background: #fee2e2; }
+.za-light.za-na { color: #64748b; background: #f1f5f9; }
+.za-tread-low { color: #b91c1c; font-weight: 700; }
+
+/* v1.83.0 printed documents of a record */
+.za-pdfs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hs-line, #e3e6ee); }
+.za-pdfs small { width: 100%; color: var(--hs-muted, #6b7090); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }

@@ -5,10 +5,11 @@ import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, i
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, auditTime, combineLatest } from 'rxjs';
 import { ZListDirective } from '../shared-ui/z-list.directive';   // v1.22.0
 import { ZaApiService, ZaClient, appOf, base, day, money, stClass, today, when } from './za-api.service';
 import { ZaAssetSideComponent } from './za-asset-side.component';   // v1.33.0
+import { ZaDocRowsComponent } from './za-doc-rows.component';   // v1.86.0 (#222)
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 import { zToast } from '../shared-ui/z-toast';   // v1.67.9 (screens)
 import { i18nT } from '../shared-ui/i18n-core';   // v1.67.9 (screens)
@@ -171,6 +172,25 @@ export function zaWhen(f: any, v: any): boolean {
         <td><button type="button" class="ex-btn sm" (click)="value.splice(i, 1); set(value)" aria-label="Remove">×</button></td></tr></table></div>
     <button type="button" class="hs-rlink" (click)="set((value || []).concat([{ area: '', action: '', kind: 'training', due: '', done: false }]))">+ Add action</button>
   </div>
+  <div *ngSwitchCase="'qtylines'" class="wide za-items" data-qtylines>   <!-- v1.82.0 partial delivery and invoice: one row per line -->
+    <span style="font-size:12px;font-weight:600;color:#6b7185">{{ f.label }}</span>
+    <div class="hs-scroll"><table class="hs-table" zPlain>
+      <tr><th style="min-width:180px">Item</th><th class="r">Ordered</th><th class="r" *ngIf="qtyInv">Delivered</th><th class="r">{{ qtyInv ? 'Invoiced' : 'Delivered' }}</th>
+        <th class="r">Remaining</th><th class="r" style="min-width:110px">Quantity now</th></tr>
+      <tr *ngFor="let r of f.rows || []" [attr.data-line]="r.line" [style.opacity]="+r.left > 0 ? 1 : .55">
+        <td>{{ r.item }}<span class="hs-muted" *ngIf="r.service"> · service</span></td>
+        <td class="r">{{ +r.ordered | number:'1.0-4' }}</td><td class="r" *ngIf="qtyInv">{{ +r.delivered | number:'1.0-4' }}</td>
+        <td class="r">{{ +r.done | number:'1.0-4' }}</td><td class="r"><b>{{ +r.left | number:'1.0-4' }}</b></td>
+        <td class="r"><input type="number" min="0" step="any" [attr.max]="r.left" [disabled]="!(+r.left > 0)" [ngModel]="(value || {})[r.line]"
+               (ngModelChange)="setQty(r.line, $event)" [attr.data-qty]="r.line" [attr.aria-label]="'Quantity now: ' + r.item"
+               [style.border-color]="+((value || {})[r.line] || 0) > +r.left ? '#d33' : null" style="width:100px;text-align:end"></td></tr>
+    </table></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="hs-rlink" (click)="qtyAll(true)">Everything left</button>
+      <button type="button" class="hs-rlink" (click)="qtyAll(false)">Nothing</button>
+      <span class="hs-note err" *ngIf="qtyOver" style="margin:0">{{ qtyOver }}</span>
+    </div>
+  </div>
   <div *ngSwitchCase="'checklist'" class="wide">
     <span style="font-size:12px;font-weight:600;color:#6b7185">{{ f.label }}</span>
     <label class="za-check" *ngFor="let c of ctx?.checklist || []; let i = index"><input type="checkbox" [checked]="has(i)" (change)="toggle(i)"> {{ c.item }}</label>
@@ -214,6 +234,10 @@ export class ZaFieldComponent implements OnChanges {
     else if (t.startsWith('opt-multi:')) { this.kind = 'm2m'; opt = t.slice(10); }
     else if (t === 'json') this.kind = this.f.columns?.length ? 'table' : this.f.name === 'plan' ? 'plan' : this.f.name === 'items' && /product/i.test(this.f.help || '') ? 'items' : ({ questions: 'questions', fields: 'fields', steps: 'steps' } as any)[this.f.name] || 'lines';
     else { this.kind = t; this.choices = this.f?.choices || []; if (t === 'fk' || t === 'm2m') opt = this.f.options; }
+    if (this.kind === 'qtylines') {   // v1.82.0 starts with everything left on each line
+      if (!this.value || typeof this.value !== 'object') this.qtyAll(true);
+      return;
+    }
     if (this.kind === 'results' && !this.value && this.ctx?.results) this.set(JSON.parse(JSON.stringify(this.ctx.results)));
     if (this.kind === 'checklist' && !Array.isArray(this.value)) this.set((this.ctx?.checklist || []).map((c: any, i: number) => c.done ? i : -1).filter((i: number) => i >= 0));
     if (['questions', 'fields', 'steps'].includes(this.kind)) { if (!Array.isArray(this.value)) this.set([]); return; }   // v1.36.0 People editors
@@ -235,6 +259,14 @@ export class ZaFieldComponent implements OnChanges {
     }
   }
 
+  // v1.82.0 the line table of Deliver / Invoice: {line id: quantity now}
+  get qtyInv(): boolean { return (this.f?.rows || []).some((r: any) => r.delivered !== undefined); }
+  get qtyOver(): string {
+    const bad = (this.f?.rows || []).filter((r: any) => +((this.value || {})[r.line] || 0) > +r.left);
+    return bad.length ? bad.map((r: any) => `${r.item}: at most ${+r.left}`).join('; ') : '';
+  }
+  setQty(line: any, q: any): void { this.set({ ...(this.value || {}), [String(line)]: q === null || q === '' ? 0 : +q }); }
+  qtyAll(on: boolean): void { const v: any = {}; for (const r of this.f?.rows || []) v[String(r.line)] = on ? +r.left : 0; this.set(v); }
   colOpts: Record<string, any[]> = {};   // v1.40.0 table editor
   colChoices(c: any, cur?: any): any[] {
     const all = (s: string) => (s || '').split('|').filter(x => x).map((x: string) => { const [v, l] = x.split('='); return { value: v, label: l || v }; });
@@ -244,7 +276,7 @@ export class ZaFieldComponent implements OnChanges {
     return list;
   }
   addRow(): void { const row: any = {}; for (const c of this.f.columns) row[c.key] = c.type === 'bool' ? false : c.type === 'opt' ? null : c.type === 'number' ? null : ''; this.set((this.value || []).concat([row])); }
-  get htmlType(): string { return ({ int: 'number', decimal: 'number', date: 'date', datetime: 'datetime-local' } as any)[this.kind] || 'text'; }
+  get htmlType(): string { return ({ int: 'number', decimal: 'number', date: 'date', datetime: 'datetime-local', password: 'password' } as any)[this.kind] || 'text'; }
   set(v: any): void { this.value = v; this.valueChange.emit(v); }
   has(id: number): boolean { return (this.value || []).includes(id); }
   toggle(id: number): void { const v = [...(this.value || [])]; const i = v.indexOf(id); i >= 0 ? v.splice(i, 1) : v.push(id); this.set(v); }
@@ -339,7 +371,8 @@ export class ZaFieldComponent implements OnChanges {
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="ex-back" (click)="closed.emit()">
-  <div class="ex-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" style="width:min(840px,100%)">
+  <div class="ex-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" style="width:min(840px,100%)"
+       [attr.data-zr-endpoint]="'/' + api.slug + '/api/r/' + reg.kind + '/'" [attr.data-zr-id]="id || null"><!-- v1.105.2 the form names its record: extra fields also when opened by a link or after a refresh -->
     <header><h2>{{ (id ? 'Change ' : 'New ') + label.toLowerCase() }}</h2><button type="button" (click)="closed.emit()" aria-label="Close">×</button></header>
     <div class="body">
       <p class="hs-note info" *ngIf="reg.help && !id">{{ reg.help }}</p>
@@ -461,7 +494,7 @@ export class ZaFormComponent implements OnInit {
       <p class="hs-note err" *ngIf="err">{{ err }}</p>
       <div class="ex-form">
         <za-field *ngFor="let f of act.fields" [f]="f" [api]="api" [ctx]="rec" [kindOf]="kind" [(value)]="v[f.name]"
-                  [class.wide]="['textarea','checklist','results'].includes(f.type)"></za-field>
+                  [class.wide]="['textarea','checklist','results','qtylines'].includes(f.type)"></za-field>
       </div>
       <p class="hs-muted" *ngIf="!act.fields.length">Confirm: {{ act.label.toLowerCase() }}.</p>
     </div>
@@ -484,7 +517,7 @@ export class ZaActionComponent implements OnInit {
   v: any = {};
   err = '';
   busy = false;
-  get wide(): boolean { return this.act.fields.some((f: any) => f.type === 'results'); }
+  get wide(): boolean { return this.act.fields.some((f: any) => f.type === 'results' || f.type === 'qtylines'); }
 
   ngOnInit(): void {
     for (const f of this.act.fields) this.v[f.name] = f.type === 'bool' ? false : f.type === 'date' && f.required ? today() : (f.type.startsWith('opt:') ? null : f.type.startsWith('opt-multi') ? [] : undefined);
@@ -505,14 +538,15 @@ export class ZaActionComponent implements OnInit {
 }
 
 const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order: 'status_label', unit: 'status_label', lease: 'status_label', reservation: 'status_label',
-  lead: 'status_label', quotation: 'status_label', sales_order: 'status_label' };   // v1.33.0 leads, quotations and orders have a board too
+  lead: 'status_label', quotation: 'status_label', sales_order: 'status_label',
+  job: 'status_label', appointment: 'status_label' };   // v1.83.0 Garage: the job queue and the appointments as boards   // v1.33.0 leads, quotations and orders have a board too
 
 /** Any register of a kit app: list (table or board) with filters and Excel export; record page with details, workflow actions,
  *  linked records in the other apps, children, files and history. Route: /main-sidebar/<app>/r/<kind>[/<id>]. */
 @Component({
   selector: 'app-za-register',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaFormComponent, ZaActionComponent, ZListDirective, ZaAssetSideComponent, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZaFormComponent, ZaActionComponent, ZListDirective, ZaAssetSideComponent, ZaDocRowsComponent, MatIconModule],
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container">
@@ -552,7 +586,10 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
             <div class="za-tile" *ngFor="let r of g.rows" (click)="open(r.id)"><b>{{ r._title }}</b><div class="m">{{ r._subtitle }}</div>
               <div class="m" *ngIf="r.value">{{ money(r.value) }}</div><div class="m" *ngIf="r.total">{{ money(r.total) }}</div><div class="m" *ngIf="r.owner_label">{{ r.owner_label }}</div>
               <div class="m" *ngIf="r.score !== undefined"><span class="hs-b" [ngClass]="r.rating === 'hot' ? 'bad' : r.rating === 'warm' ? 'wait' : ''">{{ r.rating_label || '' }}</span> score {{ r.score }}</div>
-              <div class="m" *ngIf="r.technician_label">{{ r.technician_label }}</div></div></div>
+              <div class="m" *ngIf="r.technician_label">{{ r.technician_label }}</div>
+              <div class="m" *ngIf="r.customer_label && kind === 'job'">{{ r.customer_label }}</div>
+              <div class="m" *ngIf="r.job_type_label">{{ r.job_type_label }}<span *ngIf="r.bay_label"> · {{ r.bay_label }}</span></div>
+              <div class="m za-due" *ngIf="r.promised && kind === 'job'">Promised {{ r.promised | date:'dd/MM HH:mm' }}</div></div></div>
         </div>
         <div class="hs-scroll" *ngIf="!loading && !board && !cal">
           <ng-container *ngFor="let k of [reg.kind]">
@@ -605,6 +642,14 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
           </div>
         </div>
       </div>
+      <!-- v1.83.0 Garage: where the job is (check-in → delivered), and what needs attention -->
+      <div class="com_list mt-3 za-stages" *ngIf="d.stages?.length" data-stages>
+        <div class="za-stage" *ngFor="let s of d.stages; let i = index" [class.done]="s.done" [class.cur]="s.current">
+          <span class="dot">{{ s.done ? '✓' : i + 1 }}</span><span class="lb">{{ s.label }}</span></div>
+      </div>
+      <div class="com_list mt-3 za-warns" *ngIf="d.warnings?.length" data-warnings>
+        <div class="za-warn" *ngFor="let w of d.warnings">{{ w }}</div>
+      </div>
       <!-- v1.41.0 business partner: the app records of this partner, and a possible duplicate side by side -->
       <div class="com_list mt-3 zmst" *ngIf="app === 'zeo-masters' && d.used_in?.length">
         <h3 class="zmst-h">Used in apps</h3>
@@ -655,9 +700,14 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
             <div class="hs-card" *ngIf="d.checklist?.length"><h3>Checklist · {{ doneCount(d.checklist) }}/{{ d.checklist.length }}</h3>
               <div class="za-check" *ngFor="let c of d.checklist"><span>{{ c.done ? '☑' : '☐' }}</span> {{ c.item }}</div></div>
             <div class="hs-card" *ngIf="d.results?.length"><h3>Inspection checklist</h3>
-              <table class="hs-table" zPlain><tr><th>Item</th><th>Result</th><th>Note</th><th class="r">Cost</th></tr>
-                <tr *ngFor="let r of d.results"><td>{{ r.item }}</td><td><span class="hs-b" [ngClass]="r.ok === true ? 'ok' : r.ok === false ? 'bad' : ''">{{ r.ok === true ? 'OK' : r.ok === false ? 'Not OK' : '–' }}</span></td>
-                  <td>{{ r.note }}</td><td class="r">{{ r.cost ? money(r.cost) : '' }}</td></tr></table></div>
+              <table class="hs-table" zPlain><tr><th>Item</th><th>Result</th><th>Note</th><th class="r" *ngIf="!d.results[0]?.status">Cost</th></tr>
+                <tr *ngFor="let r of d.results" [attr.data-insp]="r.status || null"><td>{{ r.item }} <span class="hs-muted" *ngIf="r.group">· {{ r.group }}</span></td>
+                  <td *ngIf="r.status !== undefined"><span class="za-light" [ngClass]="'za-' + (r.status || 'na')">{{ inspLabel(r.status) }}</span></td>   <!-- v1.83.0 Garage: green / amber / red -->
+                  <td *ngIf="r.status === undefined"><span class="hs-b" [ngClass]="r.ok === true ? 'ok' : r.ok === false ? 'bad' : ''">{{ r.ok === true ? 'OK' : r.ok === false ? 'Not OK' : '–' }}</span></td>
+                  <td>{{ r.note }}</td><td class="r" *ngIf="!d.results[0]?.status">{{ r.cost ? money(r.cost) : '' }}</td></tr></table></div>
+            <div class="hs-card" *ngIf="d.tyres?.length"><h3>Tyres</h3>
+              <table class="hs-table" zPlain><tr><th>Tyre</th><th class="r">Tread (mm)</th><th class="r">Pressure (psi)</th><th>Note</th></tr>
+                <tr *ngFor="let t of d.tyres"><td>{{ t.position }}</td><td class="r"><span [class.za-tread-low]="t.tread !== '' && t.tread !== null && +t.tread < 3">{{ t.tread }}</span></td><td class="r">{{ t.pressure }}</td><td>{{ t.note }}</td></tr></table></div>
             <!-- v1.36.0 People -->
             <div class="hs-card" *ngIf="d.answers?.length"><h3>Answers</h3>
               <dl class="hs-kv"><ng-container *ngFor="let a of d.answers"><dt>{{ a.label }}</dt><dd style="white-space:pre-wrap">{{ a.type === 'yesno' ? (a.value ? 'Yes' : 'No') : (a.value || '–') }}</dd></ng-container></dl></div>
@@ -677,9 +727,10 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
                 <tr *ngFor="let l of d.items; let i = index"><td>{{ i + 1 }}</td><td><b>{{ l.product_label }}</b><div class="hs-muted" *ngIf="l.description && l.description !== l.product_label">{{ l.description }}</div>
                   <span class="hs-b bad" *ngIf="l.below_min">below minimum price</span></td>
                   <td class="r">{{ l.qty }}</td><td>{{ l.uom }}</td><td class="r">{{ money(l.unit_price) }}</td><td class="r">{{ l.discount_pct || '' }}</td><td class="r">{{ l.tax_rate }}</td><td class="r">{{ money(l.net) }}</td><td class="r">{{ money(l.total) }}</td></tr></table></div></div>
-            <div class="hs-card" *ngFor="let t of d.tables || []"><h3>{{ t.label }}</h3>   <!-- v1.40.0 table fields -->
+            <div class="hs-card" *ngFor="let t of tablesShown()"><h3>{{ t.label }}</h3>   <!-- v1.40.0 table fields -->
               <div class="hs-scroll"><table class="hs-table" zPlain><tr><th *ngFor="let c of t.columns" [class.r]="c.type === 'number'">{{ c.label }}</th></tr>
-                <tr *ngFor="let row of t.rows"><td *ngFor="let c of t.columns" [class.r]="c.type === 'number'">{{ tv(c, row) }}</td></tr></table></div>
+                <tr *ngFor="let row of t.rows"><td *ngFor="let c of t.columns" [class.r]="c.type === 'number'">
+                  <a *ngIf="c.type === 'link' && row[c.key]" [href]="row[c.key]" target="_blank" rel="noopener" class="za-walink">Open</a><ng-container *ngIf="c.type !== 'link'">{{ tv(c, row) }}</ng-container></td></tr></table></div>
               <p class="hs-muted" *ngIf="t.count > t.rows.length" data-table-more style="margin:8px 0 0">{{ T('Showing {0} of {1}.', [num(t.rows.length), num(t.count)]) }}
                 <a class="hs-rlink" *ngIf="t.more_link" [href]="t.more_link" (click)="$event.preventDefault(); router.navigateByUrl(t.more_link)">{{ T('The full list: {0}', [T(t.more_label)]) }}</a></p></div>
             <div class="hs-card" *ngIf="d.preview" data-fr-preview><h3>Preview · {{ d.preview.note }}</h3>   <!-- v1.79.4 financial report designer -->
@@ -691,7 +742,9 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
             <div class="hs-card" *ngIf="d.lines?.length && kind !== 'finreport'"><h3>Statement lines</h3>
               <table class="hs-table" zPlain><tr><th>Date</th><th>Unit</th><th>Line</th><th class="r">Amount</th></tr>
                 <tr *ngFor="let l of d.lines"><td>{{ dd(l.date) }}</td><td>{{ l.unit }}</td><td>{{ l.text }}</td><td class="r" [style.color]="l.amount < 0 ? '#b42318' : null">{{ money(l.amount) }}</td></tr></table></div>
-            <div class="hs-card" *ngFor="let c of d.children">
+            <ng-container *ngFor="let c of d.children"><za-doc-rows *ngIf="c.rows_mode" [c]="c" [api]="api" [parentKind]="kind" [parentId]="id" style="display:contents"
+                (changed)="reload()" (add)="addChild($event)" (openRow)="goRec(c.kind, $event.id)"></za-doc-rows></ng-container>   <!-- v1.86.0 (#222) document rows -->
+            <div class="hs-card" *ngFor="let c of plainChildren()">
               <h3>{{ term(c.label) }} <button type="button" class="hs-rlink" *ngIf="c.can_add" (click)="addChild(c)">+ Add</button></h3>
               <div class="hs-scroll"><table class="hs-table" zPlain>
                 <tr><th *ngFor="let col of c.cols" [class.r]="col.type === 'decimal'">{{ col.label }}</th></tr>
@@ -723,7 +776,9 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
               <dl class="hs-kv"><dt>Subtotal</dt><dd>{{ money(d.totals.subtotal) }}</dd><dt *ngIf="d.totals.discount">Discount</dt><dd *ngIf="d.totals.discount">-{{ money(d.totals.discount) }}</dd>
                 <dt>Tax</dt><dd>{{ money(d.totals.tax) }}</dd><dt><b>Total</b></dt><dd><b>{{ money(d.totals.total) }}</b></dd></dl>
               <p class="hs-note err" *ngIf="d.approval_note && d.status === 'approval'">{{ d.approval_note }}</p>
-              <button type="button" class="ex-btn sm" *ngIf="d.pdf" (click)="pdf()" style="margin-top:6px">PDF</button></div>
+              <button type="button" class="ex-btn sm" *ngIf="d.pdf && !d.pdfs" (click)="pdf()" style="margin-top:6px">PDF</button>
+              <div class="za-pdfs" *ngIf="d.pdfs?.length" data-pdfs><small>Print</small>   <!-- v1.83.0 several printed documents (Garage: job card, estimate, quotation, tax invoice) -->
+                <button type="button" class="ex-btn sm" *ngFor="let x of d.pdfs" (click)="pdf(x.doc)" [attr.data-pdf]="x.doc">{{ x.label }}</button></div></div>
             <div class="hs-card" *ngIf="d.attainment"><h3>Attainment</h3>
               <div class="hs-kv3"><div><small>Target</small><b>{{ money(d.attainment.target) }}</b></div><div><small>Actual</small><b>{{ money(d.attainment.actual) }}</b></div>
                 <div><small>%</small><b [style.color]="d.attainment.pct >= 100 ? '#1f7a4d' : null">{{ d.attainment.pct }}%</b></div></div>
@@ -804,12 +859,17 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     document.addEventListener('zeo-list-changed', this.listChanged);
-    this.sub = this.route.paramMap.subscribe(async pm => {
+    // v1.105.8 the query too: Goods receipts → Deliveries (r/doc?kind=receipt → ?kind=delivery) is the same route with another
+    // query – with the path only, the list stayed on the first one ("every option opens the same screen")
+    this.sub = combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(auditTime(0)).subscribe(async ([pm]) => {
       this.app = appOf(this.router.url);
       this.api = this.za.for(this.app);
       this.kind = pm.get('kind') || '';
       this.id = pm.get('id') ? Number(pm.get('id')) : null;
       this.msg = ''; this.ok = ''; this.d = null; this.board = false;
+      // v1.105.8 the last list goes at once – it stayed on screen while the next one loaded
+      if (this.reg && this.reg.kind !== this.kind) { this.reg = null; }
+      this.rows = [];
       try {
         [this.info, this.regs] = await Promise.all([this.api.info(), this.api.registers()]);
         this.reg = this.regs.find(r => r.kind === this.kind) || null;
@@ -1057,7 +1117,17 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     this.d = r;
     this.ok = r?.result?.message || `${label}: done.`;
     if (r?.result?.password) this.ok += ` Password: ${r.result.password} (also e-mailed).`;
+    const dl = r?.result?.download;   // v1.96.0 a file made by the action (EDI, e-invoice JSON, CSR …)
+    if (dl?.data && dl?.name) {
+      const bin = atob(dl.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: dl.mime || 'application/octet-stream' })); a.download = dl.name; a.click();
+    }
+    if (r?.result?.open_url && /^https:\/\//.test(r.result.open_url)) window.open(r.result.open_url, '_blank', 'noopener');   // v1.96.0 punch-out catalogue
+    if (typeof r?.result?.open === 'string' && /^r\/[a-z_]+\/\d+$/.test(r.result.open)) this.router.navigateByUrl(`${base(this.app)}/${r.result.open}`);   // v1.96.0 the record made
   }
+
+  plainChildren(): any[] { return (this.d?.children || []).filter((c: any) => !c.rows_mode); }   // v1.86.0 (#222)
 
   addChild(c: any): void {
     const reg = this.regs.find(x => x.kind === c.kind);
@@ -1072,6 +1142,9 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
 
   go(url: string): void { this.router.navigateByUrl(url); }   // v1.36.0
   objKeys(o: any): string[] { return Object.keys(o || {}); }
+  /** v1.83.0: an inspection's results and tyres are drawn with their green / amber / red lights above – not again as plain tables */
+  tablesShown(): any[] { const t = this.d?.tables || []; return this.d?.results?.[0]?.status !== undefined ? t.filter((x: any) => x.name !== 'results' && x.name !== 'tyres') : t; }
+  inspLabel(s: string): string { return ({ green: 'OK (green)', amber: 'Soon (amber)', red: 'Now (red)', na: 'Not checked' } as any)[s || 'na'] || '–'; }   // v1.83.0
   hasTable(n: string): boolean { return (this.d?.tables || []).some((t: any) => t.name === n); }   // v1.40.0
   tv(c: any, row: any): string {   // v1.40.0 a table cell on the record page
     const v = row[c.key];
@@ -1083,10 +1156,10 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     return v === null || v === undefined ? '' : String(v);
   }
 
-  pdf(): void {   // v1.33.0 quotation / sales order PDF
-    const name = `${this.d?.number || this.kind}.pdf`;
+  pdf(doc = ''): void {   // v1.33.0 quotation / sales order PDF; v1.83.0 doc = which printed document of the record
+    const name = `${this.d?.number || this.d?.quote_number || this.kind}${doc && doc !== 'jobcard' ? '-' + doc : ''}.pdf`;
     const path = this.kind === 'quotation' ? `quotation/${this.id}/pdf/` : this.kind === 'sales_order' ? `sales-order/${this.id}/pdf/` : `r/${this.kind}/${this.id}/pdf/`;   // v1.40.0 any register with a printed document
-    this.api.file(path, name).catch(e => this.msg = ZaApiService.error(e));
+    this.api.file(path, name, doc ? { doc } : undefined).catch(e => this.msg = ZaApiService.error(e));
   }
 
   /** v1.79.3 the list's search (all columns) runs on the server – every row, not only the 1,000 loaded */

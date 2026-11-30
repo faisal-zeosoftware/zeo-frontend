@@ -26,6 +26,9 @@ const P = 'zeo-apps/dms/';
   imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, ZFieldInputComponent, ZFieldDesignerComponent, DmsPhase4Component],
   styleUrls: ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css'],
   styles: [`
+    /* v1.105.1 (the Documents full test): the windows open below the top bar – on a lower screen the document panel reached the top
+       and its × sat under the bar (the page sits under the bar's layer), so it could not be closed */
+    .ex-back { padding-top: 76px; } .ex-modal { max-height: calc(100dvh - 88px); }
     .dc-wrap { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; }
     .dc-tree { border: 1px solid #e3e5ef; border-radius: 12px; background: #fff; padding: 8px; max-height: calc(100dvh - 220px); overflow: auto; }
     .dc-node { display: flex; align-items: center; gap: 4px; padding: 5px 6px; border-radius: 7px; cursor: pointer; font-size: 13px; color: #2b2f42; min-width: 0; }
@@ -209,9 +212,9 @@ const P = 'zeo-apps/dms/';
         <label>Uploaded from<input type="date" [(ngModel)]="q.from"></label><label>Uploaded to<input type="date" [(ngModel)]="q.to"></label>
         <label>Expires from<input type="date" [(ngModel)]="q.expiry_from"></label><label>Expires to<input type="date" [(ngModel)]="q.expiry_to"></label>
         <label *ngIf="searchDefs().length">Field<select [(ngModel)]="qf.key" (change)="qf.value = ''" data-dc-qfield><option value="">Any</option>
-          <option *ngFor="let f of searchDefs()" [value]="f.key">{{ f.label }}</option></select></label>
+          <option *ngFor="let f of searchDefs(); trackBy: trackKey" [value]="f.key">{{ f.label }}</option></select></label>
         <label *ngIf="qf.key">Value<select *ngIf="qfDef()?.options?.length || qfDef()?.field_type === 'checkbox'" [(ngModel)]="qf.value" data-dc-qvalue>
-            <option value="">–</option><option *ngFor="let o of qfOptions()" [value]="o.v">{{ o.l }}</option></select>
+            <option value="">–</option><option *ngFor="let o of qfOptions(); trackBy: trackV" [value]="o.v">{{ o.l }}</option></select>
           <input *ngIf="!(qfDef()?.options?.length || qfDef()?.field_type === 'checkbox')" [type]="qfType()" [(ngModel)]="qf.value" (keyup.enter)="search()" data-dc-qvalue></label>
       </div>
       <div class="dc-acts"><button type="button" class="ex-btn primary" (click)="search()" data-dc-dosearch>Search</button>
@@ -864,13 +867,24 @@ export class DocumentCenterComponent implements OnInit {
   constructor(private http: HttpClient, private cd: ChangeDetectorRef, private route: ActivatedRoute, private router: Router, private rec: ZRecordService) { this.api = new ZApi(http); }
 
   async ngOnInit(): Promise<void> {
+    // v1.105.1 (the Documents full test): the tab asked for (documents/search, ?tab=…) opens at once – the folder tree loads beside it
+    // (on a company with many apps the tree came first and the page showed nothing for a few seconds)
+    let treeP: Promise<void> = Promise.resolve();
     try {
       this.lk = await this.api.get(P + 'lookups/');
-      const t = await this.api.get(P + 'tree/'); this.roots = t.folders; this.indexFlat(this.roots, '');
+      treeP = this.api.get(P + 'tree/').then((t: any) => { this.roots = t.folders; this.indexFlat(this.roots, ''); this.cd.markForCheck(); })
+        .catch((x: any) => { this.err = ZApi.err(x); this.cd.markForCheck(); });
     } catch (x) { this.err = ZApi.err(x); }
     this.refreshInbox();
     const qp = this.route.snapshot.queryParamMap;
-    const tab = qp.get('tab'); if (tab) { await this.go(tab); }
+    const tab = qp.get('tab') || this.route.snapshot.paramMap.get('tab'); if (tab) { await this.go(tab); }
+    await treeP;
+    // v1.105.0 the Documents app menu opens each tab by its own address (documents/search …) – the page stays, the tab changes
+    let first = true;   // the first value is the address the page opened with (handled above, with ?tab= / ?folder= / ?doc=)
+    this.route.paramMap.subscribe(pm => {
+      if (first) { first = false; return; }
+      const t = pm.get('tab') || 'folders'; if (t !== this.tab) { this.go(t).then(() => this.cd.markForCheck()); }
+    });
     const f = qp.get('folder'); if (f) { await this.open(+f); }
     const d = qp.get('doc'); if (d) { await this.openDoc(+d); }
     const c = qp.get('corr'); if (c) { try { this.openCorr(await this.api.get(`${P}correspondence/${+c}/`)); } catch (x) { this.fail(x); } }   // v1.73.6 from a to-do
@@ -1257,6 +1271,10 @@ export class DocumentCenterComponent implements OnInit {
     (this.lk?.categories || []).filter((c: any) => !this.q.category || String(c.id) === String(this.q.category)).forEach((c: any) => (c.fields || []).forEach(add));
     return out.filter(f => f.field_type !== 'file');
   }
+  // v1.105.1 (the Documents full test): the field lists are made afresh on every check – without trackBy the options were rebuilt and
+  // the chosen field jumped back to "Any", so a search by a field could not be made
+  trackKey = (_: number, f: any) => f.key;
+  trackV = (_: number, o: any) => o.v;
   qfDef(): any { return this.qf.key ? this.searchDefs().find(f => f.key === this.qf.key) : null; }
   qfOptions(): { v: string; l: string }[] { const f = this.qfDef(); return f?.field_type === 'checkbox' ? [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }] : (f?.options || []).map((o: string) => ({ v: o, l: o })); }
   qfType(): string { const t = this.qfDef()?.field_type; return ({ date: 'date', time: 'time', integer: 'number', decimal: 'number', currency: 'number', percent: 'number', rating: 'number' } as any)[t] || 'text'; }

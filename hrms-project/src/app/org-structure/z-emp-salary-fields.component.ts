@@ -27,10 +27,14 @@ import { TPipe } from '../shared-ui/i18n.service';
   <select [(ngModel)]="template" (ngModelChange)="pick()" data-zs-tpl [attr.aria-label]="'Salary template' | t">
     <option [ngValue]="null">{{ 'No salary now' | t }}</option><option *ngFor="let t of templates" [ngValue]="t.id">{{ t.name }}</option></select>
   <ng-container *ngIf="template">
+    <!-- v1.79.9 (#207): a total salary split by the template's rules (fixed amounts, % of the total, % of Basic, the balance) -->
+    <div class="row" data-zs-total><span><b>{{ 'Total salary' | t }}</b> <small>{{ 'optional – split by the template' | t }}</small></span>
+      <input type="number" min="0" step="0.01" [(ngModel)]="total" (ngModelChange)="splitTotal()" style="width:140px" data-zs-total-input></div>
+    <p class="zs-err" *ngFor="let p of problems" style="color:#b42318;font-size:12px;margin:2px 0">{{ p }}</p>
     <div class="row" *ngFor="let i of items" [attr.data-zs-item]="i.name">
       <span>{{ i.name }} <small *ngIf="i.type === 'deduction'">({{ 'deduction' | t }})</small></span>
       <input type="number" min="0" step="0.01" [(ngModel)]="amounts[i.id]" [placeholder]="hint(i)" [disabled]="i.formula" style="width:140px">
-      <small *ngIf="i.percent !== null">{{ i.percent }}% {{ 'of Basic' | t }}</small><small *ngIf="i.formula">{{ 'worked out by its formula' | t }}</small>
+      <small *ngIf="i.percent !== null && i.kind !== 'percent_total'">{{ i.percent }}% {{ 'of Basic' | t }}</small><small *ngIf="i.kind === 'percent_total'">{{ i.percent }}% {{ 'of the total' | t }}</small><small *ngIf="i.kind === 'balance'">{{ 'balance of the total' | t }}</small><small *ngIf="i.formula">{{ 'worked out by its formula' | t }}</small>
     </div>
     <div class="gross" data-zs-gross>{{ 'Gross' | t }}: {{ gross() | number:'1.2-2' }}</div>
   </ng-container>
@@ -39,6 +43,7 @@ import { TPipe } from '../shared-ui/i18n.service';
 })
 export class ZEmpSalaryFieldsComponent implements OnInit {
   loaded = false; templates: any[] = []; items: any[] = []; template: number | null = null; amounts: Record<number, any> = {};
+  total: number | null = null; problems: string[] = [];   // v1.79.9 (#207)
   constructor(private http: HttpClient, private cd: ChangeDetectorRef) {}
   private url(q = ''): string { return `${environment.apiBaseUrl}/payroll-plus/extras/api/employee-salary/?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`; }
   async ngOnInit(): Promise<void> {
@@ -46,10 +51,22 @@ export class ZEmpSalaryFieldsComponent implements OnInit {
     this.cd.markForCheck();
   }
   async pick(): Promise<void> {
-    this.items = []; this.amounts = {};
+    this.items = []; this.amounts = {}; this.problems = [];
     if (!this.template) { return; }
+    if (this.total) { await this.splitTotal(); return; }
     try { this.items = (await firstValueFrom(this.http.get<any>(this.url(`&template=${this.template}`)))).items || []; } catch { this.items = []; }
     for (const i of this.items) { if (i.amount !== null) { this.amounts[i.id] = i.amount; } }
+    this.cd.markForCheck();
+  }
+  /** v1.79.9 (#207): the template's split of the total salary – the amounts are filled in and can still be changed */
+  async splitTotal(): Promise<void> {
+    if (!this.template) { return; }
+    if (!this.total) { this.problems = []; return; }
+    try {
+      const d: any = await firstValueFrom(this.http.get<any>(this.url(`&template=${this.template}&total=${this.total}`)));
+      this.items = d.items || []; this.problems = d.problems || []; this.amounts = {};
+      for (const i of this.items) { if (i.split !== undefined) { this.amounts[i.id] = i.split; } else if (i.amount !== null) { this.amounts[i.id] = i.amount; } }
+    } catch { this.problems = []; }
     this.cd.markForCheck();
   }
   private basic(): number { return this.items.filter(i => i.category === 'basic' && i.type !== 'deduction').reduce((a, i) => a + (Number(this.amounts[i.id]) || 0), 0); }
@@ -58,7 +75,7 @@ export class ZEmpSalaryFieldsComponent implements OnInit {
     return this.items.filter(i => i.type === 'addition').reduce((a, i) => a + (this.amounts[i.id] !== undefined && this.amounts[i.id] !== null && this.amounts[i.id] !== ''
       ? Number(this.amounts[i.id]) || 0 : (i.percent !== null ? this.basic() * i.percent / 100 : 0)), 0);
   }
-  reset(): void { this.template = null; this.items = []; this.amounts = {}; this.cd.markForCheck(); }
+  reset(): void { this.template = null; this.items = []; this.amounts = {}; this.total = null; this.problems = []; this.cd.markForCheck(); }
   /** after the employee is made: null when saved (or nothing to save), else the problem */
   async save(employeeId: number): Promise<string | null> {
     if (!this.template) { return null; }

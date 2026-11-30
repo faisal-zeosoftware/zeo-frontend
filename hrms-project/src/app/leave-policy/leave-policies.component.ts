@@ -1,11 +1,13 @@
 // v1.62.0 ui: dates dd/MM/yyyy
+import { ZChangePreviewComponent, previewOf } from '../shared-ui/z-change-preview.component';   // v1.80.4 (#210)
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
+import { LeaveRulesComponent } from './leave-rules.component';   // v1.87.0 (#201) Leave rules merged in
 import { firstValueFrom } from 'rxjs';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { ZListDirective } from '../shared-ui/z-list.directive';
@@ -34,7 +36,7 @@ const BLANK_LINE = {
 @Component({
   selector: 'app-leave-policies',
   standalone: true,
-  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, TPipe, ZNamePipe, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, ...COUNTRY_PACK_UI, TPipe, ZNamePipe, CommonModule, FormsModule, RouterModule, ZListDirective, ZDateFieldComponent, ZChangePreviewComponent, LeaveRulesComponent],
   styleUrls: ['./leave-policy.css'],
   template: `
 <div class="container">
@@ -58,6 +60,7 @@ const BLANK_LINE = {
         <button type="button" role="tab" [class.on]="tab === 'policies'" (click)="tab = 'policies'">Policies</button>
         <button type="button" role="tab" [class.on]="tab === 'employees'" (click)="tab = 'employees'; loadOverrides()">Employees</button>
         <button type="button" role="tab" [class.on]="tab === 'approvers'" (click)="tab = 'approvers'; loadApprovers()">Approvers</button>
+        <button type="button" role="tab" [class.on]="tab === 'leaverules'" (click)="tab = 'leaverules'" data-lp-tab="leaverules">Leave rules</button>
         <button type="button" role="tab" *zCountry="'pack:AE'" [class.on]="tab === 'rules'" (click)="tab = 'rules'">UAE rules</button>
       </div>
     </div>
@@ -93,7 +96,7 @@ const BLANK_LINE = {
         <!-- v1.62.1: which leave types the policies cover -->
         <div class="lp-cover" *ngIf="cover?.uncovered?.length" data-cover="uncovered">
           <b>Leave types no policy covers:</b> <span>{{ coverNames(cover.uncovered) }}</span>.
-          <span>They follow the rules set on the leave type itself</span> – <a routerLink="/main-sidebar/leave-options/leave-master">Leave types</a> › <span>open the type › Entitlement</span>.
+          <span>Nobody gets a balance or rules for them – add them to a policy below, or switch them on in</span> <a routerLink="/main-sidebar/leave-options/leave-setup">Leave types</a> › <span>Entitlement by policy</span>.
         </div>
         <div class="lp-cover info" *ngIf="cover?.branch_copies?.length" data-cover="copies">
           <b>Branch copies of leave types:</b> <span>{{ coverNames(cover.branch_copies) }}</span>.
@@ -127,7 +130,7 @@ const BLANK_LINE = {
             <table zPlain class="lp-lines">
               <thead><tr>
                 <th class="lp-stick">Leave type</th><th>Days / year</th><th title="More days as service grows, e.g. from service year 3: 26 days">By length of service</th><th>How earned</th><th title="Part month / part year on joining and leaving, or by the days actually worked">Prorate</th><th>Fixed days a month</th><th title="Unpaid leave days in a month reduce what is earned">Unpaid leave reduces</th><th title="Days worked prorate: where the days worked come from, and whether paid leave counts as worked">Days worked from</th><th title="How the first leave year is given">First-year rule</th><th title="Calendar days or working days (weekends and holidays not counted)">Count days</th><th title="Who can take it">Gender</th><th>Min. service (months)</th><th title="Only after the probation">After probation only</th>
-                <th title="Days before the start the request must be made">Notice (days)</th><th title="Most days in one request">Max days / request</th><th title="Most days in a leave year">Max days / year</th><th title="How many times in the whole service, e.g. Hajj once">Times in service</th><th title="An attachment is needed, e.g. medical certificate">Document needed</th><th title="Can go below 0 (days taken in advance)">Allow negative balance</th><th title="Pay during the leave, counted from the start of the leave year: days at pay %. UAE sick leave: 15@100, 30@50, 45@0">Pay during leave (days &#64; pay %)</th>
+                <th title="Days before the start the request must be made">Notice (days)</th><th title="Most days in one request">Max days / request</th><th title="Most days in a leave year">Max days / year</th><th title="How many times in the whole service, e.g. Hajj once">Times in service</th><th title="An attachment is needed, e.g. medical certificate">Document needed</th><th title="The document only for requests above this many days (empty: always)">Document above (days)</th><th title="Can go below 0 (days taken in advance)">Allow negative balance</th><th title="How far below zero (empty: no limit)">At most below zero</th><th title="Pay during the leave, counted from the start of the leave year: days at pay %. UAE sick leave: 15@100, 30@50, 45@0">Pay during leave (days &#64; pay %)</th>
                 <th title="Days kept at the leave-year end. Empty: all (monthly leave) / none (yearly leave)">Carry forward max</th><th>Carried days expire after (months)</th><th>Above the limit</th><th title="Unused days can be paid out">Encashable</th><th title="Most days paid out in a year">Encash max days / year</th><th title="Compensatory off: hours worked on a weekend / holiday for a full day">Comp off: hours for 1 day</th><th>Hours for ½ day</th><th>Comp off expires after (days)</th><th title="Labour law article">Law article</th><th></th></tr></thead>
               <tbody>
                 <tr *ngFor="let l of edit.lines; let i = index">
@@ -151,7 +154,9 @@ const BLANK_LINE = {
                   <td><input type="number" min="0" [(ngModel)]="l.max_per_year"></td>
                   <td><input type="number" min="0" [(ngModel)]="l.max_times_in_service"></td>
                   <td><input type="checkbox" [(ngModel)]="l.requires_document"></td>
+                  <td><input type="number" min="0" [ngModel]="l.more?.document_above_days" (ngModelChange)="setMore(l, 'document_above_days', $event)" [disabled]="!l.requires_document" placeholder="always" style="width:70px" data-lp-more="document_above_days"></td>
                   <td><input type="checkbox" [(ngModel)]="l.allow_negative" title="Allow leave beyond the balance (recovered from later accrual)"></td>
+                  <td><input type="number" min="0" [ngModel]="l.more?.negative_limit" (ngModelChange)="setMore(l, 'negative_limit', $event)" [disabled]="!l.allow_negative" placeholder="no limit" style="width:70px" data-lp-more="negative_limit"></td>
                   <td class="lp-slab"><input type="text" [ngModel]="l['_slab_raw'] ?? slabText(l)" (ngModelChange)="setSlabs(l, $event)" placeholder="full pay" style="width:150px" [style.border-color]="l['_slab_error'] ? '#c8423b' : null">
                     <small *ngIf="l['_slab_error']" style="color:#c8423b">{{ l['_slab_error'] }}</small>
                     <small *ngIf="!l['_slab_error'] && l.pay_slabs?.length">{{ slabWords(l) }}</small>
@@ -207,7 +212,8 @@ const BLANK_LINE = {
             <button type="button" class="lp-btn danger" *ngIf="edit.id" (click)="remove()">Delete policy</button>
             <button type="button" class="lp-btn" *ngIf="edit.id" (click)="copy()">Copy</button>
             <button type="button" class="lp-btn" (click)="edit = null">Close</button>
-            <button type="button" class="lp-btn primary" (click)="save()" [disabled]="busy">{{ busy ? 'Saving…' : 'Save policy' }}</button>
+            <button type="button" class="lp-btn primary" (click)="save()" [disabled]="busy" data-lp-save>{{ busy ? 'Saving…' : 'Save policy' }}</button>
+            <z-change-preview *ngIf="cp" [p]="cp.preview" [detail]="cp.detail" (answer)="cp = null; save($event)" (close)="cp = null; say('Not saved – nothing was changed.', true)"></z-change-preview>
           </div>
         </ng-container>
       </ng-container>
@@ -292,6 +298,9 @@ const BLANK_LINE = {
         </ng-container>
       </ng-container>
 
+      <!-- v1.87.0 (#201): the company leave rules and HR-confirmed eligibility (was Leave › Setup › Leave rules) -->
+      <ng-container *ngIf="tab === 'leaverules'"><app-leave-rules [embedded]="true"></app-leave-rules></ng-container>
+
       <!-- UAE rules -->
       <ng-container *ngIf="tab === 'rules'">
         <table zPlain class="lp-mini">
@@ -371,7 +380,7 @@ const BLANK_LINE = {
 </div>`,
 })
 export class LeavePoliciesComponent implements OnInit {
-  tab: 'policies' | 'employees' | 'approvers' | 'rules' = 'policies';
+  tab: 'policies' | 'employees' | 'approvers' | 'rules' | 'leaverules' = 'policies';
   ap: any = null; apRoles: Record<string, number | null> = {}; chkEmp: number | null = null; chkType: number | null = null; chk: any = null; due: any[] | null = null;
   policies: any[] = [];
   types: any[] = [];
@@ -406,7 +415,9 @@ export class LeavePoliciesComponent implements OnInit {
     ['Counting days', 'Set per policy line: calendar days, or working days (weekends and public holidays inside the leave are not deducted).', '–'],
   ];
 
-  constructor(private http: HttpClient, private rec: ZRecordService, private cd: ChangeDetectorRef) {}
+  constructor(private http: HttpClient, private rec: ZRecordService, private cd: ChangeDetectorRef, private route: ActivatedRoute) {
+    if (this.route.snapshot.queryParamMap.get('tab') === 'rules') { this.tab = 'leaverules'; }   // v1.87.0 (#201) the old Leave rules address
+  }
 
   private url(p: string, q = ''): string {
     return `${this.rec.api}/${p}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`;
@@ -577,7 +588,13 @@ export class LeavePoliciesComponent implements OnInit {
   effHint = EFFECTIVE_HINT;
   history(): void { if (this.edit?.id) { openRuleHistory('leave_policy', this.edit.id, this.edit.name); } }   // v1.67.12 (effective)
 
-  async save(): Promise<void> {
+  cp: { preview: any; detail: string } | null = null;   // v1.80.4 (#210) the change preview
+  setMore(l: Line, k: string, v: any): void {   // v1.87.0 (#201) document above / below zero limit live on the line's "more" rules
+    const m = { ...(l['more'] || {}) };
+    if (v === '' || v === null || v === undefined) { delete m[k]; } else { m[k] = Number(v); }
+    l['more'] = m;
+  }
+  async save(change: any = null): Promise<void> {
     if (!this.edit.name || !this.edit.code) { this.say('Give the policy a name and a code.', true); return; }
     const slabBad = (this.edit.lines || []).find((l: Line) => l['_slab_error']);
     if (slabBad) { this.say(`${this.typeName(slabBad.leave_type_id)} – pay during leave: ${slabBad['_slab_error']}`, true); return; }
@@ -585,7 +602,8 @@ export class LeavePoliciesComponent implements OnInit {
     if (bad) { this.stepLine = bad; this.say(`${this.typeName(bad.leave_type_id)}: ${this.stepProblem(bad)}`, true); return; }
     this.busy = true;
     try {
-      const body = this.clean(this.edit);
+      const body: any = this.clean(this.edit);
+      if (change) { body.change = change; }
       const r = this.edit.id
         ? await firstValueFrom(this.http.put<any>(this.url(`leave-policy/api/policies/${this.edit.id}/`, zEffectiveParam(this.effFrom, '&')), body))   // v1.67.12 (effective)
         : await firstValueFrom(this.http.post<any>(this.url('leave-policy/api/policies/'), body));
@@ -594,7 +612,7 @@ export class LeavePoliciesComponent implements OnInit {
       this.stepLine = openType ? (this.edit.lines || []).find((l: Line) => l.leave_type_id === openType) || null : null;
       this.say(this.effFrom ? `Policy ${r.name} saved – the change applies from ${this.effFrom.split('-').reverse().join('/')}.` : `Policy ${r.name} saved.`);
       this.effFrom = '';
-    } catch (e: any) { this.say(this.err(e), true); }
+    } catch (e: any) { const pv = previewOf(e); if (pv) { this.cp = pv; } else { this.say(this.err(e), true); } }
     this.busy = false; this.cd.detectChanges();
   }
 

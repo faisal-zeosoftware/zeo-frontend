@@ -1,14 +1,14 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatIconModule } from '@angular/material/icon';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { ZListService } from '../shared-ui/z-list.service';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { CountryPackService } from '../shared-ui/country-pack.service';
-import { MAIN_GROUPS, MenuApp } from '../shared-ui/menu-config';
+import { MAIN_GROUPS, MenuApp, SUITES, reportApp } from '../shared-ui/menu-config';
 import { visibleSections } from '../shared-ui/z-module-menu.component';
 import { I18N_UI, I18nService, i18nT } from '../shared-ui/i18n.service';
 import { zrepGet, zrepSet } from '../z-report/z-report.component';
@@ -19,6 +19,8 @@ interface Item { key: string; label: string; link: string; icon: string; desc: s
  * v1.62.0 reports – the report home (Reports › Overview): search, favourites, recently run, "start here" packs per role
  * (HR, Payroll, Finance, Management) and every report by section with its one-line description.
  * The list follows the Reports menu (rights, country and the merged reports), the descriptions come from the report centre.
+ * v1.105.4 the same home for every app (report-options/home/<app>): that app's reports by its menu sections, and its reports that are
+ * in no menu (More reports) – search, favourites and recently run of that app.
  */
 @Component({
   selector: 'app-z-report-home',
@@ -29,12 +31,14 @@ interface Item { key: string; label: string; link: string; icon: string; desc: s
     <div class="zh-card">
       <div class="zh-head">
         <div>
-          <h1>{{ 'Reports' | t }}</h1>
-          <p>{{ 'Every HR, payroll and attendance report, with your branches applied.' | t }}</p>
+          <h1 *ngIf="!suite">{{ 'Reports' | t }}</h1>
+          <p *ngIf="!suite">{{ 'Every HR, payroll and attendance report, with your branches applied.' | t }}</p>
+          <h1 *ngIf="suite" [attr.data-report-home-app]="suite">{{ suiteLabel | t }} – {{ 'Reports' | t }}</h1>
+          <p *ngIf="suite">{{ 'Every report of the app by section, with your branches applied.' | t }}</p>
         </div>
         <label class="zh-search">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-          <input type="search" [(ngModel)]="q" (ngModelChange)="cd.detectChanges()" [placeholder]="'Search reports, e.g. leave, overtime, WPS' | t" [attr.aria-label]="'Search reports' | t" data-report-search>
+          <input type="search" [(ngModel)]="q" (ngModelChange)="cd.detectChanges()" [placeholder]="(suite ? 'Search reports' : 'Search reports, e.g. leave, overtime, WPS') | t" [attr.aria-label]="'Search reports' | t" data-report-search>
         </label>
       </div>
       <div class="zh-chips" role="tablist">
@@ -151,11 +155,14 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
   packIcon: Record<string, string> = { hr: 'badge', payroll: 'payments', finance: 'account_balance', management: 'insights' };
   private info: Record<string, { title: string; description: string }> = {};
   private dynReports: any[] = [];   // v1.67.27
+  private apiReports: any[] = [];   // v1.105.4 every report the user may run (for the reports of an app that are in no menu)
+  suite = '';                       // v1.105.4 the app of this home ('' = HR)
+  suiteLabel = '';
   private access: any = null;
   private subs: Subscription[] = [];
 
   constructor(public cd: ChangeDetectorRef, private http: HttpClient, private rec: ZRecordService, private zlist: ZListService,
-              private cp: CountryPackService, private i18n: I18nService, private router: Router) {}
+              private cp: CountryPackService, private i18n: I18nService, private router: Router, private route: ActivatedRoute) {}
 
   /** one array (rebuilt only when the packs change) – a new array on every check re-made the buttons under the mouse and lost clicks */
   chips: { k: string; l: string }[] = [{ k: 'all', l: 'All' }, { k: 'fav', l: 'Favourites' }, { k: 'recent', l: 'Recently run' }];
@@ -165,6 +172,11 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
 
   async ngOnInit(): Promise<void> {
     this.favKeys = zrepGet('fav');
+    this.subs.push(this.route.paramMap.subscribe(pm => {   // v1.105.4 one component for every app's home
+      this.suite = pm.get('suite') || '';
+      this.suiteLabel = SUITES.find(x => x.key === this.suite)?.label || '';
+      this.q = ''; this.chip = 'all'; this.build();
+    }));
     this.subs.push(this.zlist.permissions().subscribe(a => { this.access = a; this.build(); }));
     this.subs.push(this.i18n.lang$.subscribe(() => this.build()));
     try {
@@ -172,7 +184,8 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
       const d = await firstValueFrom(this.http.get<any>(`${this.rec.api}/dashboard/api/reports/?schema=${encodeURIComponent(s)}`));
       (d?.reports || []).forEach((r: any) => this.info[r.key] = { title: r.title, description: r.description });
       this.dynReports = (d?.reports || []).filter((r: any) => String(r.key || '').startsWith('crmx-'));   // v1.67.27 CRM industry reports
-      this.packs = d?.ui?.packs || [];
+      this.apiReports = d?.reports || [];
+      this.allPacks = d?.ui?.packs || [];
     } catch { /* the menu alone still lists the reports */ }
     this.build();
   }
@@ -181,8 +194,10 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
 
   private build(): void {
     if (!this.access) { return; }
+    if (this.suite) { this.buildApp(); return; }
     const app: MenuApp | undefined = MAIN_GROUPS.flatMap(g => g.apps).find(a => a.key === 'reports');
     const secs = visibleSections(app || null, this.access, this.cp).filter(s => s.title !== 'Overview');
+    this.packs = this.allPacks;
     this.sections = secs.map(s => ({
       title: s.title,
       items: s.items.map(i => {
@@ -204,6 +219,51 @@ export class ZReportHomeComponent implements OnInit, OnDestroy {
     this.all = this.sections.flatMap(s => s.items).filter(i => !seen.has(i.key) && !!seen.add(i.key));
     this.packs = this.packs.map(p => ({ ...p, reports: p.reports.filter(k => this.all.some(i => i.key === k)) })).filter(p => p.reports.length);
     this.chips = [{ k: 'all', l: 'All' }, { k: 'fav', l: 'Favourites' }, { k: 'recent', l: 'Recently run' }, ...this.packs.map(p => ({ k: p.key, l: p.label }))];
+    this.loaded = true;
+    this.cd.markForCheck();
+  }
+
+  private allPacks: { key: string; label: string; reports: string[] }[] = [];
+
+  /** v1.105.4 the home of one app: its reports by the sections of its menus (each report once), then its reports in no menu */
+  private buildApp(): void {
+    const RC = '/main-sidebar/report-options/r/';
+    const g = MAIN_GROUPS.find(x => x.suite === this.suite);
+    const apps = g ? g.apps : [];
+    const keyOf = (link: string) => (link.match(/\/r\/([^/?]+)/) || [])[1] || '';
+    const seen = new Set<string>();
+    const bySec = new Map<string, Item[]>();
+    for (const a of apps) {
+      for (const s of visibleSections(a, this.access, this.cp)) {
+        for (const i of s.items) {
+          if (!(i.link || '').startsWith(RC)) { continue; }
+          const key = keyOf(i.link);
+          if (!key || seen.has(key)) { continue; }
+          seen.add(key);
+          const title = s.title;
+          const desc = i18nT(this.cp.text(this.info[key]?.description || i.hint || ''));
+          if (!bySec.has(title)) { bySec.set(title, []); }
+          bySec.get(title)!.push({ key, label: i.label, link: i.link, icon: i.icon || '', desc, section: i18nT(title), hay: (i.label + ' ' + desc + ' ' + title).toLowerCase() });
+        }
+      }
+    }
+    const keys = new Set(apps.map(a => a.key));
+    const more: Item[] = [];
+    for (const r of this.apiReports) {   // the reports of this app that are in no menu (rights checked by the server)
+      const key = String(r.key || '');
+      if (!key || seen.has(key)) { continue; }
+      const own = reportApp(RC + key);
+      if (!own || !keys.has(own.key)) { continue; }
+      seen.add(key);
+      const desc = i18nT(this.cp.text(r.description || ''));
+      const label = i18nT(this.cp.text(r.title || key));
+      more.push({ key, label, link: RC + key, icon: 'description', desc, section: i18nT('More reports'), hay: (label + ' ' + desc).toLowerCase() });
+    }
+    if (more.length) { bySec.set('More reports', more.sort((a, b) => a.label.localeCompare(b.label))); }
+    this.sections = Array.from(bySec.entries()).map(([title, items]) => ({ title, items }));
+    this.all = this.sections.flatMap(s => s.items);
+    this.packs = [];
+    this.chips = [{ k: 'all', l: 'All' }, { k: 'fav', l: 'Favourites' }, { k: 'recent', l: 'Recently run' }];
     this.loaded = true;
     this.cd.markForCheck();
   }

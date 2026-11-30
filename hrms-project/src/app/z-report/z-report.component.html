@@ -139,7 +139,7 @@
           </button>
         </div>
 
-        <z-report-chart *ngIf="ui?.chart && showChart && !loading && !error && rows.length" [spec]="ui.chart" [rows]="rows" [columns]="columns"></z-report-chart>
+        <z-report-chart *ngIf="ui?.chart && showChart && !loading && !error && rows.length" [spec]="ui.chart" [rows]="rows" [columns]="columns" (pick)="chartPick($event)"></z-report-chart>
 
         <p class="zq-msg" *ngIf="loading"><span class="zq-spin" aria-hidden="true"></span>{{ 'Running the report…' | t }}</p>
         <p class="zq-msg zq-err" *ngIf="error && !loading">{{ error }}</p>

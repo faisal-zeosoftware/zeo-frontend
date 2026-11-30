@@ -161,6 +161,10 @@ export class PortalShellComponent implements OnInit {
   <div class="pt-form">
     <label class="wide">Subject *<input [(ngModel)]="f.subject" maxlength="255" placeholder="Short summary of the problem"></label>
     <label>Product / service<select [(ngModel)]="f.product"><option [ngValue]="null">Not sure</option><option *ngFor="let p of api.me?.products" [ngValue]="p.id">{{ p.name }}</option></select></label>
+    <ng-container *ngIf="api.me?.projects?.length">   <!-- v1.99.0 snags and defects on a project -->
+      <label>Kind<select [(ngModel)]="f.kind"><option value="">Support request</option><option value="snag">Snag (before handover)</option><option value="defect">Defect (after handover)</option></select></label>
+      <label *ngIf="f.kind">Project *<select [(ngModel)]="f.project"><option [ngValue]="null">Choose…</option><option *ngFor="let p of api.me?.projects" [ngValue]="p.id">{{ p.title }}</option></select></label>
+    </ng-container>
     <label>Priority<select [(ngModel)]="f.priority"><option *ngFor="let p of api.me?.priorities" [value]="p.value">{{ p.label }}</option></select></label>
     <label class="wide">Details<textarea [(ngModel)]="f.description" placeholder="What happened? Since when? Error message, screenshots…"></textarea></label>
     <label class="wide">Attachments<input type="file" multiple (change)="files = list($any($event.target).files)"></label>
@@ -181,7 +185,7 @@ export class PortalTicketsComponent implements OnInit {
   rows: any[] = [];
   open = '1';
   creating = false;
-  f: any = { subject: '', description: '', product: null, priority: 'medium' };
+  f: any = { subject: '', description: '', product: null, priority: 'medium', kind: '', project: null };
   files: File[] = [];
   err = '';
   busy = false;
@@ -191,6 +195,7 @@ export class PortalTicketsComponent implements OnInit {
   list(fl: FileList | null): File[] { return fl ? Array.from(fl) : []; }
   async create(): Promise<void> {
     if (!this.f.subject.trim()) { this.err = 'Write a subject.'; return; }
+    if (this.f.kind && !this.f.project) { this.err = 'Choose the project of the snag or defect.'; return; }
     this.busy = true; this.err = '';
     const fd = new FormData();
     Object.entries(this.f).forEach(([k, v]) => { if (v !== null && v !== undefined) fd.append(k, String(v)); });

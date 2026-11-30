@@ -266,7 +266,18 @@ export class HseSetupComponent implements OnInit {
     return v ?? '';
   }
 
+  // v1.105.4: the edit dialog lists form(ed.kind) on every change check; a new array each time made
+  // Angular rebuild every field without end (the "+ Site" dialog froze and crashed the tab).
+  private fc_: any = null;
   form(kind: string): Col[] {
+    const c = this.fc_;
+    if (c && c.kind === kind && c.lk === this.lk && c.p === this.projOpts && c.cc === this.ccOpts) return c.v;
+    const v = this.form_(kind);
+    this.fc_ = { kind, lk: this.lk, p: this.projOpts, cc: this.ccOpts, v };
+    return v;
+  }
+
+  private form_(kind: string): Col[] {
     const yesno = (k: string, l: string): Col => ({ k, l, t: 'bool' });
     const F: Record<string, Col[]> = {
       sites: [{ k: 'code', l: 'Code' }, { k: 'name', l: 'Name' }, { k: 'kind', l: 'Type (project, plant, hospital…)' }, { k: 'address', l: 'Address' },

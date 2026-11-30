@@ -6,7 +6,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { Subject, Subscription, debounceTime } from 'rxjs';
 import { I18N_UI, i18nT } from '../shared-ui/i18n.service';
-import { LANG_LABEL, PrintTemplatesApi, PtMeta, PtPlaceholder, PtPreview, PtSettings, PtTemplate, PtVersion } from './print-templates.service';
+import { LANG_LABEL, PrintTemplatesApi, PtItem, PtMeta, PtPlaceholder, PtPreview, PtSettings, PtTemplate, PtVersion } from './print-templates.service';
 import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
 
 @Component({
@@ -42,8 +42,74 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
 
       <!-- blocks -->
       <div class="pt-pane" *ngIf="pane === 'blocks' && t.mode !== 'html'">
-        <p class="lp-muted">{{ 'Tick the blocks to print and put them in order.' | t }}</p>
-        <ul class="pt-blocks">
+        <!-- v1.103.0 the no-code designer of the Sales, Purchase and Accounting documents -->
+        <div class="lp-msg pt-copied" *ngIf="copyNotes.length" role="status">
+          <b><mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ 'Made from your document' | t }}</b>
+          <ul><li *ngFor="let n of copyNotes">{{ n }}</li></ul>
+          <small>{{ 'Check the preview with one of your documents, adjust what is not right, then Save and Set as default.' | t }}</small>
+        </div>
+        <div class="pt-ask" *ngIf="t.trade">
+          <label for="pt-ask-box"><mat-icon aria-hidden="true">chat</mat-icon>{{ 'Tell ZEO what to change' | t }}</label>
+          <div class="pt-askrow">
+            <textarea id="pt-ask-box" rows="2" [(ngModel)]="askText" (keydown.control.enter)="ask()" [placeholder]="'For example: hide the discount column, make the colour green and add our bank details: Emirates NBD, IBAN AE07…' | t"></textarea>
+            <button class="lp-btn primary" (click)="ask()" [disabled]="asking || !askText.trim()"><mat-icon aria-hidden="true">auto_fix_high</mat-icon>{{ (asking ? 'Changing…' : 'Change') | t }}</button>
+          </div>
+          <ul class="pt-asked" *ngIf="askDone.length || askMissed.length" role="status">
+            <li *ngFor="let d of askDone"><mat-icon aria-hidden="true">check</mat-icon>{{ d }}</li>
+            <li class="miss" *ngFor="let m of askMissed"><mat-icon aria-hidden="true">help_outline</mat-icon>{{ 'Not understood' | t }}: “{{ m }}”</li>
+          </ul>
+          <div class="pt-askfoot">
+            <small>{{ (t.ai ? 'Uses the company AI – write it your own way, in English or Arabic.' : 'Built-in rules: hide / show / rename a column, colour, font size, move a block, add a text, bank details, title, logo side, landscape.') | t }}</small>
+            <button class="lp-btn" *ngIf="undoStack.length" (click)="undo()"><mat-icon aria-hidden="true">undo</mat-icon>{{ 'Undo' | t }}</button>
+          </div>
+        </div>
+        <p class="lp-muted">{{ (t.trade ? 'Tick the blocks to print and drag them into order. Open a block to change its columns, names, texts and when it prints.' : 'Tick the blocks to print and put them in order.') | t }}</p>
+        <ul class="pt-blocks" *ngIf="t.trade">
+          <ng-container *ngFor="let b of s.blocks; let i = index; let last = last">
+            <li [class.off]="!b.on" [class.pt-over]="overList === 'blocks' && overIdx === i" (dragover)="dragOver('blocks', i, $event)" (drop)="drop('blocks', i, $event)" (dragleave)="overIdx = -1">
+              <span class="pt-grip" draggable="true" (dragstart)="dragStart('blocks', i, $event)" (dragend)="dragEnd()" [title]="'Drag to move' | t" aria-hidden="true"><mat-icon>drag_indicator</mat-icon></span>
+              <label><input type="checkbox" [(ngModel)]="b.on" (ngModelChange)="changed()"> {{ blockLabel(b.key) | t }}</label>
+              <span class="lp-chip pt-whenchip" *ngIf="b.when">{{ whenLabel(b) }}</span>
+              <span class="pt-grow"></span>
+              <button class="pt-mv" (click)="openBlock = openBlock === b.key ? '' : b.key" [class.on]="openBlock === b.key" [attr.aria-expanded]="openBlock === b.key" [attr.aria-label]="('Change' | t) + ' ' + blockLabel(b.key)"><mat-icon aria-hidden="true">tune</mat-icon></button>
+              <button class="pt-mv" (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="('Move up' | t) + ' ' + blockLabel(b.key)"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+              <button class="pt-mv" (click)="move(i, 1)" [disabled]="last" [attr.aria-label]="('Move down' | t) + ' ' + blockLabel(b.key)"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+            </li>
+            <li class="pt-bedit" *ngIf="openBlock === b.key">
+              <ng-container *ngIf="b.key === 'lines'"><ng-container *ngTemplateOutlet="items; context: { name: 'columns', hint: 'Columns of the lines table' }"></ng-container></ng-container>
+              <ng-container *ngIf="b.key === 'info'"><ng-container *ngTemplateOutlet="items; context: { name: 'fields', hint: 'Document details' }"></ng-container></ng-container>
+              <ng-container *ngIf="b.key === 'totals'"><ng-container *ngTemplateOutlet="items; context: { name: 'totals', hint: 'Totals' }"></ng-container></ng-container>
+              <div class="lp-form two" *ngIf="b.key === 'title'">
+                <label>{{ 'Title in English' | t }}<input [(ngModel)]="s['doc_title'].en" (ngModelChange)="changed()" maxlength="60" [placeholder]="'Empty = the title of the document' | t"></label>
+                <label>{{ 'Title in Arabic' | t }}<input dir="rtl" [(ngModel)]="s['doc_title'].ar" (ngModelChange)="changed()" maxlength="60"></label>
+              </div>
+              <div class="lp-form two" *ngIf="isText(b.key)">
+                <label>{{ 'Heading in English' | t }}<input [(ngModel)]="s['texts'][b.key].title_en" (ngModelChange)="changed()" maxlength="80"></label>
+                <label>{{ 'Heading in Arabic' | t }}<input dir="rtl" [(ngModel)]="s['texts'][b.key].title_ar" (ngModelChange)="changed()" maxlength="80"></label>
+                <label>{{ 'Text in English' | t }}<textarea rows="4" [(ngModel)]="s['texts'][b.key].en" (ngModelChange)="changed()" maxlength="2000"></textarea></label>
+                <label>{{ 'Text in Arabic' | t }}<textarea rows="4" dir="rtl" [(ngModel)]="s['texts'][b.key].ar" (ngModelChange)="changed()" maxlength="2000"></textarea></label>
+                <small class="lp-muted pt-full">{{ 'Filled in when printing:' | t }} <code *ngFor="let k of t.trade.tokens">{{ tok(k) }}</code></small>
+              </div>
+              <div class="lp-form two pt-whenrow">
+                <label>{{ 'Print this block' | t }}<select [(ngModel)]="b.when" (ngModelChange)="changed()"><option *ngFor="let w of t.trade.when" [value]="w.key">{{ w.label | t }}</option></select></label>
+                <label *ngIf="b.when === 'min'">{{ 'Total at least' | t }}<input type="number" min="0" step="100" [(ngModel)]="b.min" (ngModelChange)="changed()"></label>
+              </div>
+            </li>
+          </ng-container>
+        </ul>
+        <ng-template #items let-name="name" let-hint="hint">
+          <p class="lp-muted">{{ hint | t }} – {{ 'tick, rename in English and Arabic, drag into order.' | t }}</p>
+          <ul class="pt-items">
+            <li *ngFor="let c of list(name); let j = index" [class.off]="!c.on" [class.pt-over]="overList === name && overIdx === j" (dragover)="dragOver(name, j, $event)" (drop)="drop(name, j, $event)" (dragleave)="overIdx = -1">
+              <span class="pt-grip" draggable="true" (dragstart)="dragStart(name, j, $event)" (dragend)="dragEnd()" aria-hidden="true"><mat-icon>drag_indicator</mat-icon></span>
+              <input type="checkbox" [(ngModel)]="c.on" (ngModelChange)="changed()" [attr.aria-label]="('Print' | t) + ' ' + c.en">
+              <input class="pt-in" [(ngModel)]="c.en" (ngModelChange)="changed()" maxlength="60" [attr.aria-label]="('English name of' | t) + ' ' + c.key">
+              <input class="pt-in" dir="rtl" [(ngModel)]="c.ar" (ngModelChange)="changed()" maxlength="60" [attr.aria-label]="('Arabic name of' | t) + ' ' + c.key">
+              <button class="pt-mv" (click)="moveIn(name, j, -1)" [disabled]="j === 0" [attr.aria-label]="('Move up' | t) + ' ' + c.en"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+            </li>
+          </ul>
+        </ng-template>
+        <ul class="pt-blocks" *ngIf="!t.trade">
           <li *ngFor="let b of s.blocks; let i = index; let last = last" [class.off]="!b.on">
             <label><input type="checkbox" [(ngModel)]="b.on" (ngModelChange)="changed()"> {{ blockLabel(b.key) | t }}</label>
             <span class="pt-grow"></span>
@@ -56,7 +122,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
       <!-- style -->
       <div class="pt-pane" *ngIf="pane === 'style'">
         <div class="lp-form two">
-          <label *ngIf="t.mode !== 'html'">{{ 'Look' | t }}<select [(ngModel)]="s.look" (ngModelChange)="changed()"><option *ngFor="let l of meta?.looks" [value]="l.key">{{ l.name | t }}</option></select></label>
+          <label *ngIf="t.mode !== 'html'">{{ 'Look' | t }}<select [(ngModel)]="s.look" (ngModelChange)="changed()"><option *ngFor="let l of looks()" [value]="l.key">{{ l.name | t }}</option></select></label>
           <label *ngIf="t.mode !== 'html'">{{ 'Header' | t }}<select [(ngModel)]="s.header" (ngModelChange)="changed()"><option *ngFor="let h of meta?.headers" [value]="h.key">{{ h.label | t }}</option></select></label>
           <label>{{ 'Language' | t }}<select [(ngModel)]="t.language" (ngModelChange)="changed()"><option value="en">{{ 'English' | t }}</option><option value="ar">{{ 'Arabic (right to left)' | t }}</option><option value="bi">{{ 'English + Arabic' | t }}</option></select></label>
           <label>{{ 'Logo position' | t }}<select [(ngModel)]="s.logo_position" (ngModelChange)="changed()"><option value="">{{ 'As in Branding' | t }}</option><option value="left">{{ 'Left' | t }}</option><option value="center">{{ 'Centre' | t }}</option><option value="right">{{ 'Right' | t }}</option></select></label>
@@ -148,6 +214,12 @@ export class PrintTemplateEditorComponent implements OnInit, OnDestroy {
   recordId: number | null = null;
   versions: PtVersion[] | null = null;
   phq = '';
+  // v1.103.0 the no-code designer
+  askText = ''; asking = false; askDone: string[] = []; askMissed: string[] = [];
+  undoStack: { s: PtSettings; lang: string }[] = [];
+  copyNotes: string[] = [];
+  openBlock = '';
+  dragList = ''; dragIdx = -1; overList = ''; overIdx = -1;
   get djHelp(): string { return i18nT('Django template language: placeholders in double braces, if and for tags and the filters. The load and include tags cannot be used.'); }
   private change$ = new Subject<void>();
   private subs: Subscription[] = [];
@@ -159,6 +231,8 @@ export class PrintTemplateEditorComponent implements OnInit, OnDestroy {
     this.api.meta().subscribe(m => { this.meta = m; this.cd.markForCheck(); });
     this.subs.push(this.change$.pipe(debounceTime(700)).subscribe(() => this.refresh()));
     this.subs.push(this.route.paramMap.subscribe(p => this.load(Number(p.get('id')))));
+    const st = (history.state || {}) as { copyNotes?: string[] };
+    if (Array.isArray(st.copyNotes)) { this.copyNotes = st.copyNotes; }
   }
 
   ngOnDestroy(): void { this.subs.forEach(s => s.unsubscribe()); }
@@ -181,6 +255,65 @@ export class PrintTemplateEditorComponent implements OnInit, OnDestroy {
   langLabel(l: string): string { return LANG_LABEL[l] || l; }
 
   changed(): void { this.dirty = true; this.change$.next(); }
+
+  // ---------------------------------------------------------------- v1.103.0 the no-code designer
+  looks() { return (this.meta?.looks || []).filter(l => this.t?.trade || !['formal', 'minimal'].includes(l.key)); }
+  tok(k: string): string { return '{' + k + '}'; }
+  list(name: string): PtItem[] { return (this.s as any)[name] || []; }
+  isText(k: string): boolean { return ['bank', 'text1', 'text2', 'text3'].includes(k) && !!this.s['texts']?.[k]; }
+  whenLabel(b: { when?: string; min?: number }): string {
+    const w = this.t?.trade?.when.find(x => x.key === b.when);
+    return w ? i18nT(w.label) + (b.when === 'min' ? ' ' + (b.min || 0).toLocaleString() : '') : '';
+  }
+
+  dragStart(name: string, i: number, ev: DragEvent): void {
+    this.dragList = name; this.dragIdx = i;
+    try { ev.dataTransfer?.setData('text/plain', name + ':' + i); if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = 'move'; } } catch { /* some browsers */ }
+  }
+  dragOver(name: string, i: number, ev: DragEvent): void {
+    if (this.dragList !== name) { return; }
+    ev.preventDefault();
+    this.overList = name; this.overIdx = i;
+  }
+  drop(name: string, i: number, ev: DragEvent): void {
+    ev.preventDefault();
+    if (this.dragList !== name || this.dragIdx < 0 || this.dragIdx === i) { this.dragEnd(); return; }
+    const arr = name === 'blocks' ? this.s.blocks! : this.list(name);
+    const [x] = arr.splice(this.dragIdx, 1);
+    arr.splice(i, 0, x);
+    this.dragEnd();
+    this.changed();
+  }
+  dragEnd(): void { this.dragList = ''; this.dragIdx = -1; this.overList = ''; this.overIdx = -1; }
+  moveIn(name: string, j: number, d: number): void {
+    const a = this.list(name); const k = j + d;
+    if (k < 0 || k >= a.length) { return; }
+    [a[j], a[k]] = [a[k], a[j]];
+    this.changed();
+  }
+
+  ask(): void {
+    const t = this.t;
+    const text = this.askText.trim();
+    if (!t || !text || this.asking) { return; }
+    this.asking = true;
+    this.api.ask({ template_id: t.id, settings: this.s, language: t.language, text }).subscribe({
+      next: r => {
+        this.undoStack.push({ s: JSON.parse(JSON.stringify(this.s)), lang: t.language });
+        this.s = r.settings; t.language = r.language;
+        this.askDone = r.changes; this.askMissed = r.not_understood; this.asking = false;
+        if (r.changes.length) { this.askText = ''; this.changed(); }
+        this.cd.markForCheck();
+      },
+      error: e => { this.asking = false; this.fail(e); },
+    });
+  }
+  undo(): void {
+    const u = this.undoStack.pop();
+    if (!u || !this.t) { return; }
+    this.s = u.s; this.t.language = u.lang; this.askDone = []; this.askMissed = [];
+    this.changed();
+  }
 
   move(i: number, d: number): void {
     const b = this.s.blocks!; const j = i + d;

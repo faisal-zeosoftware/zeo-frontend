@@ -13,6 +13,7 @@ import { httpErrorText } from './z-http-error.interceptor';
 import { ZAD_STYLES } from './z-admin-pages.component';
 import { ZChartComponent } from '../hr-modules/dashboards/z-chart.component';
 import { zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { DASH_PLACE_OF_SUITE } from './menu-config';   // v1.105.4
 
 /**
  * v1.53.0 – insights:
@@ -248,8 +249,10 @@ export class ZReportBuilderComponent extends Base implements OnInit {
 
 /* v1.73.5 – dashboard page: hero, date filter, card menu, drill-down drawer, themes */
 const DASH_STYLES = `
-  .zd { max-width: 1320px; position: relative; }
-  .zd > * { flex-shrink: 0; }   /* v1.73.14 merge: the hero was squeezed to 44px where .zd is a flex column */
+  .zd { max-width: none; width: 100%; position: relative; }   /* v1.79.7: fills the page (a 1320px cap left a blank band on wide screens) */
+  .zd > * { flex-shrink: 0; }
+  .zd-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 170px; color: #667085; font-size: 13px; padding: 12px; }
+  .zd-empty mat-icon { font-size: 34px; width: 34px; height: 34px; color: #c7cbe0; } .zd-empty b { color: #344054; font-size: 14px; } .zd-empty span { max-width: 300px; }   /* v1.73.14 merge: the hero was squeezed to 44px where .zd is a flex column */
   .zd mat-icon, .zd-drawer mat-icon { opacity: 1 !important; color: inherit !important; }
   .zd-views mat-icon { font-size: 22px; width: 22px; height: 22px; }
   .zd .zin-board.g .zin-card { overflow: visible; } .zd .zin-card:has(.zd-menu) { z-index: 30; }
@@ -337,6 +340,14 @@ const DASH_STYLES = `
   .zd.th-midnight .zin-board.g tr:nth-child(even) td { background: #1A1F33; } .zd.th-midnight .zin-board.g th { color: #8A90AD; }
   .zd.th-midnight .zd-skel i { background: linear-gradient(90deg,#1F2438 25%,#2A3050 37%,#1F2438 63%); background-size: 400% 100%; }
   .zd.th-midnight canvas { filter: brightness(1.05); }
+  .zd-def h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+  .zd-def-now { font-size: 13px; color: #3A3F55; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+  .zd-def-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 14px; background: #F1EDFF; color: #4B32C3; font-size: 12.5px; }
+  .zd-def-tag.co { background: #E7F6F1; color: #0E7A5F; }
+  .zd-def-tag small { opacity: .75; }
+  .zd-def-tag button { all: unset; cursor: pointer; width: 18px; text-align: center; border-radius: 50%; }
+  .zd-def-tag button:hover { background: rgba(0,0,0,.08); }
+  .zd-def-hint { font-size: 12px; color: #6B7185; margin: 6px 0 0; }
 `;
 
 @Component({
@@ -355,6 +366,7 @@ const DASH_STYLES = `
     <div class="zd-hero-r">
       <select class="zd-pick" *ngIf="list.length" [ngModel]="cur?.id" (ngModelChange)="open($event)" aria-label="Dashboard" data-dash-pick><option *ngFor="let d of list" [ngValue]="d.id">{{ dn(d.name) }}{{ d.shared !== 'me' ? ' ' + tt('(shared)') : '' }}</option></select>
       <div class="zd-themes" *ngIf="cur" role="group" aria-label="Theme"><button type="button" *ngFor="let t of THEMES" [class.on]="theme === t.key" [style.background]="t.swatch" (click)="setTheme(t.key)" [title]="t.label" [attr.aria-label]="t.label + ' theme'"></button></div>
+      <button type="button" class="zd-hbtn" *ngIf="cur" (click)="defOpen = !defOpen" [class.on]="defOpen" data-dash-default-btn><mat-icon>push_pin</mat-icon>Default</button>
       <button type="button" class="zd-hbtn" *ngIf="cur?.can_edit" (click)="editing = !editing; menuFor = null" data-dash-edit><mat-icon>{{ editing ? 'check' : 'tune' }}</mat-icon>{{ editing ? 'Done' : 'Customize' }}</button>
       <button type="button" class="zd-hbtn solid" (click)="create()" data-dash-new><mat-icon>add</mat-icon>New</button></div>
   </div>
@@ -366,6 +378,19 @@ const DASH_STYLES = `
     <button type="button" class="zd-link" *ngIf="cur?.can_edit && filterDirty()" (click)="saveFilter()">Save as the default</button>
   </div>
   <p class="zad-msg" *ngIf="msg" [class.err]="err" role="status">{{ msg }}</p>
+  <section class="zad-card zd-def" *ngIf="defOpen && cur" data-dash-default>
+    <h3><mat-icon>push_pin</mat-icon>Open this dashboard first</h3>
+    <p class="zd-def-now" *ngIf="(cur.default_for || []).length || (cur.my_default_for || []).length">It opens first in:
+      <span class="zd-def-tag" *ngFor="let k of cur.my_default_for || []">{{ placeLabel(k) }} <small>(you)</small><button type="button" (click)="unsetDefault(k, 'me')" aria-label="Remove">×</button></span>
+      <span class="zd-def-tag co" *ngFor="let k of cur.default_for || []">{{ placeLabel(k) }} <small>(everybody)</small><button type="button" *ngIf="meta?.admin" (click)="unsetDefault(k, 'company')" aria-label="Remove">×</button></span></p>
+    <div class="zad-grid">
+      <label>Where<select [(ngModel)]="defPlace" data-dash-default-place><option value="">Choose…</option><option *ngFor="let p of meta?.places || []" [value]="p.key">{{ p.label }}</option></select></label>
+      <label>For<select [(ngModel)]="defScope" data-dash-default-scope><option value="me">Only me</option><option value="company" *ngIf="meta?.admin">Everybody (the company default)</option></select></label>
+    </div>
+    <p class="zd-def-hint">Where: Reports › Dashboards (what opens first), the Home dashboard or an app's "View dashboard". Everybody needs the dashboard shared (Customize › Who sees it).</p>
+    <div class="zad-act"><button type="button" class="zad-btn primary" (click)="setDefault()" [disabled]="busy || !defPlace" data-dash-default-save>Make it the default</button>
+      <button type="button" class="zad-btn" (click)="defOpen = false">Close</button></div>
+  </section>
   <section class="zad-card" *ngIf="editing && cur" data-dash-editor>
     <div class="zad-grid"><label>Name<input [(ngModel)]="cur.name" maxlength="120" data-dash-name></label>
       <label>Who sees it<select [(ngModel)]="cur.shared" data-dash-share><option value="me">Only me</option><option value="all">Everybody</option><option value="groups">Chosen permission groups</option></select></label></div>
@@ -414,6 +439,8 @@ const DASH_STYLES = `
         <ng-container *ngIf="!d.error">
           <ng-container *ngIf="d.view === 'number'"><div class="big dr" (click)="drill(c, '*')" title="Show the records">{{ fmt(d.value) }}</div>
             <div class="sub"><span class="zin-delta" *ngIf="d.delta !== null && d.delta !== undefined" [ngClass]="d.delta > 0.05 ? 'up' : (d.delta < -0.05 ? 'down' : 'flat')"><mat-icon>{{ d.delta > 0.05 ? 'trending_up' : (d.delta < -0.05 ? 'trending_down' : 'trending_flat') }}</mat-icon>{{ d.delta > 0 ? '+' : '' }}{{ d.delta }}%</span>{{ tileSub(d) }}</div><!-- v1.73.4 trend --></ng-container>
+          <div class="zd-empty" *ngIf="noData(d)" data-card-empty><mat-icon>insights</mat-icon><b>{{ tt('No data yet') }}</b><span>{{ tt('Figures appear here as soon as records are added for this period.') }}</span></div>
+          <ng-container *ngIf="!noData(d)">
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'bar'" type="bar" [horizontal]="true" [gradient]="true" [color]="hue(c, i)" [labels]="d.labels" [values]="d.values" [height]="Math.max(140, d.labels.length * 30)" [ariaLabel]="d.title"></z-chart>
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'column'" type="bar" [gradient]="true" [palette]="PAL" [labels]="nl(d.labels)" [values]="d.values" [height]="220" [ariaLabel]="d.title"></z-chart>
           <z-chart (pick)="drill(c, d.labels[$event])" *ngIf="d.view === 'line'" type="line" [color]="hue(c, i)" [labels]="mlab(d.labels)" [values]="d.values" [height]="190" [ariaLabel]="d.title"></z-chart>
@@ -426,10 +453,11 @@ const DASH_STYLES = `
           <ng-container *ngIf="d.view === 'table'"><table><tr><th *ngFor="let col of d.columns">{{ col.label }}</th></tr>
             <tr *ngFor="let r of d.rows" class="dr" (click)="openRow(r)"><td *ngFor="let col of d.columns">{{ cell(r[col.key]) }}</td></tr></table>
             <div class="sub" *ngIf="d.more">and {{ d.more }} more</div></ng-container>
+          </ng-container>
         </ng-container>
       </ng-container>
       <ng-template #loading><div class="zd-skel"><i></i><i></i><i></i></div></ng-template>
-      <button type="button" class="zd-drillbtn" *ngIf="data[c.id] && !data[c.id].error && c.view !== 'number'" (click)="drill(c, '*')">View records <mat-icon>chevron_right</mat-icon></button>
+      <button type="button" class="zd-drillbtn" *ngIf="data[c.id] && !data[c.id].error && c.view !== 'number' && !noData(data[c.id])" (click)="drill(c, '*')">View records <mat-icon>chevron_right</mat-icon></button>
     </div>
     <p class="zad-muted" *ngIf="!cur.cards.length">No cards yet – press Customize and add one, or use "Add to a dashboard" on any report.</p>
   </div>
@@ -467,10 +495,14 @@ export class ZDashboardsComponent extends Base implements OnInit {
     } catch (e) { this.say(httpErrorText(e), true); }
     await this.loadList();
     let want = Number(this.route.snapshot.queryParamMap.get('d') || 0);
-    const app = this.route.snapshot.queryParamMap.get('app');   // v1.73.6: "View dashboard" on an app home
+    const suite = this.route.snapshot.paramMap.get('suite');   // v1.105.4 an app's Reports › Dashboards
+    const app = this.route.snapshot.queryParamMap.get('app') || (suite ? (DASH_PLACE_OF_SUITE[suite] || suite) : null);   // v1.73.6: "View dashboard" on an app home
     if (!want && app) { try { const r: any = await this.get(`/insights/api/dashboards/for-app/${encodeURIComponent(app)}/`); want = r?.id || 0; } catch { want = 0; } }
+    // v1.105.4 the dashboard chosen to open first on Reports › Dashboards (the user's own, else the company's)
+    if (!want && !app) { try { const r: any = await this.get('/insights/api/dashboards/for-app/start/'); want = r?.id || 0; } catch { want = 0; } }
     // v1.62.0 reports: the HRMS report centre opens the HR dashboard first (not the Assets / HSE one)
     const first = (/\/report-options\//.test(location.pathname) && this.list.find(d => d.suite === 'hrms')) || this.list[0];
+    if (this.openSeq || this.cur) { return; }   // the person already opened or made one meanwhile
     if (want || this.list.length) { await this.open(want || first.id); }
   }
   // v1.62.0 reports: "Total Total cost" → "Total cost"; dates dd/mm/yyyy
@@ -501,10 +533,31 @@ export class ZDashboardsComponent extends Base implements OnInit {
     const v = a.map(x => i18nName(x)); this.nlCache.set(a, { lang, v }); return v;
   }
   dmy(v: any): string { const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(v ?? ''); }
+  // v1.105.4 make a dashboard the default of a place (Reports › Dashboards, Home, an app's "View dashboard") – for me or for everybody
+  defOpen = false; defPlace = ''; defScope = 'me';
+  placeLabel(k: string): string { return (this.meta?.places || []).find((p: any) => p.key === k)?.label || k; }
+  async setDefault(): Promise<void> {
+    const place = this.defPlace, scope = this.defScope;
+    if (scope === 'company' && this.cur.shared === 'me') {   // a default for everybody must be seen by them: offer to share it
+      if (!(await zConfirm(i18nT('Only you see "{0}". Share it with everybody so it can open first for them?', [this.cur.name])))) { return; }
+      if (!(await this.act(async () => { this.cur = { ...this.cur, ...(await this.post('/insights/api/dashboards/', { id: this.cur.id, name: this.cur.name, shared: 'all', groups: this.cur.groups, cards: this.cur.cards, options: this.cur.options || {} })) }; }))) { return; }
+    }
+    if (await this.act(async () => { this.cur = { ...this.cur, ...(await this.post(`/insights/api/dashboards/${this.cur.id}/default/`, { place, scope })) }; },
+                       `"${this.cur.name}" now opens first in ${this.placeLabel(place)}${scope === 'company' ? ' for everybody' : ' for you'}.`)) { await this.loadList(); }
+  }
+  async unsetDefault(place: string, scope: string): Promise<void> {
+    if (await this.act(async () => { this.cur = { ...this.cur, ...(await this.del(`/insights/api/dashboards/${this.cur.id}/default/?place=${encodeURIComponent(place)}&scope=${scope}`)) }; },
+                       `Removed – ${this.placeLabel(place)} opens its standard dashboard.`)) { await this.loadList(); }
+  }
   async loadList(): Promise<void> { try { this.list = (await this.get<any[]>('/insights/api/dashboards/')) || []; } catch { this.list = []; } this.cd.markForCheck(); }
+  private openSeq = 0;   // v1.105.4 the dashboard opened last wins (a New made while the page still opens its default is not replaced by it)
   async open(id: number): Promise<void> {
+    const seq = ++this.openSeq;
     this.data = {};
-    try { this.cur = await this.get(`/insights/api/dashboards/${id}/`); } catch (e) { this.say(httpErrorText(e), true); return; }
+    let d: any;
+    try { d = await this.get(`/insights/api/dashboards/${id}/`); } catch (e) { if (seq === this.openSeq) { this.say(httpErrorText(e), true); } return; }
+    if (seq !== this.openSeq) { return; }
+    this.cur = d;
     this.router.navigate([], { relativeTo: this.route, queryParams: { d: id }, replaceUrl: true });
     const o = this.cur.options || {}; this.theme = o.theme || 'aurora';   // v1.73.5
     this.preset = o.filter?.preset || ''; this.cfrom = o.filter?.from || ''; this.cto = o.filter?.to || ''; this.range = this.presetRange(this.preset);
@@ -582,7 +635,11 @@ export class ZDashboardsComponent extends Base implements OnInit {
   async setCard(c: any, patch: any): Promise<void> { Object.assign(c, patch); this.cd.markForCheck(); await this.saveDashQuiet(); await this.loadCard(c); }
   async removeCard(c: any): Promise<void> { const i = this.cur.cards.indexOf(c); if (i >= 0) { this.cur.cards.splice(i, 1); } this.menuFor = null; await this.saveDashQuiet(); }
   /** v1.73.6: the cards this person may run (all of them while the owner customizes) */
-  shown(): any[] { const all = this.cur?.cards || []; return this.editing ? all : all.filter((c: any) => c.allowed !== false); }
+  shown(): any[] { const all = this.cur?.cards || []; return this.editing ? all : all.filter((c: any) => c.allowed !== false && !this.appOff(c)); }
+  /** v1.79.7: a card of an app that is not active in the company is left out of the dashboard (still listed while customizing) */
+  appOff(c: any): boolean { const e = this.data?.[c.id]?.error; return !!e && /not active in the company/i.test(String(e)); }
+  /** v1.79.7: nothing to draw yet – the chart card shows a short empty message instead of a blank area */
+  noData(d: any): boolean { return !d || d.error ? false : (d.view === 'table' ? !(d.rows || []).length : d.view !== 'number' && !((d.values || []).some((v: any) => Number(v))) ); }
   async dropOn(i: number): Promise<void> {
     const f = this.dragFrom; this.dragFrom = -1; this.dragOver = -1;
     if (f < 0 || f === i) { return; }

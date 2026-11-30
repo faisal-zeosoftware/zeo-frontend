@@ -245,6 +245,7 @@ export class EmployeeNewComponent implements OnInit {
         if (problem) { zToast(i18nT('The employee is saved; the salary was not: {0}', [problem]), 'err'); }
       }
       this.created++;
+      this.api.lookups(true).catch(() => {});   // v1.86.1 (BUG-002): the new employee is offered as reporting manager at once
       const name = [this.f.emp_first_name, this.f.emp_last_name].filter(Boolean).join(' ');
       zToast(i18nT('{0} added as {1}', [name, r?.emp_code || this.f.emp_code || '']), 'ok');
       if (another) {

@@ -324,6 +324,30 @@ button.zdo-kpi:disabled { cursor: default; opacity: 1; }
 @keyframes zaDot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .za-wait span { animation: none; } }
 .za-in { display: flex; gap: 8px; align-items: flex-end; padding: 12px 18px 6px; border-top: 1px solid #eceef5; }
+/* v1.81.0 (#220) the AI agent's draft cards in the Ask ZEO panel */
+.za-card { margin-top: 10px; background: #fff; border: 1px solid #dcdfea; border-left: 4px solid #5b4ff5; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #1d2033; }
+.za-card[data-state=applied] { border-left-color: #1f9d55; }
+.za-card[data-state=approval] { border-left-color: #c58a12; }
+.za-card[data-state=cancelled], .za-card[data-state=undone], .za-card[data-state=failed] { border-left-color: #98a2b3; opacity: .85; }
+.za-ct { margin: 0 0 4px; font-weight: 600; }
+.za-st { display: inline-block; margin-inline-start: 6px; font-size: 11px; font-weight: 600; color: #475467; background: #f2f4f7; border-radius: 10px; padding: 1px 8px; }
+.za-cs { margin: 0 0 6px; color: #475467; }
+.za-card .za-tw table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.za-card .za-tw td { border-top: 1px solid #eef0f5; padding: 4px 6px; vertical-align: top; }
+.za-cn { margin: 6px 0 0; padding-inline-start: 18px; color: #475467; font-size: 12px; }
+.za-cb { display: flex; gap: 8px; margin-top: 8px; }
+.za-cb button { border: 1px solid #dcdfea; background: #fff; color: #1d2033; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.za-cb button.za-ok { background: #5b4ff5; border-color: #5b4ff5; color: #fff; }
+.za-cb button:disabled { opacity: .55; cursor: default; }
+.za-cm { margin: 6px 0 0; font-size: 12px; color: #1f7a45; }
+.za-cm.bad { color: #b42318; }
+.za-att { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #dcdfea; border-radius: 10px; cursor: pointer; flex: none; font-size: 18px; }
+.za-att input { display: none; }
+.za-pend { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 18px 0; font-size: 12px; }
+.za-pend span { background: #f3f1ff; border: 1px solid #ddd8ff; border-radius: 12px; padding: 2px 8px; }
+.za-pend button { border: 0; background: none; cursor: pointer; color: #475467; }
+.za-files { margin-top: 4px; font-size: 12px; opacity: .85; }
+
 .za-in textarea { flex: 1; resize: none; min-height: 42px; max-height: 140px; border: 1px solid #dcdfea; border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; color: #1d2033; field-sizing: content; }
 .za-in textarea:focus { outline: none; border-color: #5b4ff5; box-shadow: 0 0 0 3px rgba(91, 79, 245, .15); }
 .za-in button { width: 42px; height: 42px; border: 0; border-radius: 10px; background: #5b4ff5; color: #fff; cursor: pointer; display: grid; place-items: center; flex: none; }

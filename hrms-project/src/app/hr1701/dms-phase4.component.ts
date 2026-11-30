@@ -14,7 +14,13 @@ type Part = 'checklists' | 'requests' | 'templates' | 'signatures' | 'none';
   selector: 'z-dms-p4',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  // v1.105.1 (the Documents full test): the page's buttons, tables and windows (ex-btn, ex-modal, hs-table …) – this part of the page
+  // had none of them (its styles stay inside the Document Center component), so its buttons and windows showed unstyled
+  styleUrls: ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css'],
   styles: [`
+    /* v1.105.1 (the Documents full test): the windows open below the top bar – on a lower screen the document panel reached the top
+       and its × sat under the bar (the page sits under the bar's layer), so it could not be closed */
+    .ex-back { padding-top: 76px; } .ex-modal { max-height: calc(100dvh - 88px); padding: 16px 20px; overflow: auto; }
     .p4-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
     .p4-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #6b7185; }
     .p4-grid label.wide { grid-column: 1 / -1; }

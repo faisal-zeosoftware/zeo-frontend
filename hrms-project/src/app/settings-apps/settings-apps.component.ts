@@ -13,13 +13,15 @@ import { CloudLicence, CloudStatus, ZeoCloudService } from '../shared-ui/zeo-clo
 
 interface AppLink { with: string; title: string; what: string; other_active: boolean; on: boolean; }
 interface AppRow {
-  key: string; title: string; icon: string; description: string; kind: string; page: string;
+  key: string; title: string; icon: string; description: string; kind: string; page: string; group?: string; group_label?: string;   // v1.105.6
   installed: boolean; active: boolean; industry: string; industry_label: string; industry_source: string;
   activated_at: string | null; activated_by: string; industries?: { code: string; label: string }[];
   suggested?: string; suggested_label?: string; previous?: string; roles?: string[]; links?: AppLink[];
   // v1.67.3 (apps): what the app needs, what activating it brings now, the active apps that need it
   setup?: { enforced: boolean; open: number; blocked: boolean; allow: boolean; link: string };   // v1.67.6 (setup) item 5
   depends?: { key: string; title: string }[]; brings?: { key: string; title: string }[]; needed_by?: { key: string; title: string }[]; needed_message?: string;
+  // v1.102.0: the apps that complete it, the work done before it, whether it has Features
+  recommends?: { key: string; title: string; why: string }[]; history?: { key: string; what: string; count: number; first: string | null }[]; has_features?: boolean;
 }
 
 /**
@@ -60,7 +62,9 @@ interface AppRow {
   <p class="sa-note" *ngIf="apps.length && !canManage">{{ 'Only a company administrator can activate or deactivate apps.' | t }}</p>
 
   <div class="sa-grid">
-    <section class="sa-card" *ngFor="let a of apps" [class.on]="a.active" [class.off]="!a.installed" [attr.aria-labelledby]="'sa-t-' + a.key">
+    <ng-container *ngFor="let a of apps; let i = index">
+    <h2 class="sa-grp" *ngIf="a.group_label && (i === 0 || apps[i - 1].group !== a.group)" [attr.data-app-group]="a.group">{{ a.group_label | t }}</h2>   <!-- v1.105.6 -->
+    <section class="sa-card" [class.on]="a.active" [class.off]="!a.installed" [attr.aria-labelledby]="'sa-t-' + a.key">
       <header class="sa-top">
         <span class="sa-icon"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon></span>
         <div class="sa-name">
@@ -122,6 +126,26 @@ interface AppRow {
         <p class="sa-hint" *ngIf="a.kind !== 'core'">{{ 'The industry pack adds ready-made setup for this industry (it only adds, it never removes your own setup).' | t }}</p>
         <p class="sa-brings" *ngIf="a.brings?.length" data-brings>
           <mat-icon aria-hidden="true">info</mat-icon>{{ '{0} needs {1}: activating {0} also activates {1}.' | t:[(a.title | t), titles(a.brings)] }}</p>
+        <!-- v1.102.0: the apps that complete it -->
+        <div class="sa-more" *ngIf="a.recommends?.length" data-recommends>
+          <p class="sa-q2">{{ 'Works best with – activate them too?' | t }}</p>
+          <label class="sa-chk" *ngFor="let r of a.recommends"><input type="checkbox" [checked]="also.includes(r.key)" (change)="togAlso(r.key)" [attr.data-also]="r.key">
+            <span><b>{{ r.title | t }}</b><small>{{ r.why | t }}</small></span></label>
+        </div>
+        <!-- v1.102.0: basics only or everything -->
+        <div class="sa-more" *ngIf="a.has_features" data-features-choice>
+          <p class="sa-q2">{{ 'Features' | t }}</p>
+          <label class="sa-chk"><input type="radio" [name]="'ft-' + a.key" value="basic" [(ngModel)]="features"><span><b>{{ 'Basics only' | t }}</b><small>{{ 'The standard features; switch on more later in Setup › Features of the app.' | t }}</small></span></label>
+          <label class="sa-chk"><input type="radio" [name]="'ft-' + a.key" value="all" [(ngModel)]="features" data-features-all><span><b>{{ 'Everything on' | t }}</b><small>{{ 'Every feature of the app from the start.' | t }}</small></span></label>
+        </div>
+        <!-- v1.102.0: work done before the app was activated -->
+        <div class="sa-more warnbox" *ngIf="a.history?.length" data-history>
+          <p class="sa-q2">{{ 'Done before {0} was active:' | t:[(a.title | t)] }}</p>
+          <ul><li *ngFor="let h of a.history">{{ h.count }} {{ h.what | t }}<small *ngIf="h.first"> – {{ 'the first on {0}' | t:[(h.first | date:'dd/MM/yyyy')] }}</small></li></ul>
+          <label class="sa-chk"><input type="radio" [name]="'hi-' + a.key" value="today" [(ngModel)]="histMode"><span><b>{{ 'Start from today' | t }}</b><small>{{ 'They stay as they are.' | t }}</small></span></label>
+          <label class="sa-chk"><input type="radio" [name]="'hi-' + a.key" value="from" [(ngModel)]="histMode" data-history-from><span><b>{{ 'Post them from a date' | t }}</b>
+            <small><input type="date" [(ngModel)]="histFrom" [disabled]="histMode !== 'from'" [attr.aria-label]="'From' | t" data-history-date></small></span></label>
+        </div>
         <div class="sa-actions">
           <button type="button" class="lp-btn" (click)="asking = ''" [disabled]="busy">{{ 'Cancel' | t }}</button>
           <button type="button" class="lp-btn primary" (click)="activate(a)" [disabled]="busy || (change && !industry)">{{ busy ? ('Activating…' | t) : ('Activate {0}' | t:[(a.title | t)]) }}</button>
@@ -134,9 +158,15 @@ interface AppRow {
         <!-- v1.67.3 (apps): refused while an active app needs it -->
         <p class="sa-needed" *ngIf="a.needed_by?.length" role="alert" data-needed-msg>
           <mat-icon aria-hidden="true">block</mat-icon><span>{{ a.needed_message }} {{ 'Switch off {0} first.' | t:[titles(a.needed_by)] }}</span></p>
+        <!-- v1.102.0: what it leaves behind -->
+        <div class="sa-needed" *ngIf="impact?.waiting?.length" role="alert" data-impact-waiting>
+          <mat-icon aria-hidden="true">block</mat-icon><span>{{ 'Waiting – finish these first:' | t }}
+            <span *ngFor="let w of impact.waiting" class="sa-imp">{{ w.count }} {{ w.what | t }} <small>({{ w.fix | t }})</small></span></span></div>
+        <p class="sa-hint" *ngIf="impact?.open?.length" data-impact-open>{{ 'Still open (kept, they come back with the app):' | t }}
+          <span *ngFor="let o of impact.open; let last = last">{{ o.count }} {{ o.what | t }}{{ last ? '' : ', ' }}</span></p>
         <div class="sa-actions">
           <button type="button" class="lp-btn" (click)="leaving = ''" [disabled]="busy">{{ 'Keep it active' | t }}</button>
-          <button type="button" class="lp-btn danger" (click)="deactivate(a)" [disabled]="busy || !!a.needed_by?.length">{{ busy ? ('Deactivating…' | t) : ('Deactivate {0}' | t:[(a.title | t)]) }}</button>
+          <button type="button" class="lp-btn danger" (click)="deactivate(a)" [disabled]="busy || !!a.needed_by?.length || !!impact?.waiting?.length" data-deactivate-go>{{ busy ? ('Deactivating…' | t) : ('Deactivate {0}' | t:[(a.title | t)]) }}</button>
         </div>
       </div>
 
@@ -149,10 +179,11 @@ interface AppRow {
         <ng-container *ngIf="a.active">
           <button type="button" class="lp-btn" (click)="open(a)">{{ 'Open {0}' | t:[(a.title | t)] }}</button>
           <a class="lp-btn" *ngIf="a.setup" [routerLink]="a.setup.link" [class.primary]="a.setup.open && a.setup.enforced" [attr.data-app-setup]="a.key">{{ 'Setup' | t }}<span *ngIf="a.setup.open"> · {{ '{0} open' | t:[a.setup.open] }}</span></a>   <!-- v1.67.6 (setup) item 5 -->
-          <button type="button" class="lp-btn" (click)="leaving = a.key; asking = ''">{{ 'Deactivate' | t }}</button>
+          <button type="button" class="lp-btn" (click)="leave(a)">{{ 'Deactivate' | t }}</button>
         </ng-container>
       </footer>
     </section>
+    </ng-container>
   </div>
 </div>`,
 })
@@ -161,6 +192,7 @@ export class SettingsAppsComponent implements OnInit {
   companyIndustryLabel = ''; canManage = false; core = '';   // v1.67.3 (apps)
   msg = ''; err = false; busy = false;
   asking = ''; leaving = ''; change = false; industry = '';
+  also: string[] = []; features: 'basic' | 'all' = 'basic'; histMode: 'today' | 'from' = 'today'; histFrom = ''; impact: any = null;   // v1.102.0
 
   cloud: CloudStatus | null = null;   // v1.23.0 ZEO Cloud licences of the account
   get cloudOwner(): boolean { return !!this.cloud?.owner; }
@@ -203,7 +235,9 @@ export class SettingsAppsComponent implements OnInit {
   async load(): Promise<void> {
     try {
       const r: any = await firstValueFrom(this.http.get(this.url('apps/')));
-      this.apps = r.apps || []; this.companyIndustryLabel = r.company_industry_label || ''; this.canManage = !!r.can_manage; this.core = r.core || '';
+      // v1.105.6: Business apps, then the Industry apps (Property, Garage, HSE) together, then HR and payroll
+      const go: Record<string, number> = { business: 0, industry: 1, hr: 2 };
+      this.apps = (r.apps || []).map((a: any, n: number) => ({ ...a, _n: n })).sort((a: any, b: any) => ((go[a.group] ?? 0) - (go[b.group] ?? 0)) || a._n - b._n); this.companyIndustryLabel = r.company_industry_label || ''; this.canManage = !!r.can_manage; this.core = r.core || '';
     } catch (e: any) { this.say(this.error(e, 'The apps could not be loaded.'), true); }
     this.cd.markForCheck();
   }
@@ -211,18 +245,36 @@ export class SettingsAppsComponent implements OnInit {
   label(a: AppRow, code: string): string { return a.industries?.find(i => i.code === code)?.label || code; }
   titles(l: { title: string }[] | undefined): string { return (l || []).map(x => i18nT(x.title)).join(', '); }   // v1.67.3 (apps)
 
-  ask(a: AppRow): void { this.asking = a.key; this.leaving = ''; this.change = false; this.industry = a.previous || a.suggested || ''; this.msg = ''; }
+  ask(a: AppRow): void {
+    this.asking = a.key; this.leaving = ''; this.change = false; this.industry = a.previous || a.suggested || ''; this.msg = '';
+    this.also = []; this.features = 'basic'; this.histMode = 'today'; this.histFrom = (a.history || []).map(h => h.first || '').filter(x => x).sort()[0] || '';
+  }
+  togAlso(k: string): void { const i = this.also.indexOf(k); if (i >= 0) { this.also.splice(i, 1); } else { this.also.push(k); } }
+  /** v1.102.0 deactivation: first what it leaves behind */
+  async leave(a: AppRow): Promise<void> {
+    this.leaving = a.key; this.asking = ''; this.impact = null; this.cd.markForCheck();
+    try { this.impact = await firstValueFrom(this.http.get(this.url(`apps/${a.key}/impact/`))); } catch { this.impact = null; }
+    this.cd.markForCheck();
+  }
 
   async activate(a: AppRow): Promise<void> {
     this.busy = true; this.msg = '';
     try {
       // no change: the server keeps the industry the app had before, or uses the company's
-      const body = { industry: this.change ? this.industry : '' };
+      const body: any = { industry: this.change ? this.industry : '', also: this.also, features: this.features };   // v1.102.0
+      if (a.history?.length && this.histMode === 'from') {
+        if (!this.histFrom) { this.say(i18nT('Choose the date to post from.'), true); this.busy = false; return; }
+        body.history_from = this.histFrom;
+      }
       const r: any = await firstValueFrom(this.http.post(this.url(`apps/${a.key}/activate/`), body));
       const added = Object.values(r.added || {}).reduce((n: number, v: any) => n + (typeof v === 'number' ? v : 0), 0);
       const withs: string[] = (r.added && Array.isArray(r.added.with)) ? r.added.with : [];   // v1.67.3 (apps) what came with it
       this.say(`${a.title} is active with the industry ${r.industry_label || r.industry}.` + (added ? ` ${added} setup records were added from the industry pack.` : '')
-        + (withs.length ? ' ' + i18nT('{0} was activated with it.', [withs.map(w => i18nT(w)).join(', ')]) : ''), false);
+        + (withs.length ? ' ' + i18nT('{0} was activated with it.', [withs.map(w => i18nT(w)).join(', ')]) : '')
+        + ((r.added?.also || []).length ? ' ' + i18nT('Also activated: {0}.', [(r.added.also as string[]).map(w => i18nT(w)).join(', ')]) : '')
+        + ((r.added?.also_failed || []).length ? ' ' + (r.added.also_failed as string[]).join(' ') : '')
+        + (r.added?.features_on ? ' ' + i18nT('Every feature is on.') : '')
+        + (r.added?.history ? ' ' + i18nT('{0} posted from the history.', [r.added.history.posted]) + ((r.added.history.failed || []).length ? ' ' + i18nT('Not posted: {0}.', [(r.added.history.failed as any[]).map(f => f.what + ' – ' + f.why).join('; ')]) : '') : ''), false);
       this.asking = '';
       this.suites.loadActive(true);
       this.zc.load(true);

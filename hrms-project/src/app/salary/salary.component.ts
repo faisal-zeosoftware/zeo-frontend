@@ -22,6 +22,7 @@ import { zToast } from '../shared-ui/z-toast';
   styleUrls: ['./salary.component.css', '../leave-policy/leave-policy.css', '../payroll-plus/pay162.css']
 })
 export class SalaryComponent {
+  askOpen = false;   // v1.80.1 (#211) Ask ZEO in the formula writer
 
 
   private dataSubscription?: Subscription;
@@ -474,18 +475,16 @@ this.loadDeparmentBranch();
   }
 
   onComponentValueTypeChange(): void {
-    if (this.component_value_type === 'variable') {
-      this.isAddFieldsModalOpen = true; // auto-open first time
-    } else {
+    // v1.79.7: "Variable" no longer opens the formula writer by itself – without a formula the amount is entered each month
+    // (Payroll › Monthly inputs); the user opens the writer with "Write formula" only when a formula is needed
+    if (this.component_value_type !== 'variable') {
       this.isAddFieldsModalOpen = false;
       this.formula = ''; // clear formula only when switching to fixed
     }
   }
   
   onComponentValueTypeChangeEdit(): void {
-    if (this.editAsset.component_value_type === 'variable') {
-      this.isAddFieldsModalOpen = true;
-    } else {
+    if (this.editAsset.component_value_type !== 'variable') {   // v1.79.7: no automatic formula writer (see above)
       this.isAddFieldsModalOpen = false;
       this.editAsset.formula = '';
     }

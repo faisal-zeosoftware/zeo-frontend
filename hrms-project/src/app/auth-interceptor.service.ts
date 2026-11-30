@@ -31,6 +31,19 @@ try {
   ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true, capture: true }));
 } catch { /* no window */ }
 
+/** v1.86.1 a random id of this browser, made once and kept (not personal: it only says "this browser signed in here before") */
+export function browserId(): string {
+  try {
+    let b = localStorage.getItem('zeo_browser_id');
+    if (!b) {
+      const a = new Uint8Array(16); crypto.getRandomValues(a);
+      b = Array.from(a).map(x => x.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem('zeo_browser_id', b);
+    }
+    return b;
+  } catch { return ''; }
+}
+
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   private static refreshing: Observable<string | null> | null = null;
@@ -120,6 +133,10 @@ export class AuthInterceptor implements HttpInterceptor {
   private isAuthCall(url: string): boolean { return /\/users\/(token|token\/refresh|2fa\/login|activate|activate\/send|first-check)\/$/.test(url.split('?')[0]); }
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    // v1.86.1 the browser's own id (kept in this browser): the e-mail code is asked only on a new device, network or country
+    if (request.url.startsWith(environment.apiBaseUrl) && !request.headers.has('X-Zeo-Browser')) {
+      request = request.clone({ setHeaders: { 'X-Zeo-Browser': browserId() } });
+    }
     if (request.headers.has('Authorization') || this.isAuthCall(request.url)) {   // a call that brings its own token, or the sign-in itself
       return next.handle(request);
     }

@@ -457,6 +457,18 @@ export class ZpProjectsComponent implements OnInit {
           </div>
         </ng-container>
 
+        <!-- v1.99.0 Job costing (from the Job Costing app): the job's dashboard -->
+        <ng-container *ngIf="tab === 'jobcost' && jc">
+          <div class="ex-tiles" data-jc-cards>
+            <div class="ex-tile" *ngFor="let c of jc.cards; let i = index" [ngClass]="'t' + (i % 4 + 1)"><div class="lbl">{{ c.label }}</div><div class="num">{{ c.value }}</div><div class="amt" *ngIf="c.hint">{{ c.hint }}</div></div>
+          </div>
+          <div class="ex-panel" *ngFor="let t of jc.tables" style="margin-top:12px" data-jc-table><div class="ex-h">{{ t.label }}</div>
+            <div style="overflow-x:auto"><table class="zp-jc-t"><thead><tr><th *ngFor="let col of t.columns" [class.num]="col.type === 'number'">{{ col.label }}</th></tr></thead>
+              <tbody><tr *ngFor="let r of t.rows"><td *ngFor="let col of t.columns" [class.num]="col.type === 'number'">{{ col.type === 'number' ? jcNum(r[col.key], t.rows, col.key) : r[col.key] }}</td></tr></tbody></table></div>
+            <p class="zp-empty" *ngIf="!t.rows?.length">Nothing yet.</p></div>
+          <p class="zp-muted" style="margin-top:8px">From ZEO Job Costing – job {{ jc.number }}. <a href="javascript:void(0)" (click)="openJob()">Open the job</a></p>
+        </ng-container>
+
         <!-- v1.17.0 HSE (from the HSE app, figures only) -->
         <ng-container *ngIf="tab === 'hse' && hse">
           <div class="ex-tiles">
@@ -528,6 +540,15 @@ export class ZpProjectComponent implements OnInit {
   p: any = null;
   lk: any = { customers: [], project_types: [], billing_methods: [], employees: [], priorities: [], levels: [], risk_status: [], expense_categories: [] };
   tab = 'overview';
+  jc: any = null;    // v1.99.0 Job costing tab (null when the project has no job)
+  jcNum(v: any, rows: any[] = [], key = ''): string {   // counts (a column of small whole numbers) as they are, amounts with 2 decimals
+    const n = +v;
+    if (v === null || v === undefined || v === '') return '';
+    if (isNaN(n)) return String(v);
+    const counts = rows.every(r => { const x = +r[key]; return isNaN(x) || (Number.isInteger(x) && Math.abs(x) < 1000); });
+    return n.toLocaleString('en-US', { minimumFractionDigits: counts ? 0 : 2, maximumFractionDigits: 2 });
+  }
+  openJob(): void { if (this.jc?.page) this.router.navigateByUrl(this.jc.page); }
   hse: any = null;   // v1.17.0 HSE tab (null when HSE is not installed / not linked)
   byK = (_: number, x: any) => x.k;   // stable rows: the lists are rebuilt on every check, so clicks need a trackBy
   byId = (_: number, x: any) => x.id;
@@ -557,6 +578,7 @@ export class ZpProjectComponent implements OnInit {
   async load(): Promise<void> {
     try { this.p = await this.api.get(`projects/${this.route.snapshot.paramMap.get('id')}/`); this.msg = ''; } catch (e) { this.msg = ZpApiService.error(e); }
     this.hse = this.p ? await this.api.hse(this.p.id) : null;
+    this.jc = this.p ? await this.api.jobCost(this.p.id) : null;
   }
   private async run(fn: () => Promise<any>): Promise<boolean> {
     try { await fn(); await this.load(); return true; } catch (e) { this.msg = ZpApiService.error(e); return false; }
@@ -565,6 +587,7 @@ export class ZpProjectComponent implements OnInit {
     const t = [{ k: 'overview', l: 'Overview' }, { k: 'tasks', l: `Tasks (${this.p.tasks.length})` }, { k: 'milestones', l: `Milestones (${this.p.milestones.length})` },
                { k: 'changes', l: `Change requests (${this.p.change_requests.length})` }, { k: 'risks', l: `Risks & issues (${this.p.risks.length})` }];
     if (this.p.profit) t.push({ k: 'profit', l: 'Profitability' });
+    if (this.jc) t.push({ k: 'jobcost', l: 'Job costing' });   // v1.99.0
     if (this.hse) t.push({ k: 'hse', l: this.hse.open_incidents ? `HSE (${this.hse.open_incidents})` : 'HSE' });
     t.push({ k: 'support', l: 'Support' });
     return t;

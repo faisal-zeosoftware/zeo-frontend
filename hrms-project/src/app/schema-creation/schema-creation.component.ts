@@ -35,18 +35,107 @@ export class SchemaCreationComponent {
     { key: 'purchase', label: 'Purchase', hint: 'Requests, purchase orders, receipts, supplier bills', on: false },   // v1.78.0
     { key: 'inventory', label: 'Inventory', hint: 'Warehouses, stock, costing', on: false },   // v1.75.0
     { key: 'manufacturing', label: 'Manufacturing', hint: 'Bills of materials, production orders, costs', on: false },   // v1.79.0
+    { key: 'pos', label: 'POS', hint: 'Stores, registers, the till, shifts, receipts, restaurant, promotions, loyalty', on: false },   // v1.94.0
+    { key: 'jobcosting', label: 'Job Costing', hint: 'Estimates, jobs, budgets, job cost, billing, retention, contracts', on: false },   // v1.94.0
     { key: 'projects', label: 'Projects', hint: 'Tickets, AMC, delivery', on: false },
     { key: 'crm', label: 'CRM', hint: 'Contacts, pipelines, deals', on: false },
-    { key: 'property', label: 'Property', hint: 'Units, leases, sales', on: false },
     { key: 'maintenance', label: 'Maintenance', hint: 'Work orders, plans', on: false },
     { key: 'assets', label: 'Asset Management', hint: 'Asset register, labels, counts, depreciation', on: false },   // v1.33.0
+    { key: 'documents', label: 'Documents', hint: 'Folders, versions, approvals, expiry, correspondence, e-signature', on: false },   // v1.105.0 an app of its own
+    { key: 'property', label: 'Property', hint: 'Units, leases, sales', on: false },
+    { key: 'garage', label: 'Garage', hint: 'Job cards, inspection, technicians, parts, insurance', on: false },   // v1.83.0
     { key: 'hse', label: 'HSE', hint: 'Risk, permits, incidents', on: false },
-    { key: 'hrms', label: 'HR', hint: 'People, time, leave, documents, self service', on: true },   // v1.67.3 (apps) an app of its own
-    { key: 'payroll', label: 'Payroll', hint: 'Salaries, payslips, WPS, gratuity', on: true },   // v1.23.0 own app
+    { key: 'hrms', label: 'HR', hint: 'People, time, leave, documents, self service', on: false },   // v1.67.3 (apps) an app of its own; v1.105.4 not ticked by default
+    { key: 'payroll', label: 'Payroll', hint: 'Salaries, payslips, WPS, gratuity', on: false },   // v1.23.0 own app; v1.105.4 not ticked by default
     { key: 'people', label: 'People', hint: 'Benefits, e-signature, forms, surveys, recognition, chat, 360°', on: false },   // v1.36.0
   ];
+  /** v1.105.6: Business apps, Industry apps (Property, Garage, HSE), HR and payroll */
+  grp(k: string): string { return ['property', 'garage', 'hse'].includes(k) ? 'Industry apps' : (['hrms', 'payroll', 'people'].includes(k) ? 'HR and payroll' : 'Business apps'); }
   // v1.67.3 (apps): apps work on their own – HR only when ticked or needed (Payroll and People need HR, as in Settings › Apps)
-  static NEEDS: Record<string, string[]> = { payroll: ['hrms'], people: ['hrms'] };
+  // v1.102.0 the same as the server's DEPENDS (Manufacturing and POS need Inventory, Job Costing needs Projects)
+  static NEEDS: Record<string, string[]> = { payroll: ['hrms'], people: ['hrms'], manufacturing: ['inventory'], pos: ['inventory'], jobcosting: ['projects'] };
+  // v1.102.0 industry bundles: one click ticks the apps of a kind of business (ZeoApps.activation.BUNDLES) – the boxes can still be changed
+  // v1.105.4 a kind of business is an industry type (ind): choosing one sets the other, and the new company starts with the very basic
+  // features of that business (ZeoApps.starter on the server) – e.g. trading: returns, units of measure, post-dated cheques
+  bundles = [
+    { code: 'trading', label: 'Trading and distribution', ind: 'TRD', apps: ['sales', 'purchase', 'inventory', 'accounting', 'crm'] },
+    { code: 'retail', label: 'Retail shop', ind: 'RET', apps: ['pos', 'inventory', 'purchase', 'accounting'] },
+    { code: 'restaurant', label: 'Restaurant and café', ind: 'FNB', apps: ['pos', 'inventory', 'purchase', 'accounting'] },
+    { code: 'manufacturing', label: 'Manufacturing', ind: 'MFG', apps: ['manufacturing', 'inventory', 'purchase', 'sales', 'accounting'] },
+    { code: 'construction', label: 'Construction and contracting', ind: 'CON', apps: ['projects', 'jobcosting', 'purchase', 'inventory', 'accounting', 'hse'] },
+    { code: 'property', label: 'Real estate', ind: 'PM', apps: ['property', 'maintenance', 'crm', 'accounting'] },
+    { code: 'garage', label: 'Garage and workshop', ind: 'AUT', apps: ['garage', 'inventory', 'purchase', 'accounting'] },
+    { code: 'services', label: 'Services and consulting', ind: 'SRV', apps: ['crm', 'sales', 'projects', 'accounting'] },
+    { code: 'clinic', label: 'Clinic and healthcare', ind: 'HC', apps: ['pos', 'inventory', 'purchase', 'accounting', 'crm'] },
+    { code: 'hr', label: 'HR and payroll only', ind: '', apps: ['hrms', 'payroll'] },
+    { code: 'documents', label: 'Document management only', ind: '', apps: ['documents'] },   // v1.105.0
+  ];
+  bundle = '';
+  // v1.105.4 the industry types of the kinds of business that had none (kept here too, for a build that predates the template's options)
+  static NEW_INDUSTRIES: [string, string][] = [['TRD', 'Trading and distribution'], ['FNB', 'Restaurant and café'], ['AUT', 'Garage and workshop'],
+                                               ['SRV', 'Services and consulting']];
+  ensureIndustryOptions(): void {
+    const sel = document.querySelector('option[value$="PM"]')?.parentElement;
+    if (!sel) { return; }
+    const general = Array.from(sel.querySelectorAll('option')).find(o => /OTH$/.test(o.value)) || null;
+    for (const [code, label] of SchemaCreationComponent.NEW_INDUSTRIES) {
+      if (Array.from(sel.querySelectorAll('option')).some(o => o.value === code || o.value.endsWith(': ' + code))) { continue; }
+      const op = document.createElement('option'); op.value = code; op.textContent = label; sel.insertBefore(op, general);
+    }
+  }
+  // v1.105.4 the type of business inside an industry (the same list as ZeoApps.starter.SUBS): each related app gets that sub-industry's
+  // starting data and its very basic features (Construction › MEP, Manufacturing › Food and beverage, Retail › Pharmacy …)
+  static SUBS: Record<string, [string, string][]> = {"TRD": [["general", "General trading"], ["food", "Food and FMCG trading"], ["medical", "Medical and pharmaceutical trading"], ["building", "Building materials trading"]], "RET": [["retail", "General retail"], ["supermarket", "Supermarket and grocery"], ["fashion", "Fashion and footwear"], ["pharmacy", "Pharmacy"], ["electronics", "Electronics and mobiles"]], "MFG": [["general", "General manufacturing"], ["assembly", "Assembly and fabrication"], ["process", "Process (chemicals)"], ["food", "Food and beverage"], ["cosmetics", "Perfume and cosmetics"], ["feed", "Feed and flour mills"], ["chocolate", "Chocolate and confectionery"], ["precast", "Building materials and precast"], ["steel", "Steel fabrication"], ["furniture", "Furniture and joinery"], ["printing", "Printing and packaging"], ["plastics", "Plastics"]], "CON": [["general", "General contracting"], ["fitout", "Fit-out and interiors"], ["mep", "MEP and specialist trades"], ["epc", "Infrastructure and EPC"], ["developer", "Developer"], ["smallworks", "Small works and maintenance"]], "PM": [["leasing", "Leasing and property management"], ["developer", "Developer (unit sales)"]], "AUT": [["general", "Car service and repair"], ["body", "Body and paint (accident repair)"]], "SRV": [["general", "General services and consulting"], ["IT", "IT and software services"], ["HVAC", "HVAC and air conditioning"], ["MEP", "MEP contractors"], ["FIRE", "Fire and safety"], ["CCTV", "CCTV and security systems"], ["LIFT", "Elevators and escalators"], ["MEDEQ", "Medical equipment"], ["INDM", "Industrial machinery"], ["SOLAR", "Solar energy"], ["FM", "Facility management"], ["CLEAN", "Cleaning services"], ["PEST", "Pest control"], ["TEL", "Telecom and networking"], ["KITCH", "Commercial kitchen equipment"], ["WATER", "Water treatment"], ["POOL", "Swimming pool and landscaping"], ["FITOUT", "Construction fit-out"]], "HC": [["clinic", "Clinic"], ["pharmacy", "Pharmacy"]]};
+  sub_industry = '';
+  coa = 'standard';   // v1.105.4 the chart of accounts: 'standard' (the country's) or 'minimal' (only what the settings need)
+  private _coaT: any;
+  ensureCoaChoice(): void {   // a build that predates the template's chart choice makes it here (the template's box wins)
+    if (!document.querySelector('.sc-apps')) { clearInterval(this._coaT); return; }   // the form is closed
+    if (document.getElementById('sc-coa')) { return; }
+    const grid = document.querySelector('.sc-apps-grid');
+    let box = document.getElementById('sc-coa-box');
+    if (!this.chosenApps().includes('accounting')) { box?.remove(); return; }
+    if (box || !grid) { return; }
+    box = document.createElement('div'); box.id = 'sc-coa-box'; box.style.marginTop = '12px';
+    box.innerHTML = '<b>Chart of accounts</b>'
+      + '<label style="display:block;margin-top:6px"><input type="radio" name="sc-coa" value="standard"> Standard chart of the country and industry (recommended)</label>'
+      + '<label style="display:block"><input type="radio" name="sc-coa" value="minimal"> Only the accounts the settings need – I will rename and add the rest myself</label>';
+    grid.after(box);
+    box.querySelectorAll('input').forEach(i => { (i as HTMLInputElement).checked = (i as HTMLInputElement).value === this.coa;
+      i.addEventListener('change', ev => { this.coa = (ev.target as HTMLInputElement).value; }); });
+  }
+  subsOf(code: string): [string, string][] { return SchemaCreationComponent.SUBS[code] || []; }
+  ensureSubSelect(): void {   // a build that predates the template's sub-industry box makes it here (the template's box wins)
+    if (document.getElementById('sc-sub')) { return; }
+    const ind = document.querySelector('option[value$="PM"]')?.parentElement as HTMLSelectElement | null;
+    const host = ind?.closest('.custom-sel') || ind?.parentElement;
+    if (!ind || !host) { return; }
+    let box = document.getElementById('sc-sub-box');
+    const subs = this.subsOf(this.industry_type);
+    if (!subs.length) { box?.remove(); this.sub_industry = ''; return; }
+    if (!box) {
+      box = document.createElement('div'); box.id = 'sc-sub-box'; box.className = 'custom-sel'; box.style.marginTop = '12px';
+      box.innerHTML = '<label>Type of business</label><select class="form-control" data-sub-industry></select>';
+      host.after(box);
+      box.querySelector('select')!.addEventListener('change', (ev) => { this.sub_industry = (ev.target as HTMLSelectElement).value; });
+    }
+    const sel = box.querySelector('select') as HTMLSelectElement;
+    sel.innerHTML = subs.map(([c, l]) => `<option value="${c}">${l}</option>`).join('');
+    if (!subs.some(([c]) => c === this.sub_industry)) { this.sub_industry = subs[0][0]; }
+    sel.value = this.sub_industry;
+  }
+  onIndustry(code: string): void {   // v1.105.4 an industry type with a kind of business ticks its apps
+    this.sub_industry = (this.subsOf(code)[0] || [''])[0];
+    setTimeout(() => this.ensureSubSelect(), 0);
+    const b = this.bundles.find(x => x.ind && x.ind === code);
+    if (b && this.bundle !== b.code) { this.useBundle(b, false); }
+  }
+  useBundle(b: { code: string; apps: string[]; ind?: string }, setIndustry = true): void {
+    if (setIndustry && b.ind) { this.ensureIndustryOptions(); this.industry_type = b.ind; this.sub_industry = (this.subsOf(b.ind)[0] || [''])[0]; setTimeout(() => this.ensureSubSelect(), 0); }
+    this.bundle = b.code;
+    const keepHr = b.code !== 'hr' && b.code !== 'documents' && this.appChoices.some(a => (a.key === 'hrms' || a.key === 'payroll') && a.on);
+    for (const a of this.appChoices) { a.on = b.apps.includes(a.key) || (keepHr && (a.key === 'hrms' || a.key === 'payroll')); }
+  }
   chosenApps(): string[] {
     const k = this.appChoices.filter(a => a.on).map(a => a.key);
     const out: string[] = [];
@@ -77,7 +166,17 @@ export class SchemaCreationComponent {
     return l ? l.minutes[scope || this.demoScope] : '';
   }
   demoText(level: string): string { return (this.demo?.levels || []).find((x: any) => x.key === level)?.text || ''; }
-  demoMissing(): boolean { return this.demoLevel !== 'none' && this.demoScope === 'one' && (!this.demoIndustry || !this.demoCountry); }
+  demoMissing(): boolean {
+    return this.demoLevel !== 'none' && ((this.demoScope === 'one' && (!this.demoIndustry || !this.demoCountry))
+      || (this.demoAppsMode === 'only' && !this.demoAppKeys().length));
+  }
+  // v1.105.0 "Only these apps": demo data of the ticked apps (and what they need) only
+  demoAppsMode: 'all' | 'only' = 'all';
+  demoApps: { [key: string]: boolean } = {};
+  demoAppKeys(): string[] { return Object.keys(this.demoApps).filter(k => this.demoApps[k]); }
+  demoNeeds(a: any): string {
+    return (a.needs || []).map((k: string) => (this.demo?.apps || []).find((x: any) => x.key === k)?.title || k).join(', ');
+  }
   // v1.62.1 (user request 2 Nov): "Starting setup" – standard defaults (as before) or the setup of a branch of another company
   setupMode: 'standard' | 'copy' = 'standard';
   copySources: { id: number; name: string; schema_name: string }[] = [];
@@ -175,6 +274,8 @@ export class SchemaCreationComponent {
 
 
    ngOnInit(): void {
+    setTimeout(() => this.ensureIndustryOptions(), 300);   // v1.105.4
+    this._coaT = setInterval(() => this.ensureCoaChoice(), 500);   // v1.105.4 shown while Accounting is ticked
     this.loadDemoChoices();   // v1.73.15
     
     this.userId = this.sessionService.getUserId();
@@ -288,6 +389,8 @@ if (this.financial_year) {
     companyData.append('timezone', this.timezone);
 
     companyData.append('industry_type', this.industry_type);
+    if (this.sub_industry && this.subsOf(this.industry_type).length) { companyData.append('sub_industry', this.sub_industry); }   // v1.105.4
+    if (this.chosenApps().includes('accounting')) { companyData.append('coa', this.coa); }   // v1.105.4 the chart of accounts choice
     if (!this.chosenApps().length) { return; }   // v1.21.0: at least one app
     companyData.append('apps', this.chosenApps().join(','));
     if (this.setupMode === 'copy' && this.copySources.length) {   // v1.62.1 (user request 2 Nov)
@@ -302,6 +405,7 @@ if (this.financial_year) {
       companyData.append('demo_level', this.demoLevel);
       companyData.append('demo_scope', this.demoScope);
       if (this.demoScope === 'one') { companyData.append('demo_industry', this.demoIndustry); companyData.append('demo_country', this.demoCountry); }
+      if (this.demoAppsMode === 'only' && this.demoAppKeys().length) { companyData.append('demo_apps', this.demoAppKeys().join(',')); }
     }
 
     companyData.append('address_line1', this.address_line1);
@@ -383,7 +487,7 @@ if (this.financial_year) {
           this.created = st.name || this.name;
           if (failed.length) { this.job = { ...st, detail: '' }; this.jobNote = `Not set up: ${failed.join(', ')} – activate them in Settings → Apps.`; }
           if (this.demoJob) {   // v1.73.15
-            const n = this.demoScope === 'one' ? 1 : 10;
+            const n = this.demoScope === 'one' ? 1 : 14;   // v1.105.4 trading and services
             this.jobNote = [this.jobNote, i18nT('The demo data is being made in the background (about {0} minutes) – {1} demo companies appear in Choose a company, marked "Demo", as soon as each one is ready.',
               [this.demoMinutes(this.demoLevel), n])].filter(Boolean).join(' ');
           }
@@ -414,7 +518,7 @@ if (this.financial_year) {
       localStorage.setItem('zeoRecentCompanies', JSON.stringify([sc, ...r.filter((x: string) => x !== sc)].slice(0, 8)));
     } catch { /* storage blocked */ }
     this.ref.close('created');
-    window.location.href = '/main-sidebar/settings/setup-guide';   // a full load, so every service starts with the new company
+    window.location.href = '/main-sidebar/settings/app-setup';   // v1.102.0 the setup of every app, in order (a full load, so every service starts with the new company)
   }
   openCreated(): void {
     this.ref.close('created');

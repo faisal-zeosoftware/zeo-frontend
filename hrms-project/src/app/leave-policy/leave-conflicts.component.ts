@@ -29,7 +29,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
     .lc-hint { font-size: 12px; color: #5d6670; max-width: 720px; }`],
   template: `
 <div class="lp-page" style="padding:16px 20px">
-  <div class="lp-head zp-cardhead"><div><h1>Leave conflicts</h1>
+  <div class="lp-head zp-cardhead"><div><h1>Leave conflicts &amp; blackouts</h1>
     <p class="lp-desc">What employees and approvers see before a leave is sent or approved: colleagues of the same role away on the same days, too few of the department at work, blackout periods, rostered shifts without cover and a public holiday next to the leave.</p></div></div>
   <p class="lp-msg" *ngIf="msg" [class.err]="err">{{ msg }}</p>
   <ng-container *ngIf="s">

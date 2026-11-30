@@ -8,6 +8,7 @@ import { ZApi } from '../shared-ui/z-api';
 import { zConfirm, zAsk } from '../shared-ui/z-confirm';
 import { ZEO_FLAGS } from '../shared-ui/zeo-flags';
 import { ZSuiteService } from '../shared-ui/z-suite.service';
+import { TPipe } from '../shared-ui/i18n.service';   // v1.80.6 (#218) the texts with values in Arabic
 
 const STYLES = ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css', './zd.css'];
 export const DEV_TABS: [string, string][] = [['scripts', 'Scripts'], ['tables', 'Rate tables'], ['reports', 'Reports'], ['prints', 'Print layouts'],
@@ -18,7 +19,7 @@ export const DEV_TABS: [string, string][] = [['scripts', 'Scripts'], ['tables', 
 @Component({
   selector: 'zd-dev-mode',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: STYLES,
   template: `
 <div class="container"><div class="comapny_section">
@@ -27,7 +28,7 @@ export const DEV_TABS: [string, string][] = [['scripts', 'Scripts'], ['tables', 
   <div class="com_list mt-4">
     <p class="hs-note err" *ngIf="err" data-zd-err>{{ err }}</p><p class="hs-note ok" *ngIf="ok">{{ ok }}</p>
     <div class="hs-card" *ngIf="st">
-      <label class="z26-row" style="font-weight:600"><input type="checkbox" [(ngModel)]="st.developer_mode" (change)="save()" [disabled]="!st.is_admin || busy" data-zd-mode> Developer mode is {{ st.developer_mode ? 'on' : 'off' }}</label>
+      <label class="z26-row" style="font-weight:600"><input type="checkbox" [(ngModel)]="st.developer_mode" (change)="save()" [disabled]="!st.is_admin || busy" data-zd-mode> {{ (st.developer_mode ? 'Developer mode is on' : 'Developer mode is off') | t }}</label>
       <p class="hs-muted" *ngIf="!st.is_admin">Only a company administrator can switch Developer mode.</p>
       <ul class="z26-steps">
         <li>Level 1 – no code: screens, fields and Blueprints (Settings › Custom modules), reports and print layouts.</li>
@@ -59,7 +60,7 @@ export class ZdDevModeComponent implements OnInit {
 @Component({
   selector: 'zd-developer',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, RouterModule, TPipe],
   styleUrls: STYLES,
   template: `
 <div class="container"><div class="comapny_section">
@@ -114,12 +115,12 @@ export class ZdDevModeComponent implements OnInit {
           <label>Section in Reports<input [(ngModel)]="rep.section"></label>
           <label>Period on the date field<select [(ngModel)]="rep.date_field"><option value="">(no period)</option><option *ngFor="let f of repFields('date')" [value]="f.key">{{ f.label }}</option></select></label>
           <label class="wide">Description<input [(ngModel)]="rep.description"></label></div>
-        <h3>Columns {{ rep.kind === 'summary' ? '(summed)' : '' }}</h3>
+        <h3>{{ (rep.kind === 'summary' ? 'Columns (summed)' : 'Columns') | t }}</h3>
         <div class="z26-row"><label class="hs-chip" *ngFor="let f of repFields()"><input type="checkbox" [checked]="rep.columns.includes(f.key)" (change)="toggle(rep.columns, f.key)" [attr.data-zd-r-col]="f.key"> {{ f.label }}</label></div>
         <ng-container *ngIf="rep.kind === 'summary'"><h3>Group by</h3>
           <div class="z26-row"><label class="hs-chip"><input type="checkbox" [checked]="rep.group_by.includes('state')" (change)="toggle(rep.group_by, 'state')"> State</label>
             <label class="hs-chip" *ngFor="let f of repFields('group')"><input type="checkbox" [checked]="rep.group_by.includes(f.key)" (change)="toggle(rep.group_by, f.key)" [attr.data-zd-r-group]="f.key"> {{ f.label }}</label>
-            <label class="hs-chip" *ngFor="let f of repFields('date')"><input type="checkbox" [checked]="rep.group_by.includes('month:' + f.key)" (change)="toggle(rep.group_by, 'month:' + f.key)"> Month of {{ f.label }}</label></div></ng-container>
+            <label class="hs-chip" *ngFor="let f of repFields('date')"><input type="checkbox" [checked]="rep.group_by.includes('month:' + f.key)" (change)="toggle(rep.group_by, 'month:' + f.key)"> {{ 'Month of {0}' | t:f.label }}</label></div></ng-container>
         <h3>Only records in the states</h3>
         <div class="z26-row"><label class="hs-chip" *ngFor="let s of repStates()"><input type="checkbox" [checked]="rep.states.includes(s.key)" (change)="toggle(rep.states, s.key)"> {{ s.label }}</label></div>
         <div class="z26-row" style="margin-top:10px"><button type="button" class="ex-btn primary" (click)="saveReport()" [disabled]="busy" data-zd-r-save>Save</button>
@@ -150,7 +151,7 @@ export class ZdDevModeComponent implements OnInit {
         <div class="hs-scroll" style="margin-top:10px"><table class="hs-table" zPlain><tr><th>Calculation</th><th>Module › field</th><th>Every</th><th>Last</th><th></th></tr>
           <tr *ngFor="let x of calcs" [attr.data-zd-calc]="x.name"><td><b>{{ x.name }}</b><br><code class="z26-mono">{{ x.formula }}</code></td><td>{{ x.module_key }} › {{ x.field_key }}</td><td>{{ x.frequency === 'daily' ? 'day' : 'month' }}</td>
             <td>{{ x.last_period }} {{ x.last_result }}</td><td><button type="button" class="ex-btn sm" (click)="editCalc(x)">Edit</button> <button type="button" class="ex-btn sm" (click)="runCalc(x, true)" [attr.data-zd-calc-test]="x.name">Test</button> <button type="button" class="ex-btn sm" (click)="runCalc(x, false)">Run now</button></td></tr></table></div>
-        <div class="hs-card" *ngIf="calcRes" data-zd-calc-res><b>{{ calcRes.dry_run ? 'Test (nothing kept)' : 'Done' }}:</b> {{ calcRes.changed }} records {{ calcRes.dry_run ? 'would change' : 'changed' }}.
+        <div class="hs-card" *ngIf="calcRes" data-zd-calc-res><b>{{ (calcRes.dry_run ? 'Test (nothing kept)' : 'Done') | t }}:</b> {{ (calcRes.dry_run ? '{0} records would change.' : '{0} records changed.') | t:calcRes.changed }}
           <div *ngFor="let s of calcRes.sample">{{ s.record }}: {{ s.old }} → {{ s.new }}</div><div class="hs-note err" *ngFor="let e of calcRes.errors">{{ e }}</div></div>
         <p class="hs-muted">Example – monthly straight-line depreciation: MAX(cost - cost / life_months * MONTHS(purchase_date, TODAY()), 0)</p></div>
       <div class="hs-card" *ngIf="calc">
@@ -198,11 +199,11 @@ export class ZdDevModeComponent implements OnInit {
 
     <!-- run log -->
     <ng-container *ngIf="tab === 'runs'">
-      <p class="hs-muted">{{ runsMonth }} of {{ runsLimit }} runs this month.</p>
+      <p class="hs-muted">{{ '{0} of {1} runs this month.' | t:runsMonth:runsLimit }}</p>
       <div class="hs-scroll"><table class="hs-table" zPlain><tr><th>When</th><th>Script</th><th>Trigger</th><th>Record</th><th>Who</th><th>Result</th><th>ms</th><th>Read / changed</th></tr>
         <tr *ngFor="let r of runs" (click)="openRun(r)" style="cursor:pointer" [attr.data-zd-run]="r.id"><td>{{ r.started_at | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ r.script_name }} <small class="hs-muted">v{{ r.version }}</small></td><td>{{ r.trigger }}</td><td>{{ r.record }}</td><td>{{ r.user }}</td>
           <td><span class="z26-pill" [class.ok]="r.status === 'ok'" [class.bad]="r.status !== 'ok'">{{ r.status }}</span> <small *ngIf="r.error">{{ r.line ? 'line ' + r.line + ': ' : '' }}{{ r.error }}</small></td><td>{{ r.duration_ms }}</td><td>{{ r.records_read }} / {{ r.records_changed }}</td></tr></table></div>
-      <div class="hs-card" *ngIf="run" data-zd-run-detail><h3>Run {{ run.id }}</h3><pre class="z26-mono" style="white-space:pre-wrap">{{ run.output || '(no log lines)' }}</pre>
+      <div class="hs-card" *ngIf="run" data-zd-run-detail><h3>{{ 'Run {0}' | t:run.id }}</h3><pre class="z26-mono" style="white-space:pre-wrap">{{ run.output || '(no log lines)' }}</pre>
         <div *ngFor="let c of run.changes">{{ c.label || (c.action + ' ' + (c.record || '')) }}</div></div>
     </ng-container>
 
@@ -218,7 +219,7 @@ export class ZdDevModeComponent implements OnInit {
         <label>Records a run may read<input type="number" [(ngModel)]="cfg.max_records_read"></label>
         <label>Records a run may create or change<input type="number" [(ngModel)]="cfg.max_records_changed"></label>
         <label class="wide">Allowed sites for http.get / http.post (host names, comma separated – e.g. api.example.com)<input [(ngModel)]="sites" data-zd-s-sites></label></div>
-        <p class="hs-muted">Daily and monthly scripts run with the rights of the administrator who switched Developer mode on. This month: {{ cfg.runs_this_month }} runs.</p>
+        <p class="hs-muted">Daily and monthly scripts run with the rights of the administrator who switched Developer mode on. {{ 'This month: {0} runs.' | t:cfg.runs_this_month }}</p>
         <button type="button" class="ex-btn primary" (click)="saveCfg()" [disabled]="busy" data-zd-s-save>Save</button></div>
     </ng-container>
 

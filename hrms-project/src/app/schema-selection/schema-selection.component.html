@@ -100,6 +100,8 @@
             <span class="zc-st" *ngIf="a.status !== 'active'" [ngClass]="a.status">{{ statusLabel(a) }}</span></div>
           <button type="button" class="zc-create small" *ngIf="a.can_create" (click)="askCreate(a)">{{ 'Create company' | t }}</button>
         </div>
+        <!-- v1.105.6: why the owner cannot add a company (trial: one company; waiting for approval) -->
+        <p class="zc-acc-note" *ngIf="g.acc && g.acc.role === 'owner' && !g.acc.can_create && g.acc.create_note" data-create-note>{{ g.acc.create_note | t }}</p>
         <!-- v1.27.0: the group view of the account (Premium / Enterprise: owner, Group HR head, Group viewer) -->
         <a class="zc-gv" *ngIf="g.acc && groupKeys['acc' + g.acc.id]" [routerLink]="['/group', 'acc' + g.acc.id]">
           <span class="zc-gv-i" aria-hidden="true">▦</span>
@@ -228,7 +230,7 @@
       <!-- v1.62.1 (user request 2 Nov): "Start the setup" opens the new company on its Get started page -->
       <div class="zc-dact"><button type="button" class="zc-dbtn ghost" (click)="mk = null">{{ 'Close' | t }}</button>
         <button type="button" class="zc-dbtn ghost" (click)="openMade()" data-open-made>{{ 'Open the company' | t }}</button>
-        <button type="button" class="zc-dbtn" (click)="openMade('/main-sidebar/settings/setup-guide')" data-start-setup>{{ 'Start the setup' | t }}</button></div>
+        <button type="button" class="zc-dbtn" (click)="openMade('/main-sidebar/settings/app-setup')" data-start-setup>{{ 'Start the setup' | t }}</button></div>
     </ng-container>
     <ng-container *ngIf="mk.state === 'failed'">
       <h2 id="zc-mk-title">{{ 'The company could not be created' | t }}</h2>

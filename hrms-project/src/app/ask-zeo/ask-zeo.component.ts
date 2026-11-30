@@ -51,6 +51,11 @@ const SOURCE_LABEL: Record<string, string> = { data: 'Company data', document: '
           <div><h3>Examples</h3><button type="button" class="az-chip" *ngFor="let x of home.examples?.en" (click)="send(x)">{{ x }}</button></div>
           <div dir="rtl" lang="ar" data-no-translate><h3>أمثلة</h3><button type="button" class="az-chip" *ngFor="let x of home.examples?.ar" (click)="send(x)">{{ x }}</button></div>
         </div>
+        <!-- v1.80.3 (#214) what can be asked per app, without AI -->
+        <details class="az-ask" data-az-questions (toggle)="loadQuestions()"><summary>What can I ask? – by app, answered without AI</summary>
+          <div *ngFor="let a of questions" class="az-ex" style="margin-top:8px"><div><h3>{{ a.app }}</h3>
+            <button type="button" class="az-chip" *ngFor="let x of a.questions" (click)="send(x)">{{ x }}</button></div></div>
+        </details>
       </div>
 
       <div *ngFor="let m of msgs" class="az-msg" [class.user]="m.role === 'user'" [class.err]="m.error" dir="auto">
@@ -159,11 +164,21 @@ const SOURCE_LABEL: Record<string, string> = { data: 'Company data', document: '
               <p class="az-small" *ngIf="!c.next?.label && c.next?.reason">{{ c.next.reason }}</p>
               <p class="az-ferr" *ngIf="c._msg">{{ c._msg }}</p>
             </div>
+            <!-- v1.81.1 (#220) a PDF the agent prepared -->
+            <div class="az-card" *ngIf="c.type === 'download'" data-agent-download>
+              <h4>{{ c.title }}</h4>
+              <div class="az-row"><button type="button" class="az-btn primary" (click)="dl(c)" [disabled]="busy">Download PDF</button></div>
+              <p [class.az-ok]="!c._bad" [class.az-ferr]="c._bad" *ngIf="c._msg" role="status">{{ c._msg }}</p>
+            </div>
             <!-- change (preview → confirm → undo) -->
             <div class="az-card az-change" *ngIf="c.type === 'change'" [attr.data-state]="c.state">
               <h4>{{ c.title }} <span class="az-st">{{ changeState(c.state) }}</span></h4>
               <p class="az-small" *ngIf="c.summary">{{ c.summary }}</p>
-              <div class="az-tw" *ngIf="c.rows?.length"><table><thead><tr><th>Record</th><th>Field</th><th>Now</th><th>After</th></tr></thead>
+              <!-- v1.81.0 (#220) the AI agent's draft: its lines, and what Confirm does -->
+              <div class="az-tw" *ngIf="c.agent && c.rows?.length"><table><thead><tr><th>Step</th><th>Detail</th></tr></thead>
+                <tbody><tr *ngFor="let r of c.rows"><td>{{ r.record }}</td><td>{{ r.after }}</td></tr></tbody></table></div>
+              <ul class="az-notes" *ngIf="c.agent?.notes?.length"><li *ngFor="let n of c.agent.notes">{{ n }}</li></ul>
+              <div class="az-tw" *ngIf="!c.agent && c.rows?.length"><table><thead><tr><th>Record</th><th>Field</th><th>Now</th><th>After</th></tr></thead>
                 <tbody><tr *ngFor="let r of c.rows"><td>{{ r.record }}</td><td>{{ r.field }}</td><td>{{ r.before }}</td><td>{{ r.after }}</td></tr></tbody></table></div>
               <p class="az-small" *ngIf="c.more">…and {{ c.more }} more.</p>
               <p class="az-ferr" *ngIf="c.blocked && c.state === 'preview'">{{ c.blocked_text }}</p>
@@ -211,6 +226,7 @@ const SOURCE_LABEL: Record<string, string> = { data: 'Company data', document: '
 .az-tag{display:inline-block;margin-inline-start:8px;padding:1px 8px;border-radius:10px;background:#f3f4f6;font-size:12px}.az-tag.on{background:#fff4e5;color:#8a4b00}
 .az-body{flex:1;min-height:0;overflow:auto;padding:12px 0;display:flex;flex-direction:column;gap:12px}
 .az-lead{color:#4b5565}.az-ex{display:grid;grid-template-columns:1fr 1fr;gap:16px}.az-ex h3{font-size:14px;margin:8px 0}
+.az-ask{margin-top:14px}.az-ask summary{cursor:pointer;font-weight:600;color:#5b4ce0}
 .az-chip{display:inline-block;margin:0 6px 6px 0;padding:6px 10px;border:1px solid #d6dae3;border-radius:16px;background:#fff;cursor:pointer;font:inherit;font-size:13px;text-align:start}
 .az-msg{max-width:900px;padding:10px 14px;border-radius:12px;background:#f7f8fb;border:1px solid #eceef3}
 .az-msg.user{align-self:flex-end;background:#e9f1ff;border-color:#d4e3ff}.az-msg.err{border-color:#f1b7b7;background:#fff5f5}
@@ -236,7 +252,7 @@ const SOURCE_LABEL: Record<string, string> = { data: 'Company data', document: '
 .az-dot{width:12px;height:12px;border-radius:50%;margin-top:4px;background:#d6dae3;flex:none}
 .az-flow li[data-state=done] .az-dot{background:#1e9e5a}.az-flow li[data-state=current] .az-dot{background:#1f5eff;box-shadow:0 0 0 3px #d4e3ff}
 .az-st{font-size:11px;color:#5b6475;font-weight:400}.az-small{font-size:12px;color:#5b6475}
-.az-change[data-state=applied]{border-color:#9fd8b5}.az-change[data-state=undone]{opacity:.75}
+.az-change[data-state=applied]{border-color:#9fd8b5}.az-change[data-state=approval]{border-color:#e7c27a}.az-notes{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#475467}.az-change[data-state=undone]{opacity:.75}
 .az-ok{color:#1e5c33;font-size:13px}.az-ferr{color:#b42318;font-size:12px}
 .az-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:13px}.az-follow{margin-top:6px}
 .az-wait span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9aa3b2;margin-right:3px;animation:azb 1s infinite alternate}
@@ -251,6 +267,8 @@ const SOURCE_LABEL: Record<string, string> = { data: 'Company data', document: '
 `],
 })
 export class AskZeoComponent implements OnInit {
+  questions: any[] = [];   // v1.80.3 (#214)
+  async loadQuestions(): Promise<void> { if (this.questions.length) { return; } try { this.questions = (await this.api.get('questions/'))?.apps || []; } catch { this.questions = []; } this.cd.detectChanges(); }
   @ViewChild('body') body?: ElementRef<HTMLElement>;
   @ViewChild('box') box?: ElementRef<HTMLTextAreaElement>;
   home: any = null;
@@ -279,7 +297,8 @@ export class AskZeoComponent implements OnInit {
 
   sourceLabel(s: string): string { return SOURCE_LABEL[s] || s; }
   stateLabel(s: string): string { return ({ done: 'Done', current: 'Now', todo: 'To do', skipped: 'Skipped' } as any)[s] || s; }
-  changeState(s: string): string { return ({ preview: 'Preview – not done yet', applied: 'Done via Ask ZEO', undone: 'Undone', failed: 'Failed', cancelled: 'Cancelled' } as any)[s] || s; }
+  changeState(s: string): string { return ({ preview: 'Preview – not done yet', applied: 'Done via Ask ZEO', undone: 'Undone', failed: 'Failed', cancelled: 'Cancelled',
+    approval: 'Waiting for approval' } as any)[s] || s; }
   formVals(c: any): any { let v = this.vals.get(c); if (!v) { v = {}; this.vals.set(c, v); } return v; }
 
   private toMsg(d: any): Msg {
@@ -340,13 +359,26 @@ export class AskZeoComponent implements OnInit {
     setTimeout(() => this.box?.nativeElement.focus(), 30);
   }
 
+  /** v1.81.1 a PDF the agent prepared, fetched with the user's sign-in. */
+  async dl(c: any): Promise<void> {
+    if (!/^\/zeo-[a-z]+(?:-[a-z]+)*\/api\/r\/[a-z_]+\/\d+\/pdf\/$/.test(c.url || '')) { return; }
+    c._msg = ''; c._bad = false;
+    try {
+      const b = await this.api.pdf(c.url);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = c.name || 'document.pdf'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000); c._msg = 'Downloaded.';
+    } catch { c._msg = 'The PDF could not be downloaded.'; c._bad = true; }
+    this.cd.markForCheck();
+  }
+
   /** A change card: confirm, cancel or undo; the card shows the new state. */
   async changeAct(c: any, action: 'confirm' | 'undo' | 'cancel'): Promise<void> {
     this.busy = true; c._msg = ''; c._bad = false;
     try {
       const d: any = await this.api.change(c.id, action);
       Object.assign(c, d.card || {});
-      c._msg = action === 'confirm' ? 'Done. It is recorded as changed via Ask ZEO.' : action === 'undo' ? 'Undone – the values before the change are back.' : 'Cancelled.';
+      c._msg = action === 'confirm' ? (c.state === 'approval' ? 'Sent to approval – nothing is booked until it is approved.' : 'Done. It is recorded as changed via Ask ZEO.')
+        : action === 'undo' ? (c.agent ? 'Undone – a reversing entry was made.' : 'Undone – the values before the change are back.') : 'Cancelled.';
       if (d.guided) { this.refreshGuided(d.guided); }
     } catch (e: any) {
       if (e?.error?.change) { c.state = e.error.change.state; }

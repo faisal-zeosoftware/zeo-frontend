@@ -114,5 +114,16 @@
 .sc-app small.sc-needs { color: #5b4ff5; font-weight: 600; margin-top: 2px; }
 .sc-brings { color: #3c2fd0; font-weight: 600; }
 /* v1.73.15 demo data */
+/* v1.105.0 demo data of the chosen apps only */
+.sc-demo-apps { margin: 10px 0 4px; }
+.sc-demo-app-list { margin-top: 8px; }
 .sc-demo .sc-start-grid + .sc-start-grid { margin-top: 10px; }
 .sc-demo-time { display: block; margin-top: 4px; font-weight: 600; color: #1d4f91; }
+
+/* v1.102.0 industry bundles */
+.sc-bundles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 12.5px; color: #6b7185; }
+.sc-bundle { border: 1px solid #d5d8e3; background: #fff; border-radius: 14px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; color: #2b2f3f; }
+.sc-bundle.on, .sc-bundle:hover { border-color: #5b4ff5; background: #eeedfd; color: #3a2fc9; }
+
+/* v1.105.6 app groups */
+.sc-grp { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6B7185; }

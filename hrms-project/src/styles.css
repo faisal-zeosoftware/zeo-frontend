@@ -797,6 +797,20 @@ mat-sidenav-container {
 .zfa-main.row > .zfa-extra.zfa-w-quarter { flex: 0 0 25%; max-width: 25%; }
 .zfa-main.row > .zfa-extra.zfa-w-third { flex: 0 0 33.3333%; max-width: 33.3333%; }
 .zfa-extra .zf-label { font-weight: 600; font-size: 13px; }
+/* v1.105.2 tabs of a form (Arrange fields › ⊞ "a new tab starts here") */
+.zfa-tab-off { display: none !important; }
+.zfa-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid #e3e1f0; grid-column: 1 / -1; }
+.zfa-tab { position: relative; border: 0; background: none; padding: 8px 14px; font: 600 13px/1.2 inherit; color: #6b7185; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.zfa-tab:hover { color: #2b2f42; }
+.zfa-tab.on { color: #5b4fe0; border-bottom-color: #5b4fe0; }
+.zfa-tab.err::after { content: ""; position: absolute; top: 6px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #d93b3b; }
+.zfa-tabmark { grid-column: 1 / -1; flex: 0 0 100%; display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 6px 10px; border-radius: 6px;
+  background: #5b4fe0; color: #fff; font-size: 12px; }
+.zfa-tabmark .zfa-btn { padding: 2px 8px; font-size: 12px; }
+:root[data-theme="dark"] .zfa-tabs { border-color: #3a3d52; }
+/* v1.105.2 widths in any other grid form (z-form .zf-grid, HSE, people …) – before, Full / ½ did nothing there */
+.zfa-main:not(.er-form):not(.row) > .zfa-w-full { grid-column: 1 / -1 !important; }
+.zfa-main:not(.er-form):not(.row) > .zfa-w-half, .zfa-main:not(.er-form):not(.row) > .zfa-w-third, .zfa-main:not(.er-form):not(.row) > .zfa-w-quarter { grid-column: auto !important; }
 /* section titles */
 .zfa-section { flex: 0 0 100%; max-width: 100%; grid-column: 1 / -1; font-size: 12.5px; font-weight: 700; color: #5b4fe0; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid #e5e3f7; padding: 10px 15px 4px; margin: 4px 0 6px; }
 /* design mode */

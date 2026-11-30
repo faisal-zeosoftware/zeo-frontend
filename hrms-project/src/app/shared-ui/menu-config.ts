@@ -27,8 +27,14 @@ export interface MenuApp {
   country?: string;              // v1.14.0: country condition, like MenuItem.country
 }
 /** v1.20.0: the three apps of ZEO – HRMS, Projects and Settings. 'common' apps (Calendar, My To-do) appear in each of them. */
-export type Suite = 'hrms' | 'projects' | 'crm' | 'property' | 'maintenance' | 'assets' | 'people' | 'hse' | 'inventory' | 'accounting' | 'sales' | 'purchase' | 'manufacturing' | 'settings' | 'common';
-export interface SuiteDef { key: Exclude<Suite, 'common'>; label: string; icon: string; hint: string; }
+export type Suite = 'hrms' | 'projects' | 'documents' | 'crm' | 'property' | 'maintenance' | 'assets' | 'people' | 'hse' | 'inventory' | 'accounting' | 'sales' | 'purchase' | 'manufacturing' | 'garage' | 'pos' | 'jobcosting' | 'settings' | 'common';
+export interface SuiteDef { key: Exclude<Suite, 'common'>; label: string; icon: string; hint: string; group?: 'business' | 'industry' | 'hr'; }
+/** v1.105.6: Property, Garage and HSE are made for one industry – shown together as "Industry apps" everywhere */
+export const INDUSTRY_APPS = ['property', 'garage', 'hse'];
+export const APP_GROUPS = [{ key: 'business', label: 'Business apps' }, { key: 'industry', label: 'Industry apps' }, { key: 'hr', label: 'HR and payroll' }];
+export function appGroup(key: string): 'business' | 'industry' | 'hr' {
+  return INDUSTRY_APPS.includes(key) ? 'industry' : (['hrms', 'payroll', 'people'].includes(key) ? 'hr' : 'business');
+}
 export const SUITES: SuiteDef[] = [
   // v1.79.5 (ZEO Books): ERP first, then Operations, then HR and payroll
   { key: 'accounting', label: 'Accounting', icon: 'account_balance', hint: 'Ledger, invoices and bills, bank, VAT 201, corporate tax' },   // v1.76.0
@@ -36,12 +42,16 @@ export const SUITES: SuiteDef[] = [
   { key: 'purchase', label: 'Purchase', icon: 'shopping_cart', hint: 'Requests, quotations, purchase orders, receipts, supplier bills, returns' },   // v1.78.0
   { key: 'inventory', label: 'Inventory', icon: 'warehouse', hint: 'Warehouses, stock, costing, landed cost, stock journals' },   // v1.75.0
   { key: 'manufacturing', label: 'Manufacturing', icon: 'precision_manufacturing', hint: 'Bills of materials, production orders, work centres, planning, costs' },   // v1.79.0
+  { key: 'garage', label: 'Garage', icon: 'car_repair', hint: 'Appointments, job cards, inspection, estimates, technicians, parts, insurance, delivery' },   // v1.83.0
+  { key: 'pos', label: 'POS', icon: 'point_of_sale', hint: 'The till, shifts and Z reports, receipts, returns, gift cards, restaurant tables and kitchen, promotions, loyalty' },   // v1.94.0
+  { key: 'jobcosting', label: 'Job Costing', icon: 'request_quote', hint: 'Estimates, jobs, budgets, job cost, billing, retention, contracts' },   // v1.94.0
   { key: 'projects', label: 'Projects', icon: 'account_tree', hint: 'Support tickets, customers and AMC, delivery' },
   { key: 'crm', label: 'CRM', icon: 'handshake', hint: 'Leads, accounts, opportunities, quotations, sales orders' },
   { key: 'property', label: 'Property', icon: 'apartment', hint: 'Buildings, units, leases, sales, billing, portals' },
   { key: 'maintenance', label: 'Maintenance', icon: 'build', hint: 'Work orders, preventive plans, assets, inspections' },
   { key: 'assets', label: 'Asset Management', icon: 'inventory_2', hint: 'Asset register, labels, counts, depreciation, maintenance, helpdesk, spare parts' },   // v1.33.0
   { key: 'hse', label: 'HSE', icon: 'health_and_safety', hint: 'Risk, permits, incidents, inspections, CAPA' },
+  { key: 'documents', label: 'Documents', icon: 'folder_copy', hint: 'Folders, versions, approvals, expiry, correspondence, e-signature' },   // v1.105.0 an app of its own
   { key: 'hrms', label: 'HR and payroll', icon: 'groups', hint: 'People, time, pay, assets and talent' },
   { key: 'settings', label: 'Settings', icon: 'settings', hint: 'Company, branches, users and rights, e-mail' },
 ];
@@ -55,6 +65,7 @@ const PR = '/main-sidebar/zeo-property/';  // v1.21.0 Property app
 const MS = '/main-sidebar/zeo-masters/';  // v1.41.0 business partners – shared by every business app (opened from each app's menu)
 const MN = '/main-sidebar/zeo-maintenance/';   // v1.21.0 Maintenance app
 const AM = '/main-sidebar/zeo-assets/';        // v1.33.0 Asset Management app
+const DC = '/main-sidebar/documents/';   // v1.105.0 Documents app (each tab of the Document Center)
 // role permissions (codenames on each app's settings model, given by the "<App> – <role>" permission groups)
 const HSE_STAFF = ['hse_manager', 'hse_officer', 'hse_site_manager', 'hse_permit_issuer', 'hse_area_authority', 'hse_gas_tester', 'hse_supervisor',
                    'hse_occ_health', 'hse_quality_manager', 'hse_env_officer', 'hse_infection_control', 'hse_auditor', 'hse_moc_coordinator', 'hse_senior_mgmt'];
@@ -78,6 +89,19 @@ const PU_MGR = ['pur_manager'];
 const MF = '/main-sidebar/zeo-manufacturing/';   // v1.79.0 Manufacturing app
 const MF_ALL = ['mfg_manager', 'mfg_planner', 'mfg_operator', 'mfg_viewer'];
 const MF_MGR = ['mfg_manager'];
+const GR = '/main-sidebar/zeo-garage/';   // v1.83.0 Garage app
+const PO = '/main-sidebar/zeo-pos/';   // v1.94.0 POS app
+const PO_ALL = ['pos_manager', 'pos_supervisor', 'pos_cashier', 'pos_viewer'];
+const PO_CASH = ['pos_manager', 'pos_supervisor', 'pos_cashier'];
+const PO_SUP = ['pos_manager', 'pos_supervisor'];
+const PO_MGR = ['pos_manager'];
+const GR_ALL = ['gar_manager', 'gar_advisor', 'gar_technician', 'gar_parts', 'gar_viewer'];
+const GR_ADV = ['gar_manager', 'gar_advisor'];
+const GR_MGR = ['gar_manager'];
+const JC = '/main-sidebar/zeo-job-costing/';   // v1.94.0 Job Costing app
+const JC_ALL = ['jc_manager', 'jc_estimator', 'jc_site', 'jc_accounts', 'jc_viewer'];
+const JC_MGR = ['jc_manager'];
+const JC_ACC = ['jc_manager', 'jc_accounts'];
 const GL_ALL = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_ap', 'gl_viewer'];
 const GL_ACC = ['gl_manager', 'gl_accountant'];
 const GL_AR = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_viewer'];
@@ -145,7 +169,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'My profile', link: M + 'self-service/profile', icon: 'badge' },
           { label: 'My change requests', link: M + 'self-service/my-requests', icon: 'pending_actions' },
           { label: 'My documents', link: M + 'self-service/documents', icon: 'folder_shared' },
-          { label: 'Document Center', hint: 'Your folder, documents sent to you, your own folders', link: M + 'documents', icon: 'folder_copy' },   // v1.70.1
+          { label: 'Document Center', hint: 'Your folder, documents sent to you, your own folders', link: M + 'documents', icon: 'folder_copy', alias: true, country: 'app:documents' },   // v1.70.1; v1.105.0 a shortcut to the Documents app
           { label: 'My letters', link: M + 'self-service/letters', icon: 'description' },
         ] },
         { title: 'Time and pay', items: [
@@ -180,13 +204,13 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'orgstructure', label: 'Organisation', icon: 'corporate_fare', link: M + 'org-structure', parents: ['org-structure'],
         perms: ['view_dept_master', 'view_emp_master', 'view_companypolicy', 'view_leavepolicy'] },   // v1.12.0
       {
-        key: 'employees', label: 'Employees', icon: 'people_alt', parents: ['sub-sidebar', 'documents', 'employee-master-tools'],
+        key: 'employees', label: 'Employees', icon: 'people_alt', parents: ['sub-sidebar', 'employee-master-tools'],   // v1.105.0 'documents' is the Documents app
         sections: [
           { title: 'Daily work', items: [
             { label: 'Employees', link: M + 'sub-sidebar/employee-master', icon: 'person', perms: ['view_emp_master'] },
             { label: 'Employee transfer', hint: 'Move to another branch / department / manager', link: M + 'sub-sidebar/employee-transfer', icon: 'swap_horiz', perms: ['change_emp_master', 'run_employee_transfer'] },
             { label: 'Expiring documents', link: M + 'sub-sidebar/document-expired', icon: 'running_with_errors', perms: ['view_notification'] },
-            { label: 'Document Center', hint: 'Every document in one folder tree – employees, projects, partners, your own folders', link: M + 'documents', icon: 'folder_shared' },   // v1.70.1
+            { label: 'Document Center', hint: 'Every document in one folder tree – employees, projects, partners, your own folders', link: M + 'documents', icon: 'folder_shared', perms: ['view_emp_master', 'view_emp_documents', 'add_emp_documents'], alias: true, country: 'app:documents' },   // v1.105.0 a shortcut to the Documents app   // v1.70.1; v1.86.1 (BUG-006): only with employee rights – an ESS user saw People › Employees open the Document Center (theirs is in Self service)
             { label: 'Probation ending', hint: 'Confirm, extend or end probations', link: M + 'employee-master-tools/probation', icon: 'event_available', perms: ['view_emp_master'] },   // v1.13.0
             { label: 'Import identity details', hint: 'Passport, visa, Emirates ID from Excel', link: M + 'employee-master-tools/identity-import', icon: 'upload_file', perms: ['change_emp_master'] },   // v1.13.0
             { label: 'Upload document files', hint: 'A zip of scans and PDFs for many employees – matched by folder and file name', link: M + 'employee-master-tools/document-files', icon: 'drive_folder_upload', perms: ['add_emp_documents'] },   // v1.53.2
@@ -208,6 +232,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Self-service settings', hint: 'What employees may change, letter templates, complaint rules', link: M + 'self-service/settings', icon: 'tune', perms: ['change_emp_master', 'change_essfieldpolicy'] },   // v1.13.0
           ] },
           { title: 'Setup', collapsed: true, items: [
+            { label: 'HR setup wizard', hint: 'HR and payroll step by step to the first payroll – asked when HR is opened until it is finished', link: M + 'settings/setup-guide', icon: 'checklist', perms: ['zeo_company_admin'] },   // v1.102.0 (was Settings › Setup guide)
             { label: 'Departments', link: M + 'sub-sidebar/department-master', icon: 'business', perms: ['view_dept_master'] },
             { label: 'Designations', link: M + 'sub-sidebar/designation-master', icon: 'badge', perms: ['view_desgntn_master'] },
             { label: 'Categories', link: M + 'sub-sidebar/category-master', icon: 'category', perms: ['view_ctgry_master'] },
@@ -330,13 +355,12 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Encashment approvals', link: M + 'leave-options/encashment-approvals', icon: 'price_check', perms: ['change_leaveencashment', 'view_leaveencashment', 'finance_check_leaveencashment', 'approve_leaveencashment_final'] },
           ] },
           { title: 'Setup', collapsed: true, items: [
-            { label: 'Leave setup', hint: 'One page per leave type: basics, days by policy, who & when, special rules – and Check my setup', link: M + 'leave-options/leave-setup', icon: 'tune', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.73.8
+            // v1.87.0 (#201) three setup screens, each setting kept once: Leave types (the one-page setup; was Leave setup, Leave types and
+            // Leave categories), Leave policies (with Leave rules) and Leave conflicts & blackouts – the old addresses redirect
+            { label: 'Leave types', hint: 'One page per leave type: basics and category, days by policy, who & when, special rules – and Check my setup', link: M + 'leave-options/leave-setup', icon: 'category', perms: ['view_leave_type', 'view_leavepolicy'] },
+            { label: 'Leave policies', hint: 'Employee-wise leave policies, every rule on the policy line, company leave rules, accrual and leave year end', link: M + 'leave-options/leave-policies', icon: 'policy', perms: ['view_leave_type', 'view_leavepolicy'] },
+            { country: 'feat:hrms.adv_leave', label: 'Leave conflicts & blackouts', hint: 'Same role away, department staffing, blackout periods', link: M + 'leave-options/leave-conflicts', icon: 'event_busy', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.51.0
             { country: 'feat:hrms.adv_leave', label: 'Leave grants', hint: 'Give extra days with a reason; service anniversary credits', link: M + 'leave-options/leave-grants', icon: 'card_giftcard', perms: ['view_leavepolicy', 'change_emp_leave_balance'] },   // v1.73.8
-            { label: 'Leave policies (UAE)', hint: 'Employee-wise leave policies, accrual and leave year end', link: M + 'leave-options/leave-policies', icon: 'policy', perms: ['view_leave_type', 'view_leavepolicy'] },
-            { country: 'feat:hrms.adv_leave', label: 'Leave conflicts', hint: 'Same role away, department staffing, blackout periods', link: M + 'leave-options/leave-conflicts', icon: 'event_busy', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.51.0
-            { country: 'feat:hrms.adv_leave', label: 'Leave rules', hint: 'Birth date, sandwich rule, projected balance, leave salary in advance, eligibility, nursing breaks, notice period', link: M + 'leave-options/leave-rules', icon: 'rule', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.65.0 (items 82–97)
-            { label: 'Leave types', link: M + 'leave-options/leave-master', icon: 'category', perms: ['view_leave_type'] },
-            { country: 'feat:hrms.adv_leave', label: 'Leave categories', hint: 'Annual, sick … and your own – leave reports by category', link: M + 'leave-options/leave-categories', icon: 'label', perms: ['view_leave_type', 'view_leavepolicy'] },   // v1.73.7
             // v1.62.0 people: removed from the menu (superseded by Leave policies; v1.62.1 the address redirects there) – { label: 'Leave entitlements (old)', hint: 'Older per-leave-type rules, used only for leave types that no leave policy covers – use Leave policies (UAE)', link: M + 'leave-options/leave-policy', icon: 'rule', perms: ['view_leave_type'] },   // v1.15.1 (was "Leave policy")
             { country: 'feat:hrms.approvals', label: 'Approval levels', link: M + 'leave-options/leave-approval-level', icon: 'approval', perms: ['view_leaveapprovallevels'] },
             { country: 'feat:hrms.approvals', label: 'Escalation', link: M + 'leave-options/leave-escalation', icon: 'trending_up', perms: ['view_leave_escalation'] },
@@ -384,18 +408,19 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { country: 'feat:hrms.adv_payroll', label: 'Recoveries', hint: 'Accommodation, transport, uniforms, damage – any deduction recovered month by month', link: M + 'salary-options/recoveries', icon: 'savings', perms: ['view_payrollrun', 'change_payrollrun', 'view_employeesalarystructure', 'change_employeesalarystructure'] },   // v1.63.0 (item 28)
             { country: 'feat:hrms.adv_payroll', label: 'Salary splits', hint: 'One salary through two accounts or part in cash – WPS for the UAE part', link: M + 'salary-options/pay-splits', icon: 'call_split', perms: ['view_payrollrun', 'change_payrollrun', 'change_emp_master', 'view_employeesalarystructure'] },   // v1.63.0 (item 27)
             { country: 'feat:hrms.adv_payroll', label: 'Payroll health check', hint: 'Before a run: no salary, no Basic, no payroll rule, amounts of 0, employees left out', link: M + 'salary-options/payroll-health', icon: 'health_and_safety', perms: ['view_payslip', 'view_payrollrun', 'add_payrollrun'] },   // v1.73.7
-            { country: 'feat:hrms.adv_payroll', label: 'Payroll rules', hint: 'Working days, salary days, cycle, payday, overtime – per branch / category (pay structure)', link: M + 'salary-options/pay-structure', icon: 'schema', perms: ['view_paystructure'] },
           ] },
           { title: 'Setup', collapsed: true, items: [
             // v1.73.7 clearer names: Salary items (was Salary components), Salary templates (was Salary structures), Payroll rules (was Pay structure)
+            // v1.79.8 (#209): the agreed order – rules, categories, components, templates, statutory, approvals, notifications, controls
+            { label: 'Payroll rules', hint: 'Per group: cut-off for leave and overtime, salary for the whole month, pay date, salary days', link: M + 'salary-options/pay-structure', icon: 'schema', perms: ['view_paystructure', 'change_paystructure'] },   // v1.79.8 (#209) first in Setup, new screen
             { label: 'Payroll categories', hint: 'Basic, Housing … and your own – report columns, gratuity, pension, WPS', link: M + 'salary-options/payroll-categories', icon: 'label', perms: ['view_salarycomponent', 'view_payslip', 'manage_payrollcategory'] },
-            { label: 'Salary items', hint: 'Basic, allowances, deductions (salary components)', link: M + 'salary-options/salary', icon: 'extension', perms: ['view_salarycomponent'] },
-            { label: 'Salary templates', hint: 'Which items a group gets, with default amounts (salary structures)', link: M + 'salary-options/salary-structure', icon: 'account_tree', perms: ['view_salarycomponent'] },
+            { label: 'Salary components', hint: 'Basic, allowances, deductions – the lines of a payslip', link: M + 'salary-options/salary', icon: 'extension', perms: ['view_salarycomponent'] },
+            { label: 'Salary templates', hint: 'The salary components a group gets, with defaults – amount, % of Basic, % of the total, balance', link: M + 'salary-options/salary-structure', icon: 'account_tree', perms: ['view_salarycomponent'] },
+            { country: 'feat:hrms.statutory', label: 'Statutory schemes', hint: 'Social security, PF, ESI, tax of the company country', link: M + 'salary-options/statutory-schemes', icon: 'account_balance', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.31.0
             { country: 'feat:hrms.approvals', label: 'Approval levels', link: M + 'salary-options/payroll-approval-level', icon: 'approval', perms: ['view_payslipcommonworkflow'] },
             { country: 'feat:hrms.approvals', label: 'Approval rules', hint: 'Payslip, loan and advance approval levels, escalation and payroll approval flows', link: M + 'automation/app/payroll/approvals', icon: 'rule', perms: PAY_APR },   // v1.67.21 (item 1.62.8)
             { country: 'feat:hrms.adv_payroll', label: 'Notifications', hint: 'Payroll e-mail templates and the rules that notify', link: M + 'automation/app/payroll/notifications', icon: 'notifications', perms: PAY_NTF },
             { country: 'feat:hrms.adv_payroll', label: 'Payroll controls', hint: 'Segregation of duties, WPS and settlement deadlines', link: M + 'salary-options/payroll-controls', icon: 'admin_panel_settings', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'change_payrollrun'] },   // v1.18.0
-            { country: 'feat:hrms.statutory', label: 'Statutory schemes', hint: 'Social security, PF, ESI, tax of the company country', link: M + 'salary-options/statutory-schemes', icon: 'account_balance', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.31.0
             { label: 'Legal rates', hint: 'Legal figures by date – GPSSA rates and limits; law changes from a date', link: M + 'salary-options/legal-rates', icon: 'gavel', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.59.0
             { country: 'feat:hrms.statutory', label: 'Branch pension schemes', hint: 'GPSSA or ADPF for UAE nationals; DIFC DEWS instead of gratuity – per branch', link: M + 'salary-options/branch-pension-schemes', icon: 'account_tree', perms: ['view_salarycomponent', 'change_payrollplussettings', 'view_payrollrun'] },   // v1.62.11 (item 229)
             { label: 'End of service settings', hint: 'Gratuity daily wage, service days, leave salary, final salary month by month, air ticket', link: M + 'salary-options/eos-settings', icon: 'rule', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'view_exitsettlement', 'change_exitsettlement'] },   // v1.62.11 (EOS settings)
@@ -518,35 +543,35 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Chat', hint: 'Messages with colleagues', link: PP + 'chat', icon: 'chat' },
         ] },
         { title: 'Benefits', items: [
-          { label: 'Benefit plans', hint: 'Medical, life, allowances, wellness', link: PP + 'r/benefit_plan', icon: 'health_and_safety' },
-          { label: 'Enrolments', hint: 'Who is in which plan', link: PP + 'r/enrolment', icon: 'how_to_reg' },
-          { label: 'Claims', hint: 'Reimbursements – approve, pay in payroll', link: PP + 'r/claim', icon: 'receipt_long' },
+          { label: 'Benefit plans', hint: 'Medical, life, allowances, wellness', link: PP + 'r/benefit_plan', icon: 'health_and_safety', country: 'feat:people.benefits' },
+          { label: 'Enrolments', hint: 'Who is in which plan', link: PP + 'r/enrolment', icon: 'how_to_reg', country: 'feat:people.benefits' },
+          { label: 'Claims', hint: 'Reimbursements – approve, pay in payroll', link: PP + 'r/claim', icon: 'receipt_long', country: 'feat:people.benefits' },
           { label: 'Insurer member file', hint: 'Members and changes of a medical plan for the insurer (Excel / CSV)', link: PP + 'insurer-file', icon: 'badge', perms: ['ppl_manager', 'ppl_benefits'] },   // v1.61.0
         ] },
         { title: 'Surveys and recognition', items: [
-          { label: 'Surveys', hint: 'Engagement, pulse, onboarding, exit, eNPS', link: PP + 'r/survey', icon: 'poll' },
-          { label: 'Recognitions', hint: 'All recognitions, approvals', link: PP + 'r/recognition', icon: 'star' },
-          { label: 'Rewards', hint: 'Points redeemed', link: PP + 'r/reward', icon: 'card_giftcard' },
+          { label: 'Surveys', hint: 'Engagement, pulse, onboarding, exit, eNPS', link: PP + 'r/survey', icon: 'poll', country: 'feat:people.surveys' },
+          { label: 'Recognitions', hint: 'All recognitions, approvals', link: PP + 'r/recognition', icon: 'star', country: 'feat:people.recognition' },
+          { label: 'Rewards', hint: 'Points redeemed', link: PP + 'r/reward', icon: 'card_giftcard', country: 'feat:people.recognition' },
         ] },
         { title: 'Forms and signatures', items: [
           { label: 'Forms', hint: 'Fill a form', link: PP + 'forms', icon: 'dynamic_form' },
-          { label: 'Form submissions', hint: 'Approve, see what was sent', link: PP + 'r/form_submission', icon: 'inbox' },
-          { label: 'Signatures', hint: 'Letters, offers, policies to sign', link: PP + 'r/sign_request', icon: 'draw' },
+          { label: 'Form submissions', hint: 'Approve, see what was sent', link: PP + 'r/form_submission', icon: 'inbox', country: 'feat:people.forms' },
+          { label: 'Signatures', hint: 'Letters, offers, policies to sign', link: PP + 'r/sign_request', icon: 'draw', country: 'feat:people.esign' },
         ] },
         { title: 'Objectives (OKR)', items: [   // v1.67.26 (item 235)
           { label: 'Objectives and key results', hint: 'Company, department and personal objectives – how they support each other, progress', link: PP + 'okr-tree', icon: 'track_changes' },
-          { label: 'Objectives', hint: 'Every objective – new, activate, close', link: PP + 'r/okr', icon: 'flag' },
-          { label: 'Key results', hint: 'Check in: the current value and confidence', link: PP + 'r/key_result', icon: 'speed' },
+          { label: 'Objectives', hint: 'Every objective – new, activate, close', link: PP + 'r/okr', icon: 'flag', country: 'feat:people.goals' },
+          { label: 'Key results', hint: 'Check in: the current value and confidence', link: PP + 'r/key_result', icon: 'speed', country: 'feat:people.goals' },
         ] },
         { title: '360° and development', items: [
-          { label: '360° reviews', hint: 'Self, manager, peers, reports', link: PP + 'r/review_360', icon: '360' },
-          { label: 'Development plans', hint: 'Actions, mentor, progress', link: PP + 'r/development_plan', icon: 'trending_up' },
+          { label: '360° reviews', hint: 'Self, manager, peers, reports', link: PP + 'r/review_360', icon: '360', country: 'feat:people.reviews' },
+          { label: 'Development plans', hint: 'Actions, mentor, progress', link: PP + 'r/development_plan', icon: 'trending_up', country: 'feat:people.reviews' },
         ] },
         { title: 'Setup', collapsed: true, items: [
           { label: 'People setup', hint: 'Industry pack, points, e-signature, chat retention, 360° weights, roles', link: PP + 'setup', icon: 'tune', perms: ['ppl_manager'] },
-          { label: 'Awards', hint: 'Award types and points', link: PP + 'r/award', icon: 'military_tech', perms: ['ppl_manager'] },
-          { label: 'Competencies', hint: 'What is rated, levels 1–5', link: PP + 'r/competency', icon: 'psychology', perms: PP_HR },
-          { label: 'Form templates', hint: 'Build forms', link: PP + 'r/form_template', icon: 'design_services', perms: PP_HR },
+          { label: 'Awards', hint: 'Award types and points', link: PP + 'r/award', icon: 'military_tech', perms: ['ppl_manager'], country: 'feat:people.recognition' },
+          { label: 'Competencies', hint: 'What is rated, levels 1–5', link: PP + 'r/competency', icon: 'psychology', perms: PP_HR, country: 'feat:people.reviews' },
+          { label: 'Form templates', hint: 'Build forms', link: PP + 'r/form_template', icon: 'design_services', perms: PP_HR, country: 'feat:people.forms' },
         ] },
       ] },
       // v1.48.0 HR operations (always on): disciplinary and grievance cases, exit interviews, document renewals, PRO services, asset handovers
@@ -870,45 +895,48 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'crm-sales', label: 'Sales', icon: 'trending_up', sections: [
         { title: 'Sales', items: [
           { label: 'Leads', hint: 'New enquiries – score, qualify, convert', link: CRM + 'r/lead', icon: 'person_add', perms: CRM_ALL },
-          { label: 'Conversations', hint: 'WhatsApp, SMS and e-mail inbox – reply, assign', link: CRM + 'r/conversation', icon: 'forum', perms: CRM_ALL },   // v1.67.29
-          { label: 'AI suggestions', hint: 'Next actions, qualification, drafts, upselling, churn – accept or dismiss', link: CRM + 'r/ai_suggestion', icon: 'auto_awesome', perms: CRM_ALL },   // v1.67.30
-          { label: 'Enquiries', hint: 'Requirements, technical evaluation, approval, then the quotation', link: CRM + 'r/enquiry', icon: 'fact_check', perms: CRM_ALL },   // v1.67.28
+          { label: 'Conversations', hint: 'WhatsApp, SMS and e-mail inbox – reply, assign', link: CRM + 'r/conversation', icon: 'forum', perms: CRM_ALL, country: 'feat:crm.inbox' },   // v1.67.29
+          { label: 'AI suggestions', hint: 'Next actions, qualification, drafts, upselling, churn – accept or dismiss', link: CRM + 'r/ai_suggestion', icon: 'auto_awesome', perms: CRM_ALL, country: 'feat:crm.ai' },   // v1.67.30
+          { label: 'Enquiries', hint: 'Requirements, technical evaluation, approval, then the quotation', link: CRM + 'r/enquiry', icon: 'fact_check', perms: CRM_ALL, country: 'feat:crm.enquiries' },   // v1.67.28
           { label: 'Opportunities', hint: 'List or board by stage', link: CRM + 'r/opportunity', icon: 'trending_up', perms: CRM_ALL },
-          { label: 'Quotations', hint: 'Priced offers with product lines', link: CRM + 'r/quotation', icon: 'request_quote', perms: CRM_ALL },
-          { label: 'Sales orders', link: CRM + 'r/sales_order', icon: 'shopping_cart', perms: CRM_ALL },
+          { label: 'Quotations', hint: 'Priced offers with product lines', link: CRM + 'r/quotation', icon: 'request_quote', perms: CRM_ALL, country: 'feat:crm.quotes' },
+          { label: 'Sales orders', link: CRM + 'r/sales_order', icon: 'shopping_cart', perms: CRM_ALL, country: 'feat:crm.quotes' },
           { label: 'Activities', hint: 'Calls, e-mails, meetings, tasks – list or calendar', link: CRM + 'r/activity', icon: 'call', perms: CRM_ALL },
-          { label: 'Sales targets', link: CRM + 'r/target', icon: 'flag', perms: CRM_ALL },
-          { label: 'Commissions', hint: 'Commission per won deal / order – approve and mark paid', link: CRM + 'r/commission', icon: 'payments', perms: CRM_ALL },   // v1.67.28
+          { label: 'Sales targets', link: CRM + 'r/target', icon: 'flag', perms: CRM_ALL, country: 'feat:crm.targets' },
+          { label: 'Commissions', hint: 'Commission per won deal / order – approve and mark paid', link: CRM + 'r/commission', icon: 'payments', perms: CRM_ALL, country: 'feat:crm.targets' },   // v1.67.28
+          { label: 'Commission statements', link: SL + 'r/comm_statement', icon: 'request_quote', perms: SL_MGR, country: 'feat:sales.commissions' },   // v1.83.3.4
+          { label: 'Warranties', link: SL + 'r/warranty', icon: 'verified', perms: SL_ALL, country: 'feat:sales.warranty' },   // v1.83.3.4
+          { label: 'Payment reminders', link: SL + 'r/dunning', icon: 'mark_email_unread', perms: SL_ALL, country: 'feat:sales.dunning' },   // v1.83.3.3
         ] },
         { title: 'Customers', items: [
           { label: 'Accounts', hint: 'Companies you sell to', link: CRM + 'r/account', icon: 'business', perms: CRM_ALL },
           { label: 'Contacts', hint: 'People in the accounts', link: CRM + 'r/contact', icon: 'contacts', perms: CRM_ALL },
-          { label: 'Customer profiles (360°)', hint: 'Risk, status, lifetime value, relationship score, churn risk', link: CRM + 'r/customer_profile', icon: 'account_circle', perms: CRM_ALL },   // v1.67.28
-          { label: 'Customer sites and addresses', link: CRM + 'r/customer_site', icon: 'location_on', perms: CRM_ALL },
-          { label: 'Customer onboarding', hint: 'Checklist after a won deal', link: CRM + 'r/onboarding', icon: 'how_to_reg', perms: CRM_ALL },
-          { label: 'Contracts', hint: 'Approval, revisions, renewals, expiry', link: CRM + 'r/contract', icon: 'gavel', perms: CRM_ALL },
-          { label: 'Complaints', hint: 'SLA, escalation, resolution, rating', link: CRM + 'r/complaint', icon: 'report_problem', perms: CRM_ALL },
-          { label: 'Documents', hint: 'Versions, approval, expiry', link: CRM + 'r/document', icon: 'description', perms: CRM_ALL },
+          { label: 'Customer profiles (360°)', hint: 'Risk, status, lifetime value, relationship score, churn risk', link: CRM + 'r/customer_profile', icon: 'account_circle', perms: CRM_ALL, country: 'feat:crm.customer_care' },   // v1.67.28
+          { label: 'Customer sites and addresses', link: CRM + 'r/customer_site', icon: 'location_on', perms: CRM_ALL, country: 'feat:crm.customer_care' },
+          { label: 'Customer onboarding', hint: 'Checklist after a won deal', link: CRM + 'r/onboarding', icon: 'how_to_reg', perms: CRM_ALL, country: 'feat:crm.customer_care' },
+          { label: 'Contracts', hint: 'Approval, revisions, renewals, expiry', link: CRM + 'r/contract', icon: 'gavel', perms: CRM_ALL, country: 'feat:crm.customer_care' },
+          { label: 'Complaints', hint: 'SLA, escalation, resolution, rating', link: CRM + 'r/complaint', icon: 'report_problem', perms: CRM_ALL, country: 'feat:crm.customer_care' },
+          { label: 'Documents', hint: 'Versions, approval, expiry', link: CRM + 'r/document', icon: 'description', perms: CRM_ALL, country: 'feat:crm.customer_care' },
           { label: 'Business partners', hint: 'One record per person or company, shared by every app', link: MS + 'r/partner', icon: 'diversity_2', perms: [...CRM_ALL, 'mst_manager', 'mst_viewer'] },   // v1.41.0
           { label: 'Possible duplicates', hint: 'Same phone, e-mail, ID or tax no. – merge or dismiss', link: MS + 'r/duplicate', icon: 'call_merge', perms: MST_EDIT },
           { label: 'Credit control and partner settings', hint: 'Credit limit checks, overdue days, duplicate warning', link: MS + 'setup/settings', icon: 'credit_score', perms: ['mst_manager'] },   // v1.44.0
         ] },
         { title: 'Property', items: [
-          { label: 'Viewings', link: CRM + 'r/viewing', icon: 'event_seat', perms: CRM_ALL },
-          { label: 'Offers', link: CRM + 'r/offer', icon: 'local_offer', perms: CRM_ALL },
-          { label: 'Listings', link: CRM + 'r/listing', icon: 'storefront', perms: CRM_ALL },
+          { label: 'Viewings', link: CRM + 'r/viewing', icon: 'event_seat', perms: CRM_ALL, country: 'feat:crm.property' },
+          { label: 'Offers', link: CRM + 'r/offer', icon: 'local_offer', perms: CRM_ALL, country: 'feat:crm.property' },
+          { label: 'Listings', link: CRM + 'r/listing', icon: 'storefront', perms: CRM_ALL, country: 'feat:crm.property' },
         ] },
       ] },
       { key: 'crm-marketing', label: 'Marketing', icon: 'campaign', sections: [   // v1.67.29
         { title: 'Campaigns', items: [
-          { label: 'Campaigns', hint: 'Budget, cost, audience, landing page, sends', link: CRM + 'r/campaign', icon: 'campaign', perms: CRM_ALL },
-          { label: 'Segments', hint: 'Target audiences by rules', link: CRM + 'r/segment', icon: 'groups', perms: CRM_ALL },
-          { label: 'Campaign sends', hint: 'E-mail, WhatsApp, SMS – opens, clicks, unsubscribes', link: CRM + 'r/campaign_send', icon: 'send', perms: CRM_ALL },
-          { label: 'Message templates', link: CRM + 'r/message_template', icon: 'article', perms: CRM_ALL },
+          { label: 'Campaigns', hint: 'Budget, cost, audience, landing page, sends', link: CRM + 'r/campaign', icon: 'campaign', perms: CRM_ALL, country: 'feat:crm.marketing' },
+          { label: 'Segments', hint: 'Target audiences by rules', link: CRM + 'r/segment', icon: 'groups', perms: CRM_ALL, country: 'feat:crm.marketing' },
+          { label: 'Campaign sends', hint: 'E-mail, WhatsApp, SMS – opens, clicks, unsubscribes', link: CRM + 'r/campaign_send', icon: 'send', perms: CRM_ALL, country: 'feat:crm.marketing' },
+          { label: 'Message templates', link: CRM + 'r/message_template', icon: 'article', perms: CRM_ALL, country: 'feat:crm.marketing' },
         ] },
         { title: 'Channels', items: [
-          { label: 'Lead connectors', hint: 'Facebook / Instagram, Google Ads, LinkedIn, website, WhatsApp, telephony', link: CRM + 'r/lead_connector', icon: 'hub', perms: ['crm_manager', 'crm_director', 'crm_marketing'] },
-          { label: 'E-mail inboxes', hint: 'Mailboxes read into the CRM', link: CRM + 'r/mail_inbox', icon: 'mail', perms: ['crm_manager', 'crm_director'] },
+          { label: 'Lead connectors', hint: 'Facebook / Instagram, Google Ads, LinkedIn, website, WhatsApp, telephony', link: CRM + 'r/lead_connector', icon: 'hub', perms: ['crm_manager', 'crm_director', 'crm_marketing'], country: 'feat:crm.enquiries' },
+          { label: 'E-mail inboxes', hint: 'Mailboxes read into the CRM', link: CRM + 'r/mail_inbox', icon: 'mail', perms: ['crm_manager', 'crm_director'], country: 'feat:crm.inbox' },
         ] },
         { title: 'Reports', items: [
           { label: 'Campaign sends', link: RC + 'crm-campaign-sends', icon: 'send', perms: CRM_ALL },
@@ -920,15 +948,15 @@ export const MAIN_GROUPS: MenuGroup[] = [
       ] },
       { key: 'crm-masters', label: 'Masters', icon: 'inventory_2', sections: [
         { title: 'Products and prices', items: [
-          { label: 'Products', hint: 'Goods and services (shared with Sales / Inventory)', link: CRM + 'r/product', icon: 'inventory_2', perms: CRM_ALL },
+          { label: 'Products', hint: 'Goods and services (shared with Sales / Inventory)', link: CRM + 'r/product', icon: 'inventory_2', perms: CRM_ALL, country: 'feat:crm.quotes' },
           { label: 'Item master', hint: 'Goods, services, spare parts, consumables, charges – one list for every app', link: MS + 'r/item', icon: 'category', perms: [...CRM_ALL, 'mst_manager', 'mst_viewer'] },   // v1.43.0
-          { label: 'Product categories', link: CRM + 'r/product_category', icon: 'category', perms: CRM_ALL },
-          { label: 'Price books', hint: 'Customer-group prices and quantity breaks', link: CRM + 'r/price_book', icon: 'menu_book', perms: CRM_ALL },
-          { label: 'Units of measure', link: CRM + 'r/uom', icon: 'straighten', perms: CRM_ALL },
+          { label: 'Product categories', link: CRM + 'r/product_category', icon: 'category', perms: CRM_ALL, country: 'feat:crm.quotes' },
+          { label: 'Price books', hint: 'Customer-group prices and quantity breaks', link: CRM + 'r/price_book', icon: 'menu_book', perms: CRM_ALL, country: 'feat:crm.quotes' },
+          { label: 'Units of measure', link: CRM + 'r/uom', icon: 'straighten', perms: CRM_ALL, country: 'feat:crm.quotes' },
         ] },
         { title: 'Terms', items: [
-          { label: 'Tax codes', hint: 'VAT / GST rates of the country', link: CRM + 'r/tax_code', icon: 'percent', perms: CRM_ALL },
-          { label: 'Payment terms', link: CRM + 'r/payment_term', icon: 'schedule', perms: CRM_ALL },
+          { label: 'Tax codes', hint: 'VAT / GST rates of the country', link: CRM + 'r/tax_code', icon: 'percent', perms: CRM_ALL, country: 'feat:crm.quotes' },
+          { label: 'Payment terms', link: CRM + 'r/payment_term', icon: 'schedule', perms: CRM_ALL, country: 'feat:crm.quotes' },
         ] },
       ] },
       { key: 'crm-reports', label: 'Reports', icon: 'summarize', sections: [
@@ -995,18 +1023,18 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Pipelines and stages', link: CRM + 'r/pipeline', icon: 'view_kanban', perms: ['crm_manager'] },
           { label: 'Lead sources', link: CRM + 'r/source', icon: 'input', perms: ['crm_manager'] },
           { label: 'Lost reasons', link: CRM + 'r/lost_reason', icon: 'thumb_down', perms: ['crm_manager'] },
-          { label: 'Industry fields', hint: 'Fields per industry on leads, opportunities and quotations', link: CRM + 'r/industry_field', icon: 'dynamic_form', perms: ['crm_manager'] },   // v1.67.27
-          { label: 'Quotation templates', hint: 'Standard texts and lines per quotation type', link: CRM + 'r/quotation_template', icon: 'article', perms: ['crm_manager'] },   // v1.67.28
-          { label: 'Onboarding checklists', hint: 'Steps after a won deal, per industry', link: CRM + 'r/onboarding_template', icon: 'checklist', perms: ['crm_manager'] },
-          { label: 'Commission plans', hint: 'Rates, bonus above target, calculate per period', link: CRM + 'r/commission_plan', icon: 'percent', perms: CRM_BOSS },
-          { label: 'Industry reports', hint: 'Reports per industry in the report centre and on the CRM home', link: CRM + 'r/industry_report', icon: 'insights', perms: ['crm_manager'] },   // v1.67.27
-          { label: 'Campaigns', link: CRM + 'r/campaign', icon: 'campaign', perms: ['crm_manager', 'crm_team_lead'] },
-          { label: 'Competitors', link: CRM + 'r/competitor', icon: 'sports_kabaddi', perms: ['crm_manager', 'crm_team_lead'] },
+          { label: 'Industry fields', hint: 'Fields per industry on leads, opportunities and quotations', link: CRM + 'r/industry_field', icon: 'dynamic_form', perms: ['crm_manager'], country: 'feat:crm.industry_setup' },   // v1.67.27
+          { label: 'Quotation templates', hint: 'Standard texts and lines per quotation type', link: CRM + 'r/quotation_template', icon: 'article', perms: ['crm_manager'], country: 'feat:crm.quotes' },   // v1.67.28
+          { label: 'Onboarding checklists', hint: 'Steps after a won deal, per industry', link: CRM + 'r/onboarding_template', icon: 'checklist', perms: ['crm_manager'], country: 'feat:crm.customer_care' },
+          { label: 'Commission plans', hint: 'Rates, bonus above target, calculate per period', link: CRM + 'r/commission_plan', icon: 'percent', perms: CRM_BOSS, country: 'feat:crm.targets' },
+          { label: 'Industry reports', hint: 'Reports per industry in the report centre and on the CRM home', link: CRM + 'r/industry_report', icon: 'insights', perms: ['crm_manager'], country: 'feat:crm.industry_setup' },   // v1.67.27
+          { label: 'Campaigns', link: CRM + 'r/campaign', icon: 'campaign', perms: ['crm_manager', 'crm_team_lead'], country: 'feat:crm.marketing' },
+          { label: 'Competitors', link: CRM + 'r/competitor', icon: 'sports_kabaddi', perms: ['crm_manager', 'crm_team_lead'], country: 'feat:crm.competitors' },
         ] },
         { title: 'Leads and territories', items: [
-          { label: 'Lead score rules', hint: 'Points that qualify a lead', link: CRM + 'r/score_rule', icon: 'star_rate', perms: ['crm_manager'] },
-          { label: 'Assignment rules', hint: 'Who gets a new lead', link: CRM + 'r/assignment_rule', icon: 'assignment_ind', perms: ['crm_manager'] },
-          { label: 'Territories', link: CRM + 'r/territory', icon: 'map', perms: ['crm_manager'] },
+          { label: 'Lead score rules', hint: 'Points that qualify a lead', link: CRM + 'r/score_rule', icon: 'star_rate', perms: ['crm_manager'], country: 'feat:crm.territories' },
+          { label: 'Assignment rules', hint: 'Who gets a new lead', link: CRM + 'r/assignment_rule', icon: 'assignment_ind', perms: ['crm_manager'], country: 'feat:crm.territories' },
+          { label: 'Territories', link: CRM + 'r/territory', icon: 'map', perms: ['crm_manager'], country: 'feat:crm.territories' },
           { label: 'CRM setup', hint: 'Industry pack, discount limit, quote terms, web form key, roles', link: CRM + 'setup', icon: 'tune', perms: ['crm_manager'] },
         ] },
         { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
@@ -1026,17 +1054,17 @@ export const MAIN_GROUPS: MenuGroup[] = [
       ] },
       { key: 'pr-portfolio', label: 'Portfolio', icon: 'domain', sections: [
         { title: 'Portfolio', items: [
-          { label: 'Projects / portfolios', hint: 'The level above buildings', link: PR + 'r/project', icon: 'holiday_village', perms: PROP_ALL },   // v1.40.0
+          { label: 'Projects / portfolios', hint: 'The level above buildings', link: PR + 'r/project', icon: 'holiday_village', perms: PROP_ALL, country: 'feat:property.projects' },   // v1.40.0
           { label: 'Buildings', hint: 'Generate units floor by floor', link: PR + 'r/building', icon: 'domain', perms: PROP_ALL },
           { label: 'Units', hint: 'List or board by status', link: PR + 'r/unit', icon: 'meeting_room', perms: PROP_ALL },
-          { label: 'Owners', link: PR + 'r/owner', icon: 'person_outline', perms: PROP_ALL },
-          { label: 'Management agreements', link: PR + 'r/agreement', icon: 'handshake', perms: PROP_ALL },
+          { label: 'Owners', link: PR + 'r/owner', icon: 'person_outline', perms: PROP_ALL, country: 'feat:property.owners' },
+          { label: 'Management agreements', link: PR + 'r/agreement', icon: 'handshake', perms: PROP_ALL, country: 'feat:property.owners' },
         ] },
         { title: 'Property records', items: [   // v1.40.0
-          { label: 'Documents', hint: 'Contracts, IDs, deeds, permits – expiry and versions', link: PR + 'r/document', icon: 'folder_open', perms: PROP_ALL },
-          { label: 'Meters', hint: 'Electricity, water, chiller – readings and utility bills', link: PR + 'r/meter', icon: 'speed', perms: PROP_ALL },
-          { label: 'Keys and access cards', link: PR + 'r/key', icon: 'vpn_key', perms: PROP_ALL },
-          { label: 'Vendors', hint: 'Licence, insurance, SLA, rating', link: PR + 'r/vendor', icon: 'engineering', perms: PROP_ALL },
+          { label: 'Documents', hint: 'Contracts, IDs, deeds, permits – expiry and versions', link: PR + 'r/document', icon: 'folder_open', perms: PROP_ALL, country: 'feat:property.documents' },
+          { label: 'Meters', hint: 'Electricity, water, chiller – readings and utility bills', link: PR + 'r/meter', icon: 'speed', perms: PROP_ALL, country: 'feat:property.utilities' },
+          { label: 'Keys and access cards', link: PR + 'r/key', icon: 'vpn_key', perms: PROP_ALL, country: 'feat:property.inspections' },
+          { label: 'Vendors', hint: 'Licence, insurance, SLA, rating', link: PR + 'r/vendor', icon: 'engineering', perms: PROP_ALL, country: 'feat:property.vendors' },
         ] },
       ] },
       { key: 'pr-leasing', label: 'Leasing & sales', icon: 'description', sections: [
@@ -1045,17 +1073,17 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Business partners', hint: 'Tenants, buyers, owners, brokers and vendors as one master record', link: MS + 'r/partner', icon: 'diversity_2', perms: [...PROP_ALL, 'mst_manager', 'mst_viewer'] },   // v1.41.0
           { label: 'Possible duplicates', link: MS + 'r/duplicate', icon: 'call_merge', perms: MST_EDIT },
           { label: 'Credit control and partner settings', hint: 'Credit limit checks, overdue days, duplicate warning', link: MS + 'setup/settings', icon: 'credit_score', perms: ['mst_manager'] },   // v1.44.0
-          { label: 'Listings', hint: 'Approve, publish, public page and portal feeds', link: PR + 'r/listing', icon: 'campaign', perms: PROP_ALL },   // v1.40.0
-          { label: 'Waiting list', link: PR + 'r/waiting', icon: 'hourglass_top', perms: PROP_ALL },
-          { label: 'Reservations', hint: 'Approval, refundable fee', link: PR + 'r/reservation', icon: 'bookmark', perms: PROP_ALL },
+          { label: 'Listings', hint: 'Approve, publish, public page and portal feeds', link: PR + 'r/listing', icon: 'campaign', perms: PROP_ALL, country: 'feat:property.sales' },   // v1.40.0
+          { label: 'Waiting list', link: PR + 'r/waiting', icon: 'hourglass_top', perms: PROP_ALL, country: 'feat:property.sales' },
+          { label: 'Reservations', hint: 'Approval, refundable fee', link: PR + 'r/reservation', icon: 'bookmark', perms: PROP_ALL, country: 'feat:property.sales' },
           { label: 'Leases', hint: 'Rent rules, parties, commercial terms, amendments', link: PR + 'r/lease', icon: 'description', perms: PROP_ALL },
-          { label: 'Sale contracts', hint: 'Offers, approval, completion, co-buyers', link: PR + 'r/sale', icon: 'sell', perms: PROP_ALL },
-          { label: 'Inspections', hint: 'Room-wise findings, signatures, condition report', link: PR + 'r/inspection', icon: 'fact_check', perms: PROP_ALL },
+          { label: 'Sale contracts', hint: 'Offers, approval, completion, co-buyers', link: PR + 'r/sale', icon: 'sell', perms: PROP_ALL, country: 'feat:property.sales' },
+          { label: 'Inspections', hint: 'Room-wise findings, signatures, condition report', link: PR + 'r/inspection', icon: 'fact_check', perms: PROP_ALL, country: 'feat:property.inspections' },
           { label: 'Move-outs', hint: 'Inspection, deductions approval, deposit settlement', link: PR + 'r/moveout', icon: 'logout', perms: PROP_ALL },
         ] },
         { title: 'Portal', items: [   // v1.40.0
-          { label: 'Portal requests', hint: 'Move-in / out, profile changes, NOC', link: PR + 'r/portal_request', icon: 'inbox', perms: PROP_ALL },
-          { label: 'Announcements', link: PR + 'r/announcement', icon: 'notifications_active', perms: PROP_ALL },
+          { label: 'Portal requests', hint: 'Move-in / out, profile changes, NOC', link: PR + 'r/portal_request', icon: 'inbox', perms: PROP_ALL, country: 'feat:property.portal' },
+          { label: 'Announcements', link: PR + 'r/announcement', icon: 'notifications_active', perms: PROP_ALL, country: 'feat:property.portal' },
         ] },
       ] },
       { key: 'pr-finance', label: 'Finance', icon: 'receipt_long', sections: [
@@ -1063,15 +1091,15 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Billing records', hint: 'Invoices, credit notes, disputes, promises – posted to accounting', link: PR + 'r/bill', icon: 'receipt_long', perms: PROP_ALL },
           { label: 'Receipts', link: PR + 'r/receipt', icon: 'payments', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
           { label: 'Cheques', hint: 'Post-dated cheques: drawer, clearance, bounce fee, replacement', link: PR + 'r/cheque', icon: 'money', perms: PROP_ALL },
-          { label: 'Bank deposit slips', link: PR + 'r/slip', icon: 'account_balance', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },   // v1.40.0
+          { label: 'Bank deposit slips', link: PR + 'r/slip', icon: 'account_balance', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.finance_plus' },   // v1.40.0
           { label: 'Refunds', hint: 'Deposits, reservation fees, cancelled sales', link: PR + 'r/refund', icon: 'undo', perms: PROP_ALL },
-          { label: 'Settlement plans', hint: 'Overdue amounts in instalments', link: PR + 'r/settlement', icon: 'event_repeat', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
-          { label: 'Recurring charges', link: PR + 'r/recurring', icon: 'autorenew', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
-          { label: 'Service charge budgets', hint: 'CAM: budget, estimates, reconciliation', link: PR + 'r/budget', icon: 'account_tree', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
-          { label: 'Meter readings', hint: 'Consumption → utility bills', link: PR + 'r/reading', icon: 'speed', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
-          { label: 'Purchase orders', hint: 'Vendors: approval, receipt, invoice matching', link: PR + 'r/purchase_order', icon: 'shopping_cart', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
-          { label: 'Commissions', hint: 'Rules, splits, brokers', link: PR + 'r/commission', icon: 'percent', perms: ['prop_manager', 'prop_commission', 'prop_finance', 'prop_leasing', 'prop_sales'] },
-          { label: 'Owner statements', hint: 'Co-owners, contributions, per property, approval, payout', link: PR + 'r/statement', icon: 'summarize', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
+          { label: 'Settlement plans', hint: 'Overdue amounts in instalments', link: PR + 'r/settlement', icon: 'event_repeat', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.finance_plus' },
+          { label: 'Recurring charges', link: PR + 'r/recurring', icon: 'autorenew', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.finance_plus' },
+          { label: 'Service charge budgets', hint: 'CAM: budget, estimates, reconciliation', link: PR + 'r/budget', icon: 'account_tree', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.service_charges' },
+          { label: 'Meter readings', hint: 'Consumption → utility bills', link: PR + 'r/reading', icon: 'speed', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.utilities' },
+          { label: 'Purchase orders', hint: 'Vendors: approval, receipt, invoice matching', link: PR + 'r/purchase_order', icon: 'shopping_cart', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.vendors' },
+          { label: 'Commissions', hint: 'Rules, splits, brokers', link: PR + 'r/commission', icon: 'percent', perms: ['prop_manager', 'prop_commission', 'prop_finance', 'prop_leasing', 'prop_sales'], country: 'feat:property.commissions' },
+          { label: 'Owner statements', hint: 'Co-owners, contributions, per property, approval, payout', link: PR + 'r/statement', icon: 'summarize', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.owners' },
         ] },
       ] },
       { key: 'pr-reports', label: 'Reports', icon: 'summarize', sections: [
@@ -1108,11 +1136,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Charge types', link: PR + 'r/charge', icon: 'price_change', perms: ['prop_manager'] },
           { label: 'Item master', hint: 'Goods, services, spare parts, consumables, charges – one list for every app', link: MS + 'r/item', icon: 'category', perms: ['prop_manager', 'mst_manager', 'mst_viewer'] },   // v1.43.0
           { label: 'Handover checklist', link: PR + 'r/checklist', icon: 'checklist', perms: ['prop_manager'] },
-          { label: 'Inspection templates', hint: 'Rooms and items checked', link: PR + 'r/inspection_template', icon: 'rule', perms: ['prop_manager'] },   // v1.40.0
-          { label: 'Document templates', hint: 'Lease / SPA / receipt clauses per country and language', link: PR + 'r/doc_template', icon: 'article', perms: ['prop_manager'] },
-          { label: 'Message templates', hint: 'E-mail, SMS, WhatsApp per event', link: PR + 'r/message_template', icon: 'sms', perms: ['prop_manager'] },
-          { label: 'Commission rules', hint: 'Fixed, % or tiered; splits; brokers', link: PR + 'r/commission_rule', icon: 'percent', perms: ['prop_manager'] },
-          { label: 'External brokers', link: PR + 'r/broker', icon: 'real_estate_agent', perms: ['prop_manager'] },
+          { label: 'Inspection templates', hint: 'Rooms and items checked', link: PR + 'r/inspection_template', icon: 'rule', perms: ['prop_manager'], country: 'feat:property.inspections' },   // v1.40.0
+          { label: 'Document templates', hint: 'Lease / SPA / receipt clauses per country and language', link: PR + 'r/doc_template', icon: 'article', perms: ['prop_manager'], country: 'feat:property.documents' },
+          { label: 'Message templates', hint: 'E-mail, SMS, WhatsApp per event', link: PR + 'r/message_template', icon: 'sms', perms: ['prop_manager'], country: 'feat:property.documents' },
+          { label: 'Commission rules', hint: 'Fixed, % or tiered; splits; brokers', link: PR + 'r/commission_rule', icon: 'percent', perms: ['prop_manager'], country: 'feat:property.commissions' },
+          { label: 'External brokers', link: PR + 'r/broker', icon: 'real_estate_agent', perms: ['prop_manager'], country: 'feat:property.commissions' },
           { label: 'Property setup', hint: 'Industry pack, settings, portal, links, roles', link: PR + 'setup', icon: 'tune', perms: ['prop_manager'] },
         ] },
         { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
@@ -1133,7 +1161,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'mn-work', label: 'Work', icon: 'construction', sections: [
         { title: 'Work', items: [
           { label: 'Work orders', hint: 'List or board by status', link: MN + 'r/work_order', icon: 'construction' },
-          { label: 'Inspections', hint: 'Move-in, move-out, unit ready, snags', link: MN + 'r/inspection', icon: 'fact_check', perms: MNT_ALL },
+          { label: 'Inspections', hint: 'Move-in, move-out, unit ready, snags', link: MN + 'r/inspection', icon: 'fact_check', perms: MNT_ALL, country: 'feat:maintenance.inspections' },
         ] },
       ] },
       { key: 'mn-planning', label: 'Planning', icon: 'event_repeat', sections: [
@@ -1161,7 +1189,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'mn-setup', label: 'Setup', icon: 'tune', sections: [
         { title: 'Setup', items: [
           { label: 'Categories and SLA', link: MN + 'r/category', icon: 'category', perms: ['mnt_manager'] },
-          { label: 'Checklists', link: MN + 'r/checklist', icon: 'checklist', perms: ['mnt_manager'] },
+          { label: 'Checklists', link: MN + 'r/checklist', icon: 'checklist', perms: ['mnt_manager'], country: 'feat:maintenance.inspections' },
           { label: 'Maintenance setup', hint: 'Industry pack, settings, links, roles', link: MN + 'setup', icon: 'tune', perms: ['mnt_manager'] },
         ] },
         { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
@@ -1190,19 +1218,20 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Stock adjustments', hint: 'Quantity, cost or both – increase or decrease (as Sage 300)', link: IV + 'r/doc?kind=adjustment', icon: 'tune', perms: INV_ALL },
           { label: 'Stock counts', link: IV + 'r/doc?kind=count', icon: 'fact_check', perms: INV_ALL },
           { label: 'Drop ships', hint: 'Supplier delivers straight to the customer', link: IV + 'r/doc?kind=dropship', icon: 'alt_route', perms: INV_ALL, country: 'feat:inventory.dropship' },
-          { label: 'Reservations', link: IV + 'r/reservation', icon: 'bookmark', perms: INV_ALL },
+          { label: 'Reservations', link: IV + 'r/reservation', icon: 'bookmark', perms: INV_ALL, country: 'feat:inventory.reservations' },
         ] },
         { title: 'Planning and control', items: [
           { label: 'Reorder rules', hint: 'Reorder point, maximum, lead time, safety stock – "Order now"', link: IV + 'r/reorder', icon: 'shopping_cart_checkout', perms: INV_ALL, country: 'feat:inventory.reorder' },
           { label: 'Count plans', hint: 'Blind and cycle counts, recount tolerance, approval', link: IV + 'r/countplan', icon: 'checklist', perms: INV_ALL, country: 'feat:inventory.count_plans' },
           { label: 'Material requisitions', hint: 'Requests from departments and projects – approve, issue', link: IV + 'r/requisition', icon: 'assignment', perms: INV_ALL, country: 'feat:inventory.requisitions' },
           { label: 'Lots and serial numbers', hint: 'Expiry, quality status, trace, recall', link: IV + 'r/lot', icon: 'qr_code_2', perms: INV_ALL, country: 'feat:inventory.lots' },
+          { label: 'Track and trace events', hint: 'Pharma: Tatmeen (UAE), SFDA (Saudi Arabia)', link: IV + 'r/trace', icon: 'verified', perms: INV_ALL, country: 'feat:inventory.lots' },   // v1.101.2 (#130)
         ] },
       ] },
       { key: 'iv-costing', label: 'Costing', icon: 'calculate', sections: [
         { title: 'Costing and accounts', items: [
-          { label: 'Landed costs', hint: 'Freight, duty, insurance on goods received', link: IV + 'r/landed', icon: 'sailing', perms: INV_ALL },
-          { label: 'Period close', hint: 'Cost adjustment, provision, post, close (perpetual)', link: IV + 'r/close', icon: 'lock_clock', perms: INV_ACC },
+          { label: 'Landed costs', hint: 'Freight, duty, insurance on goods received', link: IV + 'r/landed', icon: 'sailing', perms: INV_ALL, country: 'feat:inventory.landed' },
+          { label: 'Period close', hint: 'Cost adjustment, provision, post, close (perpetual)', link: IV + 'r/close', icon: 'lock_clock', perms: INV_ACC, country: 'feat:inventory.period_close' },
           { label: 'Closing stock JV', hint: 'Month-end stock value (periodic)', link: IV + 'r/closing', icon: 'balance', perms: INV_ACC, country: 'feat:inventory.periodic' },
           { label: 'Standard costs', link: IV + 'r/standard', icon: 'price_change', perms: INV_ACC, country: 'feat:inventory.standard_cost' },
           { label: 'Consignment prices', hint: 'Agreed prices of supplier stock', link: IV + 'r/consign_price', icon: 'handshake', perms: INV_ACC, country: 'feat:inventory.consignment' },
@@ -1258,11 +1287,11 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Items with variants', hint: 'Sizes and colours – make the variants', link: IV + 'r/template', icon: 'style', perms: INV_ALL, country: 'feat:inventory.variants' },
           { label: 'Related items', hint: 'Optional, accessories, alternatives, spare parts, up-sell', link: IV + 'r/link', icon: 'link', perms: INV_ALL, country: 'feat:inventory.related' },
           { label: 'Kits', link: IV + 'r/kit', icon: 'inventory_2', perms: INV_ALL, country: 'feat:inventory.kits' },
-          { label: 'Tags', link: IV + 'r/tag', icon: 'sell', perms: INV_ALL },
+          { label: 'Tags', link: IV + 'r/tag', icon: 'sell', perms: INV_ALL, country: 'feat:inventory.tags' },
         ] },
         { title: 'Accounts and set-up', items: [
-          { label: 'Account sets', hint: 'Inventory-side GL accounts (as Sage 300), warehouse overrides, production sets', link: IV + 'r/accounts', icon: 'account_balance', perms: INV_ACC },
-          { label: 'Category accounts', hint: 'Sales-side accounts per item category', link: IV + 'r/cat_accounts', icon: 'account_tree', perms: INV_ACC },
+          { label: 'Account sets', hint: 'Inventory-side GL accounts (as Sage 300), warehouse overrides, production sets', link: IV + 'r/accounts', icon: 'account_balance', perms: INV_ACC, country: 'feat:inventory.account_sets' },
+          { label: 'Category accounts', hint: 'Sales-side accounts per item category', link: IV + 'r/cat_accounts', icon: 'account_tree', perms: INV_ACC, country: 'feat:inventory.account_sets' },
           { label: 'Reasons', link: IV + 'r/reason', icon: 'label', perms: ['inv_manager'] },
           { label: 'Business partners', link: MS + 'r/partner', icon: 'diversity_2', perms: [...INV_ALL, 'mst_manager', 'mst_viewer'] },
           { label: 'Features', hint: 'Standard features on; switch on lots, bins, variants, consignment …', link: IV + 'setup/features', icon: 'toggle_on', perms: ['inv_manager'] },
@@ -1285,23 +1314,80 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'To release', link: MF + 'r/order?status=draft', icon: 'playlist_add_check', perms: MF_ALL },
           { label: 'In production', link: MF + 'r/order?status=in_progress', icon: 'autorenew', perms: MF_ALL },
           { label: 'Done – to close', link: MF + 'r/order?status=done', icon: 'task_alt', perms: MF_ALL },
-          { label: 'Shop floor', hint: 'Materials issued, time, output, scrap, closing', link: MF + 'r/movement', icon: 'factory', perms: MF_ALL },
+          { label: 'Shop floor screen', hint: 'Operators sign in with a PIN; start, pause and finish operations, do their steps (v1.97.0)', link: MF + 'shop-floor', icon: 'touch_app', perms: ['mfg_manager', 'mfg_planner', 'mfg_operator'], country: 'feat:manufacturing.shopfloor' },
+          { label: 'Shop floor entries', hint: 'Materials issued, time, output, scrap, closing', link: MF + 'r/movement', icon: 'factory', perms: MF_ALL },
+          { label: 'Time logs', link: MF + 'r/timelog', icon: 'timer', perms: MF_ALL, country: 'feat:manufacturing.people' },
           { label: 'Planning', hint: 'What to make and what to buy', link: MF + 'r/plan', icon: 'event_note', perms: MF_ALL, country: 'feat:manufacturing.planning' },
+          { label: 'Planner workbench', link: MF + 'r/proposal?status=proposed', icon: 'dashboard_customize', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
+          { label: 'MRP runs', link: MF + 'r/mrprun', icon: 'event_note', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
+          { label: 'MRP messages', link: MF + 'r/mrpmsg', icon: 'notification_important', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
+          { label: 'Forecasts', link: MF + 'r/forecast', icon: 'insights', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
+          { label: 'Master production schedule', link: MF + 'r/mps', icon: 'calendar_month', perms: MF_ALL, country: 'feat:manufacturing.mps' },   // v1.83.4.2
+          { label: 'Planning policies', link: MF + 'r/itemplan', icon: 'rule', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
         ] },
         { title: 'Engineering', items: [
           { label: 'Bills of materials', link: MF + 'r/bom', icon: 'account_tree', perms: MF_ALL },
           { label: 'Work centres', link: MF + 'r/workcentre', icon: 'domain', perms: MF_ALL, country: 'feat:manufacturing.routing' },
+          { label: 'Machines', link: MF + 'r/machine', icon: 'precision_manufacturing', perms: MF_ALL, country: 'feat:manufacturing.machines' },   // v1.83.4.1
+          { label: 'Machine downtime', link: MF + 'r/downtime', icon: 'build_circle', perms: MF_ALL, country: 'feat:manufacturing.machines' },   // v1.83.4.1
+          { label: 'Qualified operators', link: MF + 'r/operator', icon: 'badge', perms: MF_ALL, country: 'feat:manufacturing.operators' },   // v1.83.4.1
+          { label: 'Tools and moulds', link: MF + 'r/tool', icon: 'handyman', perms: MF_ALL, country: 'feat:manufacturing.tools' },   // v1.83.4.1
+          { label: 'Engineering changes', link: MF + 'r/eco', icon: 'published_with_changes', perms: MF_ALL, country: 'feat:manufacturing.eco' },   // v1.83.4.1
+          { label: 'Work centre time off', link: MF + 'r/timeoff', icon: 'event_busy', perms: MF_ALL, country: 'feat:manufacturing.wc_calendar' },   // v1.97.0
+          { label: 'Capacity per item', link: MF + 'r/wccap', icon: 'speed', perms: MF_ALL, country: 'feat:manufacturing.wc_calendar' },   // v1.97.0
+          { label: 'Shop floor operators', hint: 'Who signs in on the shop floor screen, their PIN', link: MF + 'r/shopop', icon: 'pin', perms: MF_MGR, country: 'feat:manufacturing.shopfloor' },   // v1.97.0
           { label: 'Items', link: MS + 'r/item', icon: 'category', perms: [...MF_ALL, 'mst_manager', 'mst_viewer'] },
+        ] },
+      ] },
+      { key: 'mf-quality', label: 'Quality', icon: 'verified', sections: [   // v1.97.0
+        { title: 'Quality', items: [
+          { label: 'Inspection plans', hint: 'Quality control points: what is checked at receipt, at the operations, at the output; how often; blocking', link: MF + 'r/qplan', icon: 'rule', perms: MF_ALL, country: 'feat:manufacturing.quality' },
+          { label: 'Inspections', link: MF + 'r/inspection', icon: 'fact_check', perms: MF_ALL, country: 'feat:manufacturing.quality' },
+          { label: 'Inspections to do', link: MF + 'r/inspection?result=open', icon: 'pending_actions', perms: MF_ALL, country: 'feat:manufacturing.quality' },
+          { label: 'Quality alerts', link: MF + 'r/qalert', icon: 'report', perms: MF_ALL, country: 'feat:manufacturing.quality_points' },
+          { label: 'Non-conformances', link: MF + 'r/ncr', icon: 'gpp_maybe', perms: MF_ALL, country: 'feat:manufacturing.quality' },
+          { label: 'Step results', hint: 'What the operators recorded at the steps, with photos', link: MF + 'r/stepresult', icon: 'photo_camera', perms: MF_ALL, country: 'feat:manufacturing.shopfloor' },
+          { label: 'Quality teams', link: MF + 'r/qteam', icon: 'groups', perms: MF_ALL, country: 'feat:manufacturing.quality_points' },
+          { label: 'Retained samples', link: MF + 'r/sample', icon: 'science', perms: MF_ALL, country: 'feat:manufacturing.quality' },
+        ] },
+      ] },
+      { key: 'mf-planning', label: 'Resource planning', icon: 'calendar_view_week', sections: [   // v1.97.0
+        { title: 'Resource planning', items: [
+          { label: 'Planning (Gantt)', hint: 'By employee, role or project; assign open shifts, publish', link: MF + 'planning', icon: 'view_timeline', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Shifts', link: MF + 'r/slot', icon: 'event', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Open shifts', link: MF + 'r/slot?resource=', icon: 'event_available', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Project needs', hint: 'Hours of a role a project needs between dates', link: MF + 'r/planneed', icon: 'assignment_ind', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Resources', hint: 'People and equipment, their roles and weekly hours', link: MF + 'r/planres', icon: 'groups_2', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Roles', link: MF + 'r/planrole', icon: 'badge', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
+          { label: 'Services to plan', hint: 'Items sold that need hours of a role', link: MF + 'r/planservice', icon: 'design_services', perms: MF_ALL, country: 'feat:manufacturing.resource_planning' },
         ] },
       ] },
       { key: 'mf-reports', label: 'Reports', icon: 'summarize', sections: [
         { title: 'Manufacturing', items: [
+          { label: 'Component allocation', link: RC + 'mfg-allocation', icon: 'call_split', perms: MF_ALL },   // v1.97.0
+          { label: 'Machine reliability (MTBF / MTTR)', link: RC + 'mfg-reliability', icon: 'build_circle', perms: MF_ALL },   // v1.97.0
+          { label: 'Work centre calendar', link: RC + 'mfg-calendar', icon: 'event_busy', perms: MF_ALL },   // v1.97.0
+          { label: 'Quality alerts', link: RC + 'mfg-alerts', icon: 'report', perms: MF_ALL },   // v1.97.0
+          { label: 'Inspections and non-conformances', link: RC + 'mfg-quality', icon: 'fact_check', perms: MF_ALL },
+          { label: 'Shop floor steps', link: RC + 'mfg-steps', icon: 'checklist', perms: MF_ALL },   // v1.97.0
+          { label: 'Planned against attendance', link: RC + 'mfg-planned-actual', icon: 'compare_arrows', perms: MF_ALL },   // v1.97.0
+          { label: 'Planning by role', link: RC + 'mfg-plan-roles', icon: 'stacked_bar_chart', perms: MF_ALL },   // v1.97.0
           { label: 'Production by item', link: RC + 'mfg-by-item', icon: 'inventory_2', perms: MF_ALL },
           { label: 'Cost of production orders', link: RC + 'mfg-costs', icon: 'calculate', perms: MF_ALL },
           { label: 'Production variances', link: RC + 'mfg-variances', icon: 'difference', perms: MF_MGR },
           { label: 'Work in progress', link: RC + 'mfg-wip', icon: 'hourglass_top', perms: MF_ALL },
           { label: 'Work centre load', link: RC + 'mfg-load', icon: 'speed', perms: MF_ALL, country: 'feat:manufacturing.routing' },
           { label: 'Material usage', link: RC + 'mfg-usage', icon: 'scale', perms: MF_ALL },
+          { label: 'MRP planned orders', link: RC + 'mfg-mrp', icon: 'event_note', perms: MF_ALL, country: 'feat:manufacturing.mrp' },   // v1.83.4.2
+          { label: 'Capacity planning', link: RC + 'mfg-capacity', icon: 'stacked_bar_chart', perms: MF_ALL },   // v1.83.4.2
+          { label: 'Shop floor schedule (Gantt)', link: RC + 'mfg-schedule', icon: 'view_timeline', perms: MF_ALL, country: 'feat:manufacturing.schedule' },   // v1.83.4.2
+          { label: 'Master production schedule', link: RC + 'mfg-mps', icon: 'calendar_month', perms: MF_ALL, country: 'feat:manufacturing.mps' },   // v1.83.4.2
+          { label: 'Sales and operations plan', link: RC + 'mfg-sop', icon: 'balance', perms: MF_ALL },   // v1.83.4.2
+          { label: 'Multi-level bill', link: RC + 'mfg-bom-tree', icon: 'account_tree', perms: MF_ALL },   // v1.83.4.1
+          { label: 'Where used', link: RC + 'mfg-where-used', icon: 'manage_search', perms: MF_ALL },   // v1.83.4.1
+          { label: 'Co-product cost split', link: RC + 'mfg-coproducts', icon: 'call_split', perms: MF_ALL, country: 'feat:manufacturing.co_products' },   // v1.83.4.1
+          { label: 'Overall equipment effectiveness (OEE)', link: RC + 'mfg-oee', icon: 'speed', perms: MF_ALL, country: 'feat:manufacturing.machines' },   // v1.83.4.1
+          { label: 'Tool life', link: RC + 'mfg-tools', icon: 'handyman', perms: MF_ALL, country: 'feat:manufacturing.tools' },   // v1.83.4.1
         ] },
       ] },
       { key: 'mf-setup', label: 'Setup', icon: 'tune', sections: [
@@ -1324,6 +1410,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Buying', items: [
           { label: 'Purchase requests', link: PU + 'r/request', icon: 'playlist_add', perms: PU_ALL, country: 'feat:purchase.requests' },
           { label: 'Requests for quotation', link: PU + 'r/rfq', icon: 'request_quote', perms: PU_ALL, country: 'feat:purchase.rfq' },
+          { label: 'Sealed tenders', link: PU + 'r/tender', icon: 'gavel', perms: PU_ALL, country: 'feat:purchase.tenders' },   // v1.83.3.5
+          { label: 'Supplier agreements', link: PU + 'r/suppagreement', icon: 'handshake', perms: PU_ALL, country: 'feat:purchase.agreements' },   // v1.83.3.5
+          { label: 'Supplier onboarding', link: PU + 'r/supplierprofile', icon: 'how_to_reg', perms: PU_ALL, country: 'feat:purchase.onboarding' },   // v1.83.3.5
           { label: 'Purchase orders', link: PU + 'r/order', icon: 'shopping_cart', perms: PU_ALL },
           { label: 'From a supplier quote', hint: 'Upload the supplier\'s quotation → draft PO or quote on an RFQ (v1.79.4)', link: PU + 'capture/purchase_quote', icon: 'document_scanner', perms: ['pur_manager', 'pur_buyer'] },
           { label: 'From a request or list', hint: 'A site\'s list or e-mail → purchase request, RFQ or PO (v1.79.4)', link: PU + 'capture/purchase_request', icon: 'document_scanner', perms: ['pur_manager', 'pur_buyer', 'pur_requester'] },
@@ -1333,7 +1422,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Receiving and billing', items: [
           { label: 'To receive', link: PU + 'r/order?status=approved', icon: 'local_shipping', perms: PU_ALL },
           { label: 'Receipts', link: PU + 'r/receipt', icon: 'inventory', perms: PU_ALL },
+          { label: 'Shipping notices', link: PU + 'r/asn', icon: 'schedule_send', perms: PU_ALL, country: 'feat:purchase.asn' },   // v1.83.3.6
+          { label: 'Import shipments', link: PU + 'r/shipment', icon: 'directions_boat', perms: PU_ALL, country: 'feat:purchase.shipments' },   // v1.83.3.6
           { label: 'Supplier bills', link: PU + 'r/bill', icon: 'receipt', perms: PU_ALL },
+          { label: 'Payment runs', link: PU + 'r/payrun', icon: 'payments', perms: PU_ALL, country: 'feat:purchase.payment_runs' },   // v1.83.3.6
           { label: 'Supplier returns', link: PU + 'r/return', icon: 'assignment_return', perms: PU_ALL, country: 'feat:purchase.returns' },
         ] },
       ] },
@@ -1346,16 +1438,352 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Received, not billed', link: RC + 'pur-grni', icon: 'receipt_long', perms: PU_ALL },
           { label: 'Bills that did not match', link: RC + 'pur-mismatch', icon: 'rule', perms: PU_MGR },
           { label: 'Supplier performance', link: RC + 'pur-performance', icon: 'speed', perms: PU_ALL },
+          { label: 'Spend analysis', link: RC + 'pur-spend', icon: 'pie_chart', perms: PU_ALL },   // v1.83.3.6
+          { label: 'Supplier scorecard', link: RC + 'pur-scorecard', icon: 'scoreboard', perms: PU_ALL },   // v1.83.3.6
+          { label: 'Received not billed against the ledger', link: RC + 'pur-grni-tie', icon: 'rule', perms: PU_ALL },   // v1.83.3.6
+          { label: 'Import shipments', link: RC + 'pur-shipments', icon: 'directions_boat', perms: PU_ALL, country: 'feat:purchase.shipments' },   // v1.83.3.6
+          { label: 'Bills on hold or disputed', link: RC + 'pur-held-bills', icon: 'pause_circle', perms: PU_ALL, country: 'feat:purchase.bill_control' },   // v1.83.3.6
+          { label: 'Supplier documents expiring', link: RC + 'pur-supplier-docs', icon: 'event_busy', perms: PU_ALL, country: 'feat:purchase.onboarding' },   // v1.83.3.5
+          { label: 'Supplier agreements', link: RC + 'pur-agreements', icon: 'handshake', perms: PU_ALL, country: 'feat:purchase.agreements' },   // v1.83.3.5
+          { label: 'Order amendments', link: RC + 'pur-amendments', icon: 'history', perms: PU_ALL, country: 'feat:purchase.amendments' },   // v1.83.3.5
+          { label: 'Tenders', link: RC + 'pur-tenders', icon: 'gavel', perms: PU_ALL, country: 'feat:purchase.tenders' },   // v1.83.3.5
         ] },
       ] },
       { key: 'pu-setup', label: 'Setup', icon: 'tune', sections: [
         { title: 'Buying', items: [
           { label: 'Supplier prices', link: PU + 'r/supplier_price', icon: 'sell', perms: PU_ALL, country: 'feat:purchase.supplier_prices' },
+          { label: 'Approval matrix', link: PU + 'r/approvalrule', icon: 'account_tree', perms: PU_MGR, country: 'feat:purchase.approval_matrix' },   // v1.83.3.5
           { label: 'Upload a supplier price list', hint: 'Excel, PDF, CSV or e-mail → supplier prices, with history (v1.79.6)', link: PU + 'capture/price_list', icon: 'upload_file', perms: ['pur_manager'], country: 'feat:purchase.supplier_prices' },
           { label: 'Payment terms', link: PU + 'r/payment_term', icon: 'schedule', perms: PU_ALL },
           { label: 'Items', link: MS + 'r/item', icon: 'category', perms: [...PU_ALL, 'mst_manager', 'mst_viewer'] },
           { label: 'Features', hint: 'Standard features on; switch on requests, quotations, approvals, tolerances …', link: PU + 'setup/features', icon: 'toggle_on', perms: PU_MGR },
           { label: 'Purchase setup', hint: 'Bill policy, match tolerances, approval amounts, default warehouse', link: PU + 'setup', icon: 'tune', perms: PU_MGR },
+        ] },
+      ] },
+    ],
+  },
+  // ================================================================ v1.94.0 POS app (retail, food and beverage, service counters)
+  {
+    title: 'POS', suite: 'pos', apps: [
+      { key: 'po-home', label: 'POS home', icon: 'home', parents: ['zeo-pos'], sections: [
+        { title: 'Overview', items: [
+          { label: 'POS dashboard', hint: 'Sales today, receipts, average bill, open shifts, shifts to post, registers not synced, alerts', link: PO + 'home', icon: 'speed' },
+          { label: 'Open the till', hint: 'Full screen – five layouts and five themes, English and Arabic, works offline', link: PO + 'till', icon: 'point_of_sale', perms: PO_CASH },
+          { label: 'Kitchen screen', hint: 'The tickets of a kitchen station (restaurant)', link: PO + 'kds', icon: 'soup_kitchen', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Store handheld', hint: 'Stock counts, receiving transfers and price checks on a phone or handheld', link: PO + 'handheld', icon: 'smartphone', perms: PO_ALL, country: 'feat:pos.handheld' },
+          { label: 'Drive-through lane', hint: 'The cars with their orders and waiting times: ordering, pay window, pickup window', link: PO + 'drive', icon: 'directions_car', perms: PO_ALL, country: 'feat:pos.drive' },
+        ] },
+      ] },
+      { key: 'po-selling', label: 'Selling', icon: 'point_of_sale', sections: [
+        { title: 'The counter', items: [
+          { label: 'Receipts', hint: 'Every sale and return of every register', link: PO + 'r/sale', icon: 'receipt_long', perms: PO_ALL },
+          { label: 'Returns', link: PO + 'r/sale?kind=return', icon: 'assignment_return', perms: PO_ALL },
+          { label: 'Parked bills and layaways', link: PO + 'r/sale?status=parked', icon: 'pause_circle', perms: PO_ALL },
+          { label: 'Customer orders', hint: 'Deliver later, ship from the warehouse, click and collect', link: PO + 'r/sale?status=order', icon: 'local_shipping', perms: PO_ALL },
+          { label: 'Shifts (X / Z)', hint: 'Float, paid in and out, the cash count, posting to Accounting', link: PO + 'r/shift', icon: 'schedule', perms: PO_ALL },
+          { label: 'Shifts to post', link: PO + 'r/shift?status=closed', icon: 'publish', perms: PO_MGR },
+          { label: 'Gift cards and store credit', link: PO + 'r/giftcard', icon: 'card_giftcard', perms: PO_ALL, country: 'feat:pos.giftcards' },
+          { label: 'Tax invoice requests', hint: 'Asked by customers from the QR code on the receipt', link: PO + 'r/invoicerequest', icon: 'request_quote', perms: PO_ALL, country: 'feat:pos.invoice_qr' },
+          { label: 'Customers', link: MS + 'r/partner', icon: 'diversity_2', perms: [...PO_ALL, 'mst_manager', 'mst_viewer'] },
+        ] },
+        { title: 'Counter services', items: [
+          { label: 'Repairs', hint: 'Items left at the counter for repair: slip, estimate, status, deposit, collection', link: PO + 'r/repair', icon: 'build', perms: PO_ALL, country: 'feat:pos.repairs' },
+          { label: 'Events and tickets', hint: 'Tickets sold at the till, checked once at the door', link: PO + 'r/ticketevent', icon: 'local_activity', perms: PO_ALL, country: 'feat:pos.tickets' },
+          { label: 'Extended warranties', hint: 'Plans sold with serial-numbered items', link: PO + 'r/warrantyplan', icon: 'verified_user', perms: PO_ALL, country: 'feat:pos.warranty' },
+          { label: 'Alerts (unusual activity)', hint: 'Voids, drawer openings, lines taken off, refunds, discounts, closings above the limit', link: PO + 'r/posalert', icon: 'notification_important', perms: PO_MGR, country: 'feat:pos.alerts' },
+          { label: 'Customer display pictures', hint: 'Offers and the brand on the customer screen while no bill is open', link: PO + 'r/displayslide', icon: 'slideshow', perms: PO_ALL, country: 'feat:pos.display' },
+        ] },
+        { title: 'Store stock', items: [
+          { label: 'Store items (levels, markdowns)', link: PO + 'r/storeitem', icon: 'inventory', perms: PO_ALL, country: 'feat:pos.store_stock' },
+          { label: 'Stock requests', link: PO + 'r/replenish', icon: 'move_to_inbox', perms: PO_ALL, country: 'feat:pos.store_stock' },
+          { label: 'Barcode labels', hint: 'Shelf and product labels – chosen items, a goods receipt or price changes; label printers by WiFi or Bluetooth', link: PO + 'labels', icon: 'qr_code_2', perms: PO_ALL },
+          { label: 'Wastage', link: PO + 'r/wastage', icon: 'delete_sweep', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Stock counts and transfers (Inventory)', link: '/main-sidebar/zeo-inventory/r/doc', icon: 'warehouse', perms: ['inv_manager', 'inv_storekeeper', 'inv_viewer'] },
+        ] },
+      ] },
+      { key: 'po-restaurant', label: 'Restaurant', icon: 'restaurant', sections: [
+        { title: 'Food and beverage', items: [
+          { label: 'Floors and tables', link: PO + 'r/floor', icon: 'table_restaurant', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Kitchen stations (KOT and KDS)', hint: 'Category-wise routing: each station its categories, KOT printer and kitchen screen', link: PO + 'r/station', icon: 'soup_kitchen', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Kitchen tickets', link: PO + 'r/ticket', icon: 'receipt', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Modifiers', link: PO + 'r/modifier', icon: 'tune', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Combos', link: PO + 'r/combo', icon: 'lunch_dining', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Drivers', link: PO + 'r/driver', icon: 'delivery_dining', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Reservations and waitlist', link: PO + 'r/reservation', icon: 'event_seat', perms: PO_ALL, country: 'feat:pos.reservations' },
+          { label: 'Menus by time of day', link: PO + 'r/menuschedule', icon: 'schedule', perms: PO_ALL, country: 'feat:pos.kitchen_plus' },
+          { label: 'Brands (one kitchen)', link: PO + 'r/brand', icon: 'storefront', perms: PO_ALL, country: 'feat:pos.brands' },
+          { label: 'Calories and allergens', link: PO + 'r/menuinfo', icon: 'no_food', perms: PO_ALL, country: 'feat:pos.online' },
+          { label: 'Recipes (bills of materials)', link: '/main-sidebar/zeo-manufacturing/r/bom', icon: 'menu_book', perms: ['mfg_manager', 'mfg_planner', 'mfg_viewer'], country: 'feat:pos.restaurant' },
+        ] },
+      ] },
+      { key: 'po-growth', label: 'Growth', icon: 'trending_up', sections: [
+        { title: 'Customers and stores', items: [
+          { label: 'Promotions', hint: 'Mix and match, buy X get Y, bundles, happy hour, coupons', link: PO + 'r/promotion', icon: 'sell', perms: PO_ALL, country: 'feat:pos.promotions' },
+          { label: 'Loyalty members', link: PO + 'r/member', icon: 'loyalty', perms: PO_ALL, country: 'feat:pos.loyalty' },
+          { label: 'Loyalty tiers', link: PO + 'r/tier', icon: 'workspace_premium', perms: PO_ALL, country: 'feat:pos.loyalty' },
+          { label: 'Vouchers', link: PO + 'r/voucher', icon: 'confirmation_number', perms: PO_ALL, country: 'feat:pos.loyalty' },
+          { label: 'Customer feedback', link: PO + 'r/feedback', icon: 'star', perms: PO_ALL, country: 'feat:pos.loyalty' },
+          { label: 'Store groups and franchises', link: PO + 'r/group', icon: 'hub', perms: PO_MGR, country: 'feat:pos.multistore' },
+          { label: 'Providers (integrations)', hint: 'Card terminals, Tabby, Tamara, delivery apps, Shopify, WooCommerce – off until confirmed', link: PO + 'r/provider', icon: 'extension', perms: PO_MGR, country: 'feat:pos.providers' },
+        ] },
+      ] },
+      { key: 'po-staff', label: 'Staff', icon: 'badge', sections: [
+        { title: 'Cashiers', items: [
+          { label: 'Cashiers and PINs', link: PO + 'r/cashier', icon: 'badge', perms: PO_SUP },
+          { label: 'Commission (Payroll)', link: PO + 'r/commission', icon: 'payments', perms: PO_MGR, country: 'feat:pos.commission' },
+        ] },
+      ] },
+      { key: 'po-reports', label: 'Reports', icon: 'summarize', sections: [
+        { title: 'POS', items: [
+          { label: 'Sales by day', link: RC + 'pos-day', icon: 'calendar_month', perms: PO_ALL },
+          { label: 'Sales by hour', link: RC + 'pos-hour', icon: 'schedule', perms: PO_ALL },
+          { label: 'Sales by store', link: RC + 'pos-store', icon: 'store', perms: PO_ALL },
+          { label: 'Sales by cashier', link: RC + 'pos-cashier', icon: 'badge', perms: PO_SUP },
+          { label: 'Sales by item', link: RC + 'pos-item', icon: 'category', perms: PO_ALL },
+          { label: 'Sales by category', link: RC + 'pos-category', icon: 'folder', perms: PO_ALL },
+          { label: 'Payment mix', link: RC + 'pos-payments', icon: 'payments', perms: PO_SUP },
+          { label: 'Voids, no-sales and approvals', link: RC + 'pos-exceptions', icon: 'report', perms: PO_SUP },
+          { label: 'Returns', link: RC + 'pos-returns', icon: 'assignment_return', perms: PO_SUP },
+          { label: 'Z reports and cash', link: RC + 'pos-z', icon: 'point_of_sale', perms: PO_SUP },
+          { label: 'Gift card liability', link: RC + 'pos-giftcards', icon: 'card_giftcard', perms: PO_SUP, country: 'feat:pos.giftcards' },
+          { label: 'Table turnover', link: RC + 'pos-tables', icon: 'table_restaurant', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Kitchen times', link: RC + 'pos-kitchen', icon: 'timer', perms: PO_ALL, country: 'feat:pos.restaurant' },
+          { label: 'Menu engineering', link: RC + 'pos-menu', icon: 'insights', perms: PO_SUP, country: 'feat:pos.restaurant' },
+          { label: 'Stores combined', link: RC + 'pos-stores', icon: 'hub', perms: PO_SUP, country: 'feat:pos.multistore' },
+          { label: 'Loyalty members', link: RC + 'pos-loyalty', icon: 'loyalty', perms: PO_SUP, country: 'feat:pos.loyalty' },
+          { label: 'Product mix', link: RC + 'pos-mix', icon: 'blender', perms: PO_SUP },
+          { label: 'Forecast reorder', link: RC + 'pos-forecast', icon: 'query_stats', perms: PO_SUP, country: 'feat:pos.forecast' },
+          { label: 'Sales by brand', link: RC + 'pos-brands', icon: 'storefront', perms: PO_SUP, country: 'feat:pos.brands' },
+          { label: 'Answers to the prompts', link: RC + 'pos-answers', icon: 'quiz', perms: PO_SUP, country: 'feat:pos.prompts' },
+        ] },
+      ] },
+      { key: 'po-setup', label: 'Setup', icon: 'tune', sections: [
+        { title: 'Stores', items: [
+          { label: 'Stores', hint: 'Warehouse, price list, emirate, till cash and safe in Accounting', link: PO + 'r/store', icon: 'store', perms: PO_ALL },
+          { label: 'Registers', hint: 'Layout, theme, receipt series, printer, drawer, scanner, scale, card terminal', link: PO + 'r/register', icon: 'point_of_sale', perms: PO_ALL },
+          { label: 'Payment methods', link: PO + 'r/method', icon: 'credit_card', perms: PO_ALL },
+          { label: 'POS categories', hint: 'How the till, menus and kitchen group items – separate from item categories', link: PO + 'r/poscategory', icon: 'folder_special', perms: PO_ALL },
+          { label: 'Order types', hint: 'Dine-in, takeaway, delivery, members – own price lists, service charge, pickup times', link: PO + 'r/ordertype', icon: 'local_mall', perms: PO_ALL, country: 'feat:pos.order_types' },
+          { label: 'Till button pages', link: PO + 'r/quickkey', icon: 'apps', perms: PO_ALL, country: 'feat:pos.till_pages' },
+          { label: 'Prompts', hint: 'Questions at the till: survey, reference, ID, age check', link: PO + 'r/prompt', icon: 'quiz', perms: PO_ALL, country: 'feat:pos.prompts' },
+          { label: 'Reasons', hint: 'Discounts, returns, voids, paid in and out', link: PO + 'r/reason', icon: 'list', perms: PO_ALL },
+          { label: 'Uploads from registers', link: PO + 'r/batch', icon: 'cloud_sync', perms: PO_MGR },
+          { label: 'Items', link: MS + 'r/item', icon: 'category', perms: [...PO_ALL, 'mst_manager', 'mst_viewer'] },
+          { label: 'Features', hint: 'The basics of your industry are on; switch on the rest (restaurant extras, promotions, loyalty, kiosk, order types…)', link: PO + 'setup/features', icon: 'toggle_on', perms: PO_MGR },
+          { label: 'POS setup', hint: 'VAT, receipts, discounts and approvals, returns, blind close, offline limits, alerts, accounts', link: PO + 'setup', icon: 'tune', perms: PO_MGR },
+        ] },
+      ] },
+    ],
+  },
+  // ================================================================ v1.94.0 Job Costing app
+  {
+    title: 'Job Costing', suite: 'jobcosting', apps: [
+      { key: 'jc-home', label: 'Job Costing home', icon: 'home', parents: ['zeo-job-costing'], sections: [
+        { title: 'Overview', items: [
+          { label: 'Job Costing dashboard', hint: 'Active jobs, contract, billed, cost, committed, forecast margin, jobs at risk', link: JC + 'home', icon: 'speed' },
+        ] },
+      ] },
+      { key: 'jc-jobs', label: 'Jobs', icon: 'engineering', sections: [
+        { title: 'Estimating', items: [
+          { label: 'Estimates', hint: 'Lines with cost lines, price parts, markup and margin', link: JC + 'r/estimate', icon: 'request_quote', perms: JC_ALL },
+        ] },
+        { title: 'Jobs', items: [
+          { label: 'Jobs', hint: 'Every job with its budget, cost, commitments and margin', link: JC + 'r/job', icon: 'engineering', perms: JC_ALL },
+          { label: 'Contracts', link: JC + 'r/contract', icon: 'gavel', perms: JC_ALL, country: 'feat:job-costing.contracts' },
+          { label: 'Work packages', link: JC + 'r/package', icon: 'account_tree', perms: JC_ALL },
+          { label: 'Budgets', link: JC + 'r/budget', icon: 'savings', perms: JC_ALL },
+          { label: 'Budget transfers', link: JC + 'r/transfer', icon: 'swap_horiz', perms: JC_ALL, country: 'feat:job-costing.budget_transfers' },
+          { label: 'Cost entries', hint: 'The job cost ledger', link: JC + 'r/entry', icon: 'receipt_long', perms: JC_ALL },
+          { label: 'Re-tags', link: JC + 'r/retag', icon: 'sell', perms: JC_ACC },
+        ] },
+        { title: 'Site', items: [   // v1.95.0
+          { label: 'Site material requests', hint: 'Site asks, the store issues to the job, the rest goes to Purchase', link: JC + 'r/mreq', icon: 'local_shipping', perms: JC_ALL, country: 'feat:job-costing.site_requests' },
+          { label: 'Production for jobs', hint: 'Make lines of the quotation as production orders for the job', link: JC + 'r/production', icon: 'precision_manufacturing', perms: JC_ALL, country: 'feat:job-costing.made_to_order' },
+          { label: 'Task quantities', hint: 'Planned and done quantities of tasks, rolled up to work package progress', link: JC + 'r/taskqty', icon: 'checklist', perms: JC_ALL, country: 'feat:job-costing.task_progress' },
+          { label: 'Delays', link: JC + 'r/delay', icon: 'hourglass_bottom', perms: JC_ALL, country: 'feat:job-costing.task_progress' },
+        ] },
+        { title: 'Billing and revenue', items: [   // v1.95.0
+          { label: 'Progress claims', hint: 'Progress, unit price and cost-plus claims to a tax invoice', link: JC + 'r/claim', icon: 'request_page', perms: JC_ALL, country: 'feat:job-costing.billing_methods' },
+          { label: 'Billing lines', link: JC + 'r/billline', icon: 'format_list_numbered', perms: JC_ALL, country: 'feat:job-costing.billing_methods' },
+          { label: 'Retention', hint: 'Held on each claim, released against an invoice', link: JC + 'r/retention', icon: 'lock_clock', perms: JC_ALL, country: 'feat:job-costing.retention' },
+          { label: 'Retention release schedule', hint: 'Stages such as 50 % at completion, 50 % after the defects period', link: JC + 'r/retstage', icon: 'event_available', perms: JC_ALL, country: 'feat:job-costing.retention_stages' },
+          { label: 'Revenue (% of completion)', hint: 'Simulate, post and reverse; over and under billing; loss provision', link: JC + 'r/revenue', icon: 'percent', perms: JC_ACC, country: 'feat:job-costing.poc_revenue' },
+          { label: 'Job cash flow', hint: 'Money in and out by month, sent to the cash forecast', link: JC + 'r/cashplan', icon: 'waterfall_chart', perms: JC_ALL, country: 'feat:job-costing.job_cash_flow' },
+        ] },
+        { title: 'Labour cost', items: [   // v1.95.0
+          { label: 'Employee costs', hint: 'Visa, insurance, medical … spread over the months they cover', link: JC + 'r/empcost', icon: 'badge', perms: JC_ACC, country: 'feat:job-costing.loaded_labour' },
+          { label: 'Payroll true-up', hint: 'Approved payroll to the jobs by timesheet hours', link: JC + 'r/trueup', icon: 'published_with_changes', perms: JC_ACC, country: 'feat:job-costing.loaded_labour' },
+        ] },
+        { title: 'Contract', items: [   // v1.96.0
+          { label: 'Variations', hint: 'Customer and subcontract variations – price, cost budget and time', link: JC + 'r/variation', icon: 'difference', perms: JC_ALL, country: 'feat:job-costing.variations' },
+          { label: 'Advance payments', link: JC + 'r/advance', icon: 'payments', perms: JC_ACC, country: 'feat:job-costing.advances' },
+          { label: 'Price adjustment', hint: 'Base and market rates of materials with a threshold', link: JC + 'r/pricebase', icon: 'price_change', perms: JC_ACC, country: 'feat:job-costing.price_adjustment' },
+          { label: 'Bank guarantees', link: JC + 'r/guarantee', icon: 'verified_user', perms: JC_ALL, country: 'feat:job-costing.guarantees' },
+        ] },
+        { title: 'Subcontracts', items: [   // v1.96.0
+          { label: 'Subcontractor bids', link: JC + 'r/subbid', icon: 'gavel', perms: JC_ALL, country: 'feat:job-costing.subcontracts' },
+          { label: 'Subcontracts', link: JC + 'r/subcontract', icon: 'handshake', perms: JC_ALL, country: 'feat:job-costing.subcontracts' },
+          { label: 'Subcontractor certificates', hint: 'Certified work less retention, advance and back-charges → the supplier bill', link: JC + 'r/subcert', icon: 'fact_check', perms: JC_ALL, country: 'feat:job-costing.subcontracts' },
+          { label: 'Back-charges', link: JC + 'r/backcharge', icon: 'money_off', perms: JC_ALL, country: 'feat:job-costing.subcontracts' },
+        ] },
+        { title: 'Control', items: [   // v1.96.0
+          { label: 'Forecasts at completion', link: JC + 'r/forecast', icon: 'query_stats', perms: JC_ALL, country: 'feat:job-costing.forecast_ev' },
+          { label: 'Earned value', link: JC + 'r/evsnap', icon: 'speed', perms: JC_ALL, country: 'feat:job-costing.forecast_ev' },
+          { label: 'Site queries, snags and defects', hint: 'RFIs with the answer due date, snags, defects – Projects tickets of the job', link: JC + 'r/siteticket', icon: 'report_problem', perms: JC_ALL, country: 'feat:job-costing.site_tickets' },
+        ] },
+        { title: 'Labour on site', items: [   // v1.97.0
+          { label: 'Crews', hint: 'Crews with their foreman, site kiosk and competencies', link: JC + 'r/crew', icon: 'groups', perms: JC_ALL, country: 'feat:job-costing.site_sheets' },
+          { label: 'Daily site sheets', hint: 'Filled from the site kiosk punches: normal, overtime, idle', link: JC + 'r/sitesheet', icon: 'assignment', perms: JC_ALL, country: 'feat:job-costing.site_sheets' },
+          { label: 'Labour rates', link: JC + 'r/labourrate', icon: 'request_quote', perms: JC_ACC, country: 'feat:job-costing.labour_rates' },
+          { label: 'Camp and transport', hint: 'Spread over the jobs by man-days', link: JC + 'r/shared', icon: 'airport_shuttle', perms: JC_ACC, country: 'feat:job-costing.shared_costs' },
+          { label: 'Job cost by unit', link: JC + 'r/unitalloc', icon: 'apartment', perms: JC_ACC, country: 'feat:job-costing.unit_costing' },
+        ] },
+        { title: 'Building blocks', items: [   // v1.98.0
+          { label: 'Retainers', hint: 'A fixed fee every month or quarter with included hours', link: JC + 'r/retainer', icon: 'event_repeat', perms: JC_ACC, country: 'feat:job-costing.retainers' },
+          { label: 'Pass-through charges', link: JC + 'r/passthrough', icon: 'forward', perms: JC_ACC, country: 'feat:job-costing.pass_through' },
+          { label: 'Resource deployment', link: JC + 'r/deployment', icon: 'precision_manufacturing', perms: JC_ALL, country: 'feat:job-costing.deployment' },
+          { label: 'Cost accruals', link: JC + 'r/accrual', icon: 'pending_actions', perms: JC_ACC, country: 'feat:job-costing.accruals' },
+          { label: 'Bookings', hint: 'Cranes, pumps, rooms – no double booking', link: JC + 'r/booking', icon: 'event_available', perms: JC_ALL, country: 'feat:job-costing.bookings' },
+          { label: 'Funding sources', link: JC + 'r/funding', icon: 'account_balance', perms: JC_ACC, country: 'feat:job-costing.funding' },
+          { label: 'Agency labour', hint: "Manpower suppliers' invoices matched to the site sheets", link: JC + 'r/agency', icon: 'badge', perms: JC_ACC, country: 'feat:job-costing.agency_labour' },
+          { label: 'Manpower plan', link: JC + 'r/manpower', icon: 'groups_2', perms: JC_ALL, country: 'feat:job-costing.manpower_plan' },
+        ] },
+        { title: 'Approvals, customers and plans', items: [   // v1.99.0
+          { label: 'Approvals', hint: 'Estimates, revisions and site material requests waiting for their level', link: JC + 'r/approval', icon: 'approval', perms: JC_ALL, country: 'feat:job-costing.approvals' },
+          { label: 'Approval levels', hint: 'Levels by users or role, from an amount, with escalation', link: JC + 'r/applevel', icon: 'stairs', perms: JC_ALL, country: 'feat:job-costing.approvals' },
+          { label: 'Customers of the job', hint: 'Other customers billed on a job', link: JC + 'r/jobcustomer', icon: 'group', perms: JC_ALL, country: 'feat:job-costing.several_customers' },
+          { label: 'Monthly budget', link: JC + 'r/budgetmonth', icon: 'calendar_month', perms: JC_ALL, country: 'feat:job-costing.monthly_budget' },
+          { label: 'Plan templates', hint: 'The tasks of a job by industry, with hold points and permits', link: JC + 'r/plan', icon: 'account_tree', perms: JC_ALL, country: 'feat:job-costing.plan_templates' },
+        ] },
+        //JC-PHASE-ITEMS
+      ] },
+      { key: 'jc-reports', label: 'Reports', icon: 'summarize', sections: [
+        { title: 'Job Costing', items: [
+          { label: 'Job cost and profit', link: RC + 'jc-profit', icon: 'trending_up', perms: JC_ALL },
+          { label: 'Cost by type and category', link: RC + 'jc-by-category', icon: 'category', perms: JC_ALL },
+          { label: 'Budget against actual', link: RC + 'jc-budget', icon: 'savings', perms: JC_ALL },
+          { label: 'Work package profitability', link: RC + 'jc-packages', icon: 'account_tree', perms: JC_ALL },
+          { label: 'Estimated against actual', link: RC + 'jc-est-actual', icon: 'compare_arrows', perms: JC_ALL },
+          { label: 'Job cost detail', link: RC + 'jc-detail', icon: 'list', perms: JC_ALL },
+          { label: 'Job against the general ledger', link: RC + 'jc-glcheck', icon: 'balance', perms: JC_ACC },
+          { label: 'Billing and retention', link: RC + 'jc-billing', icon: 'request_page', perms: JC_ALL, country: 'feat:job-costing.billing_methods' },   // v1.95.0
+          { label: 'Over and under billing (WIP)', link: RC + 'jc-wip', icon: 'percent', perms: JC_ACC, country: 'feat:job-costing.poc_revenue' },
+          { label: 'Job cash flow', link: RC + 'jc-cash', icon: 'waterfall_chart', perms: JC_ALL, country: 'feat:job-costing.job_cash_flow' },
+          { label: 'Labour cost and true-up', link: RC + 'jc-labour', icon: 'badge', perms: JC_ACC, country: 'feat:job-costing.loaded_labour' },
+          { label: 'Variations register', link: RC + 'jc-variations', icon: 'difference', perms: JC_ALL, country: 'feat:job-costing.variations' },   // v1.96.0
+          { label: 'Subcontract ledger', link: RC + 'jc-subcontracts', icon: 'handshake', perms: JC_ALL, country: 'feat:job-costing.subcontracts' },
+          { label: 'Forecast and earned value', link: RC + 'jc-forecast', icon: 'query_stats', perms: JC_ALL, country: 'feat:job-costing.forecast_ev' },
+          { label: 'Bank guarantees', link: RC + 'jc-guarantees', icon: 'verified_user', perms: JC_ACC, country: 'feat:job-costing.guarantees' },
+          { label: 'Site queries, snags and defects', link: RC + 'jc-tickets', icon: 'report_problem', perms: JC_ALL, country: 'feat:job-costing.site_tickets' },
+          { label: 'Foreign-currency contracts', link: RC + 'jc-fx', icon: 'currency_exchange', perms: JC_ACC, country: 'feat:job-costing.foreign_currency' },
+          { label: 'Site labour', link: RC + 'jc-site-labour', icon: 'groups', perms: JC_ALL, country: 'feat:job-costing.site_sheets' },   // v1.97.0
+          { label: 'Camp and transport by job', link: RC + 'jc-shared', icon: 'airport_shuttle', perms: JC_ACC, country: 'feat:job-costing.shared_costs' },
+          { label: 'Job cost by unit', link: RC + 'jc-units', icon: 'apartment', perms: JC_ACC, country: 'feat:job-costing.unit_costing' },
+          { label: 'Manpower plan against actual', link: RC + 'jc-manpower', icon: 'groups_2', perms: JC_ALL, country: 'feat:job-costing.manpower_plan' },   // v1.98.0
+          { label: 'Resource deployment', link: RC + 'jc-deployment', icon: 'precision_manufacturing', perms: JC_ALL, country: 'feat:job-costing.deployment' },
+          { label: 'Job funding', link: RC + 'jc-funding', icon: 'account_balance', perms: JC_ACC, country: 'feat:job-costing.funding' },
+          { label: 'Agency labour matching', link: RC + 'jc-agency', icon: 'badge', perms: JC_ACC, country: 'feat:job-costing.agency_labour' },
+          { label: 'Customer statement (job-wise)', link: RC + 'jc-cust-statement', icon: 'receipt_long', perms: JC_ACC },   // v1.99.0
+          { label: 'Supplier statement (job-wise)', link: RC + 'jc-supp-statement', icon: 'receipt', perms: JC_ACC },
+          { label: 'Customer open items (job-wise)', link: RC + 'jc-cust-open', icon: 'pending', perms: JC_ACC },
+          { label: 'Supplier open items (job-wise)', link: RC + 'jc-supp-open', icon: 'pending_actions', perms: JC_ACC },
+          { label: 'Job outstanding incl. retention', link: RC + 'jc-outstanding', icon: 'account_balance_wallet', perms: JC_ACC },
+          { label: 'Retention outstanding', link: RC + 'jc-retention-out', icon: 'lock_clock', perms: JC_ACC },
+          { label: 'Retention release schedule', link: RC + 'jc-retention-stages', icon: 'event_available', perms: JC_ACC },
+          { label: 'TDS on claims and subcontractor bills (India)', link: RC + 'jc-tds', icon: 'receipt_long', perms: JC_ACC },
+          { label: 'Supplier balance (job-wise)', link: RC + 'jc-supp-balance', icon: 'account_balance', perms: JC_ACC },
+          { label: 'Revenue register', link: RC + 'jc-revenue-register', icon: 'point_of_sale', perms: JC_ACC },
+          { label: 'Sales register / quotations', link: RC + 'jc-sales-register', icon: 'sell', perms: JC_ALL },
+          { label: 'Purchase register (job-wise)', link: RC + 'jc-purchase-register', icon: 'shopping_cart', perms: JC_ALL },
+          { label: 'Job profit and loss', link: RC + 'jc-pnl', icon: 'stacked_line_chart', perms: JC_ACC },
+          { label: 'Contract summary', link: RC + 'jc-contract-summary', icon: 'gavel', perms: JC_ACC },
+          { label: 'Revenue by revenue type', link: RC + 'jc-revenue-type', icon: 'donut_small', perms: JC_ACC },
+          { label: 'Estimated against actual – item-wise', link: RC + 'jc-est-item', icon: 'compare_arrows', perms: JC_ALL },
+          { label: 'Billing status by billing method', link: RC + 'jc-billing-status', icon: 'request_page', perms: JC_ACC },
+          { label: 'Materials issued to jobs', link: RC + 'jc-materials', icon: 'inventory_2', perms: JC_ALL },
+          { label: 'Material purchase against usage', link: RC + 'jc-purchase-usage', icon: 'compare', perms: JC_ALL },
+          { label: 'Production orders (job-wise)', link: RC + 'jc-mo', icon: 'precision_manufacturing', perms: JC_ALL },
+          { label: 'Finished items with raw materials', link: RC + 'jc-finished-rm', icon: 'account_tree', perms: JC_ALL },
+          { label: 'Labour and overtime', link: RC + 'jc-labour-ot', icon: 'schedule', perms: JC_ACC },
+          { label: 'Item price history', link: RC + 'jc-price-history', icon: 'price_change', perms: JC_ALL, country: 'feat:job-costing.price_history' },
+          { label: 'Monthly budget against actual', link: RC + 'jc-monthly-budget', icon: 'calendar_month', perms: JC_ALL, country: 'feat:job-costing.monthly_budget' },
+          { label: 'Cost by product category (tree)', link: RC + 'jc-product-categ', icon: 'category', perms: JC_ACC },
+          //JC-PHASE-REPORTS
+        ] },
+      ] },
+      { key: 'jc-setup', label: 'Setup', icon: 'tune', sections: [
+        { title: 'Cost structure', items: [
+          { label: 'Cost types', link: JC + 'r/costtype', icon: 'layers', perms: JC_ALL },
+          { label: 'Cost categories', link: JC + 'r/category', icon: 'category', perms: JC_ALL },
+          { label: 'Contract types', link: JC + 'r/contracttype', icon: 'gavel', perms: JC_ALL, country: 'feat:job-costing.contracts' },
+          { label: 'Job types', link: JC + 'r/jobtype', icon: 'work', perms: JC_ALL },
+          { label: 'Line layouts', hint: 'Price parts and information columns of estimate lines', link: JC + 'r/layout', icon: 'view_column', perms: JC_ALL, country: 'feat:job-costing.line_columns' },
+          { label: 'Customers and subcontractors', link: JC + 'r/partnerjob', icon: 'diversity_2', perms: JC_ALL },
+          { label: 'Item cost categories', link: JC + 'r/itemcost', icon: 'inventory_2', perms: JC_ALL },
+          { label: 'Quantity formulas', hint: '2×(L+W)×H … for estimate lines', link: JC + 'r/formula', icon: 'functions', perms: JC_ALL, country: 'feat:job-costing.formulas' },   // v1.98.0
+          //JC-PHASE-SETUP
+          { label: 'Features', hint: 'Budget control, line columns, retention, billing methods, contract management …', link: JC + 'setup/features', icon: 'toggle_on', perms: JC_MGR },
+          { label: 'Job Costing setup', hint: 'Job numbers, budget control, accounts, cost lock date', link: JC + 'setup', icon: 'tune', perms: JC_MGR },
+        ] },
+      ] },
+    ],
+  },
+  // ================================================================ v1.83.0 Garage app (workshop management)
+  {
+    title: 'Garage', suite: 'garage', apps: [
+      { key: 'gr-home', label: 'Garage home', icon: 'home', parents: ['zeo-garage'], sections: [
+        { title: 'Overview', items: [
+          { label: 'Workshop dashboard', hint: 'Vehicles in the workshop, approvals, parts, ready for pickup, late, revenue, technicians on the clock', link: GR + 'home', icon: 'speed' },
+        ] },
+      ] },
+      { key: 'gr-workshop', label: 'Workshop', icon: 'car_repair', sections: [
+        { title: 'Front desk', items: [
+          { label: 'Appointments', hint: 'Phone, WhatsApp, online and reminder bookings', link: GR + 'r/appointment', icon: 'event', perms: GR_ALL },
+          { label: 'Job cards', hint: 'The job queue – list or board', link: GR + 'r/job', icon: 'assignment', perms: GR_ALL },
+          { label: 'Waiting for approval', link: GR + 'r/job?status=approval', icon: 'approval', perms: GR_ADV },
+          { label: 'Ready for pickup', link: GR + 'r/job?status=ready', icon: 'directions_car', perms: GR_ALL },
+          { label: 'Vehicles', hint: 'Every vehicle with its service history', link: GR + 'r/vehicle', icon: 'directions_car_filled', perms: GR_ALL },
+          { label: 'Customers', link: MS + 'r/partner', icon: 'diversity_2', perms: [...GR_ALL, 'mst_manager', 'mst_viewer'] },
+        ] },
+        { title: 'Shop floor', items: [
+          { label: 'Inspections', link: GR + 'r/inspection', icon: 'fact_check', perms: GR_ALL, country: 'feat:garage.inspection' },
+          { label: 'Work in progress', link: GR + 'r/job?status=in_progress', icon: 'build', perms: GR_ALL },
+          { label: 'Waiting for parts', link: GR + 'r/job?status=parts', icon: 'inventory', perms: GR_ALL },
+          { label: 'Technician time', link: GR + 'r/time', icon: 'timer', perms: GR_ALL, country: 'feat:garage.clock' },
+        ] },
+        { title: 'Customers', items: [
+          { label: 'Service reminders', link: GR + 'r/reminder', icon: 'notifications_active', perms: GR_ALL, country: 'feat:garage.reminders' },
+          { label: 'Messages (WhatsApp / SMS)', link: GR + 'r/message', icon: 'chat', perms: GR_ALL },
+        ] },
+      ] },
+      { key: 'gr-reports', label: 'Reports', icon: 'summarize', sections: [
+        { title: 'Garage', items: [
+          { label: 'Job queue', link: RC + 'gar-queue', icon: 'view_kanban', perms: GR_ALL },
+          { label: 'Job profitability', link: RC + 'gar-profit', icon: 'trending_up', perms: GR_MGR },
+          { label: 'Technician productivity', link: RC + 'gar-technicians', icon: 'engineering', perms: GR_MGR },
+          { label: 'Insurance claims', link: RC + 'gar-insurance', icon: 'shield', perms: GR_ALL, country: 'feat:garage.insurance' },
+          { label: 'Revenue by job type', link: RC + 'gar-by-type', icon: 'pie_chart', perms: GR_ALL },
+          { label: 'Revenue by labour operation', link: RC + 'gar-by-operation', icon: 'handyman', perms: GR_ALL },
+          { label: 'Parts used on jobs', link: RC + 'gar-parts', icon: 'settings', perms: GR_ALL },
+          { label: 'Service reminders due', link: RC + 'gar-reminders', icon: 'notifications', perms: GR_ALL },
+          { label: 'Customer feedback', link: RC + 'gar-feedback', icon: 'star', perms: GR_ALL },
+        ] },
+      ] },
+      { key: 'gr-setup', label: 'Setup', icon: 'tune', sections: [
+        { title: 'Workshop', items: [
+          { label: 'Technicians', link: GR + 'r/technician', icon: 'engineering', perms: GR_ALL },
+          { label: 'Bays', link: GR + 'r/bay', icon: 'garage', perms: GR_ALL },
+          { label: 'Labour operations', hint: 'Flat-rate hours, usual parts, concern words', link: GR + 'r/service', icon: 'handyman', perms: GR_ALL },
+          { label: 'Service packages', link: GR + 'r/package', icon: 'inventory_2', perms: GR_ALL, country: 'feat:garage.packages' },
+          { label: 'Fleet contracts', link: GR + 'r/fleet', icon: 'local_shipping', perms: GR_ALL, country: 'feat:garage.fleet' },
+          { label: 'Checklists', link: GR + 'r/checklist', icon: 'checklist', perms: GR_ALL, country: 'feat:garage.inspection' },
+          { label: 'Fault codes (DTC)', link: GR + 'r/fault', icon: 'error', perms: GR_ALL, country: 'feat:garage.diagnostics' },
+          { label: 'Makes and models', link: GR + 'r/brand', icon: 'directions_car', perms: GR_ALL },
+          { label: 'Skills', link: GR + 'r/skill', icon: 'school', perms: GR_ALL },
+          { label: 'Message texts', link: GR + 'r/template', icon: 'sms', perms: GR_ALL },
+          { label: 'Parts (items)', link: MS + 'r/item', icon: 'category', perms: [...GR_ALL, 'mst_manager', 'mst_viewer'] },
+          { label: 'Features', link: GR + 'setup/features', icon: 'toggle_on', perms: GR_MGR },
+          { label: 'Garage setup', hint: 'Labour rate, parts store, approvals, invoicing, reminders, WhatsApp, review link', link: GR + 'setup', icon: 'tune', perms: GR_MGR },
         ] },
       ] },
     ],
@@ -1377,10 +1805,14 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'All quotations and orders', link: SL + 'r/order', icon: 'list_alt', perms: SL_ALL },
           { label: 'Waiting for approval', link: SL + 'r/order?status=approval', icon: 'approval', perms: SL_MGR, country: 'feat:sales.approvals' },
           { label: 'On credit hold', link: SL + 'r/order?status=hold', icon: 'block', perms: SL_MGR, country: 'feat:sales.credit' },
+          { label: 'Price agreements', link: SL + 'r/agreement', icon: 'handshake', perms: SL_ALL, country: 'feat:sales.agreements' },   // v1.83.3.1
+          { label: 'Blanket orders', link: SL + 'r/order?kind=blanket', icon: 'inventory', perms: SL_ALL, country: 'feat:sales.blanket' },   // v1.83.3.1
+          { label: 'Orders on hold', link: RC + 'sal-holds', icon: 'pause_circle', perms: SL_ALL, country: 'feat:sales.holds' },   // v1.83.3.1
           { label: 'Customers', link: MS + 'r/partner', icon: 'diversity_2', perms: [...SL_ALL, 'mst_manager', 'mst_viewer'] },
         ] },
         { title: 'Fulfilment and billing', items: [
           { label: 'Deliveries', link: SL + 'r/delivery', icon: 'local_shipping', perms: SL_ALL },
+          { label: 'Pro-forma invoices', link: SL + 'r/proforma', icon: 'request_quote', perms: SL_ALL, country: 'feat:sales.proforma' },   // v1.103.0
           { label: 'Sales invoices', link: SL + 'r/invoice', icon: 'receipt', perms: SL_ALL },
           { label: 'Customer returns', link: SL + 'r/return', icon: 'assignment_return', perms: SL_ALL, country: 'feat:sales.returns' },
           { label: 'Commissions', link: SL + 'r/commission', icon: 'paid', perms: SL_ALL, country: 'feat:sales.commissions' },
@@ -1396,12 +1828,35 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Delivered, not invoiced', link: RC + 'sal-to-invoice', icon: 'receipt_long', perms: SL_ALL },
           { label: 'Quotation conversion', link: RC + 'sal-conversion', icon: 'trending_up', perms: SL_ALL },
           { label: 'Commissions', link: RC + 'sal-commissions', icon: 'paid', perms: SL_MGR, country: 'feat:sales.commissions' },
+          { label: 'Commission statements', link: SL + 'r/comm_statement', icon: 'request_quote', perms: SL_MGR, country: 'feat:sales.commission_plans' },   // v1.83.3.4; v1.101.2 the statements (was a report that does not exist)
+          { label: 'Warranties', link: RC + 'sal-warranties', icon: 'verified', perms: SL_ALL, country: 'feat:sales.warranty' },   // v1.83.3.4
+          { label: 'Sales KPIs', link: RC + 'sal-kpis', icon: 'speed', perms: SL_ALL, country: 'feat:sales.kpis' },   // v1.83.3.4
+          { label: 'Billing milestones', link: RC + 'sal-milestones', icon: 'flag', perms: SL_ALL, country: 'feat:sales.milestones' },   // v1.83.3.3
+          { label: 'Retentions', link: RC + 'sal-retentions', icon: 'lock', perms: SL_ALL, country: 'feat:sales.retentions' },   // v1.83.3.3
+          { label: 'Recurring invoices', link: RC + 'sal-recurring', icon: 'autorenew', perms: SL_ALL, country: 'feat:sales.recurring' },   // v1.83.3.3
+          { label: 'Payment reminders', link: RC + 'sal-dunning', icon: 'mark_email_unread', perms: SL_ALL, country: 'feat:sales.dunning' },   // v1.83.3.3
+          { label: 'Delivery schedule', link: RC + 'sal-schedule', icon: 'event_upcoming', perms: SL_ALL, country: 'feat:sales.schedules' },   // v1.83.3.2
+          { label: 'Available to promise', link: RC + 'sal-atp', icon: 'event_available', perms: SL_ALL, country: 'feat:sales.atp' },   // v1.83.3.2
+          { label: 'Shipments', link: RC + 'sal-shipments', icon: 'local_shipping', perms: SL_ALL },   // v1.83.3.2
+          { label: 'Consignment stock at customers', link: RC + 'sal-consignment', icon: 'store', perms: SL_ALL, country: 'feat:sales.consignment' },   // v1.83.3.2
+          { label: 'Price agreements', link: RC + 'sal-agreements', icon: 'handshake', perms: SL_ALL, country: 'feat:sales.agreements' },   // v1.83.3.1
+          { label: 'Blanket orders', link: RC + 'sal-blankets', icon: 'inventory', perms: SL_ALL, country: 'feat:sales.blanket' },   // v1.83.3.1
+          { label: 'Price history', link: RC + 'sal-price-history', icon: 'history', perms: SL_ALL, country: 'feat:sales.price_history' },   // v1.83.3.1
+          { label: 'Margin simulation', link: RC + 'sal-margin-sim', icon: 'calculate', perms: SL_MGR, country: 'feat:sales.price_history' },   // v1.83.3.1
         ] },
       ] },
       { key: 'sl-setup', label: 'Setup', icon: 'tune', sections: [
         { title: 'Selling', items: [
           { label: 'Price rules and promotions', link: SL + 'r/rule', icon: 'sell', perms: SL_ALL, country: 'feat:sales.price_rules' },
-          { label: 'Price books', hint: 'The shared price lists of Masters', link: SL + 'r/price_book', icon: 'menu_book', perms: SL_ALL },
+          { label: 'Commission plans', link: SL + 'r/commission_plan', icon: 'percent', perms: SL_MGR, country: 'feat:sales.commissions' },   // v1.83.3.4
+          { label: 'Item warranties', link: SL + 'r/itemwarranty', icon: 'verified', perms: SL_ALL, country: 'feat:sales.warranty' },   // v1.83.3.4
+          { label: 'Dunning levels', link: SL + 'r/dunninglevel', icon: 'stairs', perms: SL_ALL, country: 'feat:sales.dunning' },   // v1.83.3.3
+          { label: 'Carriers', link: SL + 'r/carrier', icon: 'local_shipping', perms: SL_ALL, country: 'feat:sales.carriers' },   // v1.83.3.2
+          { label: 'Order types and templates', link: SL + 'r/otype', icon: 'category', perms: SL_ALL, country: 'feat:sales.order_types' },   // v1.83.3.1
+          { label: 'Customers\' item codes', link: SL + 'r/custitem', icon: 'qr_code_2', perms: SL_ALL, country: 'feat:sales.customer_codes' },   // v1.83.3.1
+          { label: 'Hold reasons', link: SL + 'r/holdreason', icon: 'pause_circle', perms: SL_ALL, country: 'feat:sales.holds' },   // v1.83.3.1
+          { label: 'Price changes', link: SL + 'r/pricechange', icon: 'history', perms: SL_ALL, country: 'feat:sales.price_history' },   // v1.83.3.1
+          { label: 'Price books', hint: 'The shared price lists of Masters', link: SL + 'r/price_book', icon: 'menu_book', perms: SL_ALL, country: 'feat:sales.price_books' },
           { label: 'Payment terms', link: SL + 'r/payment_term', icon: 'schedule', perms: SL_ALL },
           { label: 'Items', link: MS + 'r/item', icon: 'category', perms: [...SL_ALL, 'mst_manager', 'mst_viewer'] },
           { label: 'Sales teams', link: SL + 'r/team', icon: 'groups_2', perms: SL_ALL, country: 'feat:sales.commissions' },
@@ -1447,6 +1902,28 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Transfers between accounts', link: GL + 'r/payment?kind=transfer', icon: 'sync_alt', perms: GL_ACC },
           { label: 'Bank statements', hint: 'Match automatically, book charges', link: GL + 'r/statement', icon: 'account_balance', perms: GL_ACC, country: 'feat:accounting.bank_rec' },
           { label: 'Bank reconciliation', link: RC + 'gl-bank-rec', icon: 'rule', perms: GL_ACC },
+          { label: 'Banking home', link: RC + 'gl-banking', icon: 'account_balance', perms: GL_ACC, country: 'feat:accounting.bank_rec' },   // v1.83.2.1
+          { label: 'Bank reconciliation statement', link: RC + 'gl-bank-rec-at', icon: 'rule', perms: GL_ACC, country: 'feat:accounting.bank_rec' },   // v1.83.2.1
+          { label: 'Bank and cash book', link: RC + 'gl-bank-book', icon: 'menu_book', perms: GL_ACC },   // v1.83.2.1
+          { label: 'Daily cash position', link: RC + 'gl-cash-position', icon: 'monitoring', perms: GL_ACC },   // v1.83.2.1
+          { label: 'PDC deposit slips', link: GL + 'r/deposit', icon: 'move_to_inbox', perms: GL_ACC, country: 'feat:accounting.pdc_slips' },   // v1.83.2.1
+          { label: 'Post-dated cheques register', link: RC + 'gl-pdc-register', icon: 'event', perms: GL_ACC, country: 'feat:accounting.pdc' },   // v1.83.2.1
+          { label: 'Returned cheques', link: RC + 'gl-bounced', icon: 'assignment_return', perms: GL_ACC, country: 'feat:accounting.pdc' },   // v1.83.2.1
+          { label: 'Cheque register', link: RC + 'gl-cheque-register', icon: 'receipt', perms: GL_ACC, country: 'feat:accounting.bank_accounts' },   // v1.83.2.1
+          { label: 'Petty cash top-ups', link: GL + 'r/topup', icon: 'local_atm', perms: GL_ALL, country: 'feat:accounting.petty_cash' },   // v1.83.2.1
+          { label: 'Cash counts', link: GL + 'r/cashcount', icon: 'calculate', perms: GL_ACC, country: 'feat:accounting.petty_cash' },   // v1.83.2.1
+          { label: 'Card and gateway settlements', link: GL + 'r/settlement', icon: 'credit_card', perms: GL_ACC, country: 'feat:accounting.card_settlements' },   // v1.83.2.1
+          { label: 'IBAN changes', link: GL + 'r/ibanchange', icon: 'verified_user', perms: GL_ACC, country: 'feat:accounting.bank_accounts' },   // v1.83.2.1
+          { label: 'Cash forecast', link: RC + 'gl-cash-forecast', icon: 'query_stats', perms: GL_ALL, country: 'feat:accounting.cash_forecast' },   // v1.83.2.3
+          { label: 'Cash forecast items', link: RC + 'gl-cash-forecast-items', icon: 'list', perms: GL_ALL, country: 'feat:accounting.cash_forecast' },   // v1.83.2.3
+          { label: 'Cash forecasts', link: GL + 'r/cashforecast', icon: 'insights', perms: GL_ALL, country: 'feat:accounting.cash_forecast' },   // v1.83.2.3
+          { label: 'Forecast entries', link: GL + 'r/fcentry', icon: 'edit_calendar', perms: GL_ACC, country: 'feat:accounting.cash_forecast' },   // v1.83.2.3
+          { label: 'Loans', link: GL + 'r/loan', icon: 'savings', perms: GL_ALL, country: 'feat:accounting.loans' },   // v1.83.2.2
+          { label: 'Loan maturity', link: RC + 'gl-loan-maturity', icon: 'event_note', perms: GL_ALL, country: 'feat:accounting.loans' },   // v1.83.2.2
+          { label: 'Loans against the ledger', link: RC + 'gl-loan-tie', icon: 'rule', perms: GL_ACC, country: 'feat:accounting.loans' },   // v1.83.2.2
+          { label: 'Fixed deposits', link: GL + 'r/deposit_fd', icon: 'lock_clock', perms: GL_ALL, country: 'feat:accounting.fixed_deposits' },   // v1.83.2.2
+          { label: 'Bank facilities', link: GL + 'r/facility', icon: 'account_balance', perms: GL_ALL, country: 'feat:accounting.facilities' },   // v1.83.2.2
+          { label: 'Letters of credit and guarantee', link: GL + 'r/lclg', icon: 'verified', perms: GL_ALL, country: 'feat:accounting.facilities' },   // v1.83.2.2
         ] },
       ] },
       { key: 'gl-books', label: 'Books', icon: 'menu_book', sections: [
@@ -1454,6 +1931,16 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Journal entries', link: GL + 'r/entry', icon: 'edit_note', perms: GL_ALL },
           { label: 'Recurring entries', link: GL + 'r/recurring', icon: 'event_repeat', perms: GL_ACC, country: 'feat:accounting.recurring' },
           { label: 'Journals from other apps', hint: 'Payroll, inventory, property … waiting to be posted', link: GL + 'r/journal?kind=outbox', icon: 'move_to_inbox', perms: GL_ACC },
+          { label: 'Allocations', link: GL + 'r/allocrule', icon: 'call_split', perms: GL_ACC, country: 'feat:accounting.allocations' },   // v1.83.1.2
+          { label: 'Journal templates', link: GL + 'r/jtemplate', icon: 'content_copy', perms: GL_ACC, country: 'feat:accounting.journal_templates' },   // v1.83.1.2
+          { label: 'Prepayments and accruals', link: GL + 'r/schedule', icon: 'event_repeat', perms: GL_ACC, country: 'feat:accounting.schedules' },   // v1.83.1.2
+          { label: 'Netting', link: GL + 'r/netting', icon: 'handshake', perms: GL_ACC, country: 'feat:accounting.netting' },   // v1.83.1.2
+          { label: 'Write-offs', link: GL + 'r/writeoff', icon: 'remove_circle', perms: GL_ACC, country: 'feat:accounting.writeoffs' },   // v1.83.1.2
+          { label: 'Month-end checklist', link: GL + 'r/closetask', icon: 'fact_check', perms: GL_ACC, country: 'feat:accounting.close_checklist' },   // v1.83.1.2
+          { label: 'Asset revaluations', link: GL + 'r/assetreval', icon: 'trending_up', perms: GL_ACC, country: 'feat:accounting.asset_gl' },   // v1.83.1.3
+          { label: 'Inter-company charges', link: GL + 'r/iccharge', icon: 'swap_horiz', perms: GL_ACC, country: 'feat:accounting.intercompany' },   // v1.83.1.3
+          { label: 'Leases (IFRS 16)', link: GL + 'r/lease', icon: 'apartment', perms: GL_ACC, country: 'feat:accounting.leases' },   // v1.83.1.4
+          { label: 'Expected credit loss (IFRS 9)', link: GL + 'r/ecl', icon: 'gpp_maybe', perms: ['gl_manager'], country: 'feat:accounting.ecl' },   // v1.83.1.4
         ] },
         { title: 'Tax', items: [
           { label: 'VAT returns', hint: 'VAT 201 by emirate; file and clear', link: GL + 'r/vat', icon: 'percent', perms: GL_ACC },
@@ -1485,9 +1972,24 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Trial balance – account group summary', hint: 'One line per account group', link: RC + 'gl-tb-group-summary', icon: 'summarize', perms: GL_ALL },
           { label: 'Budget against actual by month', hint: 'Per account, cost centre and month; by branch', link: RC + 'gl-budget-monthly', icon: 'stacked_bar_chart', perms: GL_ALL, country: 'feat:accounting.budgets' },
           { label: 'Financial ratios', hint: 'Liquidity, profitability, leverage, efficiency', link: RC + 'gl-ratios', icon: 'percent', perms: GL_ALL },
+          { label: 'Exchange revaluation', link: RC + 'gl-revaluation', icon: 'currency_exchange', perms: GL_ACC, country: 'feat:accounting.multi_currency' },   // v1.83.2.4
+          { label: 'Ageing in both currencies', link: RC + 'gl-ageing-fx', icon: 'hourglass_bottom', perms: GL_ALL, country: 'feat:accounting.currencies' },   // v1.83.2.4
+          { label: 'Trial balance in the reporting currency', link: RC + 'gl-tb-reporting', icon: 'balance', perms: GL_ALL, country: 'feat:accounting.currencies' },   // v1.83.2.4
+          { label: 'Profit and loss by dimension', link: RC + 'gl-pl-dimension', icon: 'category', perms: GL_ALL, country: 'feat:accounting.dimensions' },   // v1.83.1
+          { label: 'Report by hierarchy', link: RC + 'gl-hierarchy', icon: 'account_tree', perms: GL_ALL, country: 'feat:accounting.hierarchies' },   // v1.83.1
+          { label: 'Trial balance with audit adjustments', link: RC + 'gl-tb-audit', icon: 'fact_check', perms: GL_ALL, country: 'feat:accounting.audit_period' },   // v1.83.1.2
+          { label: 'Statement of changes in equity', link: RC + 'gl-equity', icon: 'pie_chart', perms: GL_ALL },   // v1.83.1.2
+          { label: 'Budget against actual and commitments', link: RC + 'gl-budget-control', icon: 'savings', perms: GL_ALL, country: 'feat:accounting.budget_versions' },   // v1.83.1.3
+          { label: 'Fixed asset register against the ledger', link: RC + 'gl-asset-tie', icon: 'inventory_2', perms: GL_ALL, country: 'feat:accounting.asset_gl' },   // v1.83.1.3
+          { label: 'Inter-company balances', link: RC + 'gl-ic-balances', icon: 'swap_horiz', perms: GL_ALL, country: 'feat:accounting.intercompany' },   // v1.83.1.3
+          { label: 'Consolidated trial balance', link: RC + 'gl-consolidation', icon: 'account_balance', perms: GL_ALL, country: 'feat:accounting.consolidation' },   // v1.83.1.3
+          { label: 'Trial balance by book', link: RC + 'gl-tb-book', icon: 'library_books', perms: GL_ALL, country: 'feat:accounting.parallel_books' },   // v1.83.1.4
+          { label: 'Balance confirmations', link: RC + 'gl-confirmations', icon: 'mark_email_read', perms: GL_ALL },   // v1.83.1.4
+          { label: 'Financial statements pack', link: RC + 'gl-statements-pack', icon: 'library_books', perms: GL_ALL, country: 'feat:accounting.statement_notes' },   // v1.83.1.4
+          { label: 'Lease liabilities', link: RC + 'gl-lease-maturity', icon: 'apartment', perms: GL_ALL, country: 'feat:accounting.leases' },   // v1.83.1.4
         ] },
         { title: 'Designed statements', items: [   // v1.79.4 financial report designer
-          { label: 'Financial report designer', hint: 'Statements laid out to the customer\'s requirement – open a design, then "Open the report"', link: GL + 'r/finreport', icon: 'design_services', perms: GL_ALL },
+          { label: 'Financial report designer', hint: 'Statements laid out to the customer\'s requirement – open a design, then "Open the report"', link: GL + 'r/finreport', icon: 'design_services', perms: GL_ALL, country: 'feat:accounting.report_designer' },
         ] },
         { title: 'Tax and checks', items: [
           { label: 'VAT 201', link: RC + 'gl-vat201', icon: 'percent', perms: GL_ACC },
@@ -1500,13 +2002,27 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Ledger', items: [
           { label: 'Chart of accounts', link: GL + 'r/account', icon: 'account_tree', perms: GL_ALL },
           { label: 'Journals and bank accounts', link: GL + 'r/journal', icon: 'menu_book', perms: GL_ALL },
+          { label: 'Bank connections', hint: 'Host-to-host with your bank; Open Finance', link: GL + 'r/channel', icon: 'sync_alt', perms: GL_ALL, country: 'feat:accounting.bank_channels' },   // v1.101.2 (#231)
           { label: 'Taxes (VAT)', link: GL + 'r/tax', icon: 'percent', perms: GL_ALL },
           { label: 'Cost centres', link: GL + 'r/costcentre', icon: 'hub', perms: GL_ALL, country: 'feat:accounting.cost_centres' },
           { label: 'Budgets', link: GL + 'r/budget', icon: 'insights', perms: GL_ALL, country: 'feat:accounting.budgets' },
-          { label: 'Financial report designer', link: GL + 'r/finreport', icon: 'design_services', perms: ['gl_manager'], alias: true },   // v1.79.4
+          { label: 'Financial report designer', link: GL + 'r/finreport', icon: 'design_services', perms: ['gl_manager'], alias: true, country: 'feat:accounting.report_designer' },   // v1.79.4
           { label: 'Exchange rates', link: GL + 'r/fxrate', icon: 'currency_exchange', perms: GL_ALL, country: 'feat:accounting.multi_currency' },
+          { label: 'Currencies', link: GL + 'r/currency', icon: 'payments', perms: GL_ALL, country: 'feat:accounting.currencies' },   // v1.83.2.4
+          { label: 'Customers\' and suppliers\' currencies', link: GL + 'r/partnercur', icon: 'currency_exchange', perms: GL_ALL, country: 'feat:accounting.currencies' },   // v1.83.2.4
           { label: 'Financial years and periods', hint: 'Year start, period dates, module locks, year end, reopen', link: GL + 'r/year', icon: 'calendar_month', perms: GL_ALL },
-          { label: 'Posting rights by user', hint: 'Locked periods, periods back and ahead, date range, modules (v1.79.3)', link: GL + 'r/postright', icon: 'lock_person', perms: ['gl_manager', 'gl_accountant'] },
+          { label: 'Posting rights by user', hint: 'Locked periods, periods back and ahead, date range, modules (v1.79.3)', link: GL + 'r/postright', icon: 'lock_person', perms: ['gl_manager', 'gl_accountant'], country: 'feat:accounting.period_locks' },
+          { label: 'Dimensions', link: GL + 'r/dimtype', icon: 'category', perms: GL_ALL, country: 'feat:accounting.dimensions' },   // v1.83.1
+          { label: 'Dimension values', link: GL + 'r/dimvalue', icon: 'label', perms: GL_ALL, country: 'feat:accounting.dimensions' },   // v1.83.1
+          { label: 'Cross-validation rules', link: GL + 'r/dimcheck', icon: 'rule', perms: GL_ACC, country: 'feat:accounting.dimensions' },   // v1.83.1
+          { label: 'Reporting hierarchies', link: GL + 'r/hierarchy', icon: 'account_tree', perms: GL_ALL, country: 'feat:accounting.hierarchies' },   // v1.83.1
+          { label: 'Statistical accounts', link: GL + 'r/statacc', icon: 'straighten', perms: GL_ACC, country: 'feat:accounting.allocations' },   // v1.83.1.2
+          { label: 'Budget versions', link: GL + 'r/budgetv', icon: 'savings', perms: GL_ALL, country: 'feat:accounting.budget_versions' },   // v1.83.1.3
+          { label: 'Inter-company companies', link: GL + 'r/iclink', icon: 'domain', perms: ['gl_manager'], country: 'feat:accounting.intercompany' },   // v1.83.1.3
+          { label: 'Consolidation groups', link: GL + 'r/consgroup', icon: 'workspaces', perms: ['gl_manager'], country: 'feat:accounting.consolidation' },   // v1.83.1.3
+          { label: 'Opening balances', link: GL + 'r/opening', icon: 'upload_file', perms: ['gl_manager'], country: 'feat:accounting.opening_import' },   // v1.83.1.4
+          { label: 'Banks', link: GL + 'r/bank', icon: 'account_balance', perms: GL_ALL, country: 'feat:accounting.bank_accounts' },   // v1.83.2.1
+          { label: 'Bank rules', link: GL + 'r/bankrule', icon: 'rule_settings', perms: GL_ACC, country: 'feat:accounting.bank_import' },   // v1.83.2.1
           { label: 'Features', hint: 'Standard features on; switch on currencies, PDC, bank reconciliation, budgets …', link: GL + 'setup/features', icon: 'toggle_on', perms: ['gl_manager'] },
           { label: 'Accounting setup', hint: 'Currency, year start, VAT, TRN, lock date, account roles', link: GL + 'setup', icon: 'tune', perms: ['gl_manager'] },
         ] },
@@ -1526,34 +2042,34 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'am-register', label: 'Register', icon: 'inventory_2', sections: [
         { title: 'Assets', items: [
           { label: 'Assets', hint: 'Check out, move, transfer, reserve, dispose', link: AM + 'r/asset', icon: 'inventory_2' },
-          { label: 'Reservations', hint: 'Bookings of pool assets', link: AM + 'r/reservation', icon: 'event_available' },
+          { label: 'Reservations', hint: 'Bookings of pool assets', link: AM + 'r/reservation', icon: 'event_available', country: 'feat:assets.reservations' },
           { label: 'Movements', hint: 'Check-outs, check-ins, moves, transfers', link: AM + 'r/movement', icon: 'swap_horiz', perms: AST_ALL },
           { label: 'Print labels', hint: 'QR and barcode labels (PDF)', link: AM + 'labels', icon: 'qr_code_2', perms: AST_ALL },
         ] },
       ] },
       { key: 'am-maint', label: 'Maintenance', icon: 'build', sections: [
         { title: 'Maintenance', items: [
-          { label: 'Work orders', hint: 'Preventive, corrective and breakdown work', link: AM + 'r/work_order', icon: 'construction', perms: AST_MNT },
-          { label: 'Maintenance calendar', hint: 'Planned work by day', link: AM + 'calendar', icon: 'calendar_month', perms: AST_MNT },
-          { label: 'Maintenance plans', hint: 'Recurring by date or meter', link: AM + 'r/plan', icon: 'event_repeat', perms: AST_MNT },
+          { label: 'Work orders', hint: 'Preventive, corrective and breakdown work', link: AM + 'r/work_order', icon: 'construction', perms: AST_MNT, country: 'feat:assets.maintenance' },
+          { label: 'Maintenance calendar', hint: 'Planned work by day', link: AM + 'calendar', icon: 'calendar_month', perms: AST_MNT, country: 'feat:assets.maintenance' },
+          { label: 'Maintenance plans', hint: 'Recurring by date or meter', link: AM + 'r/plan', icon: 'event_repeat', perms: AST_MNT, country: 'feat:assets.maintenance' },
         ] },
       ] },
       { key: 'am-desk', label: 'Helpdesk', icon: 'support_agent', sections: [
         { title: 'Helpdesk', items: [
-          { label: 'Tickets', hint: 'Breakdowns, complaints, incidents with SLA', link: AM + 'r/ticket', icon: 'support_agent' },
+          { label: 'Tickets', hint: 'Breakdowns, complaints, incidents with SLA', link: AM + 'r/ticket', icon: 'support_agent', country: 'feat:assets.helpdesk' },
         ] },
       ] },
       { key: 'am-parts', label: 'Spare parts', icon: 'inventory', sections: [
         { title: 'Spare parts', items: [
-          { label: 'Spare parts', hint: 'Parts and consumables, minimum stock', link: AM + 'r/part', icon: 'inventory', perms: AST_STORE },
+          { label: 'Spare parts', hint: 'Parts and consumables, minimum stock', link: AM + 'r/part', icon: 'inventory', perms: AST_STORE, country: 'feat:assets.spare_parts' },
           { label: 'Item master', hint: 'Goods, services, spare parts, consumables, charges – one list for every app', link: MS + 'r/item', icon: 'category', perms: [...AST_ALL, 'mst_manager', 'mst_viewer'] },   // v1.43.0
           { label: 'Units of measure', link: MS + 'r/uom', icon: 'straighten', perms: [...AST_ALL, 'mst_manager'] },   // v1.43.0
           { label: 'Stores and locations (shared)', hint: 'One list of sites, rooms and stores for every app – Inventory will use it too', link: MS + 'r/location', icon: 'warehouse', perms: [...AST_ALL, 'mst_manager', 'mst_viewer'] },   // v1.67.4 (masters)
           { label: 'Stock valuation', hint: 'Value of the stock by item – average, FIFO or standard cost', link: MS + 'valuation', icon: 'price_check', perms: ['ast_manager', 'mst_manager', 'mst_viewer'] },   // v1.44.0
           { label: 'Business partners', hint: 'Customers, suppliers and contractors shared by every app', link: MS + 'r/partner', icon: 'diversity_2', perms: [...AST_ALL, 'mst_manager', 'mst_viewer'] },   // v1.42.0
-          { label: 'Stock movements', hint: 'Receipts, issues, transfers', link: AM + 'r/stock_move', icon: 'sync_alt', perms: AST_STORE },
-          { label: 'Part requests', hint: 'Technicians ask the store', link: AM + 'r/part_request', icon: 'assignment', perms: AST_STORE },
-          { label: 'Stock counts', hint: 'Physical count of a store', link: AM + 'r/stock_count', icon: 'fact_check', perms: AST_STORE },
+          { label: 'Stock movements', hint: 'Receipts, issues, transfers', link: AM + 'r/stock_move', icon: 'sync_alt', perms: AST_STORE, country: 'feat:assets.spare_parts' },
+          { label: 'Part requests', hint: 'Technicians ask the store', link: AM + 'r/part_request', icon: 'assignment', perms: AST_STORE, country: 'feat:assets.spare_parts' },
+          { label: 'Stock counts', hint: 'Physical count of a store', link: AM + 'r/stock_count', icon: 'fact_check', perms: AST_STORE, country: 'feat:assets.spare_parts' },
         ] },
       ] },
       { key: 'am-verify', label: 'Counts', icon: 'fact_check', sections: [
@@ -1565,7 +2081,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'am-finance', label: 'Finance', icon: 'account_balance', sections: [
         { title: 'Fixed assets', items: [
           { label: 'Depreciation runs', hint: 'Calculate, post, export the journal', link: AM + 'r/depreciation', icon: 'trending_down', perms: AST_FIN },
-          { label: 'Capital costs (CWIP)', hint: 'Costs of assets under construction', link: AM + 'r/capital_cost', icon: 'construction', perms: AST_FIN },
+          { label: 'Capital costs (CWIP)', hint: 'Costs of assets under construction', link: AM + 'r/capital_cost', icon: 'construction', perms: AST_FIN, country: 'feat:assets.capital_costs' },
+          { label: 'Part disposals', hint: 'Part of an asset sold or scrapped', link: AM + 'r/part_disposal', icon: 'call_split', perms: AST_FIN },   // v1.105.6
+          { label: 'Meter readings', hint: 'Hours and km of assets depreciated by use', link: AM + 'r/reading', icon: 'speed', perms: AST_FIN },   // v1.105.6
         ] },
       ] },
       { key: 'am-reports', label: 'Reports', icon: 'summarize', sections: [
@@ -1575,6 +2093,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Reservations', link: RC + 'ast-reservation', icon: 'event_available', perms: AST_ALL },
           { label: 'Asset counts', link: RC + 'ast-audit', icon: 'fact_check', perms: AST_ALL },
           { label: 'Depreciation runs', link: RC + 'ast-depreciation', icon: 'trending_down', perms: AST_FIN },
+          { label: 'Fixed-asset schedule', hint: 'Cost, depreciation and book value by category – the note to the accounts', link: RC + 'ast-schedule', icon: 'table_chart', perms: AST_FIN },   // v1.105.6
+          { label: 'Depreciation forecast', hint: 'Month by month for the period ahead', link: RC + 'ast-forecast', icon: 'query_stats', perms: AST_FIN },   // v1.105.6
           { label: 'Work orders', link: RC + 'ast-work-order', icon: 'construction', perms: AST_MNT },
           { label: 'Tickets', link: RC + 'ast-ticket', icon: 'support_agent', perms: AST_DESK },
           { label: 'Spare parts', link: RC + 'ast-part', icon: 'inventory', perms: AST_STORE },
@@ -1585,15 +2105,41 @@ export const MAIN_GROUPS: MenuGroup[] = [
         { title: 'Setup', items: [
           { label: 'Locations', hint: 'Sites, buildings, floors, rooms, stores', link: AM + 'r/location', icon: 'place', perms: AST_ALL },
           { label: 'Categories', hint: 'Depreciation rules and accounts', link: AM + 'r/category', icon: 'category', perms: ['ast_manager', 'ast_finance'] },
-          { label: 'Teams', hint: 'Support and maintenance teams', link: AM + 'r/team', icon: 'groups', perms: ['ast_manager', 'ast_maint_planner', 'ast_helpdesk'] },
-          { label: 'Activity types', hint: 'Maintenance activities and checklists', link: AM + 'r/activity', icon: 'checklist', perms: ['ast_manager', 'ast_maint_planner'] },
-          { label: 'SLA rules', hint: 'Helpdesk response and fix times', link: AM + 'r/sla', icon: 'timer', perms: ['ast_manager', 'ast_helpdesk'] },
+          { label: 'Teams', hint: 'Support and maintenance teams', link: AM + 'r/team', icon: 'groups', perms: ['ast_manager', 'ast_maint_planner', 'ast_helpdesk'], country: 'feat:assets.helpdesk|maintenance' },
+          { label: 'Activity types', hint: 'Maintenance activities and checklists', link: AM + 'r/activity', icon: 'checklist', perms: ['ast_manager', 'ast_maint_planner'], country: 'feat:assets.maintenance' },
+          { label: 'SLA rules', hint: 'Helpdesk response and fix times', link: AM + 'r/sla', icon: 'timer', perms: ['ast_manager', 'ast_helpdesk'], country: 'feat:assets.helpdesk' },
           { label: 'Import and mailbox', hint: 'Excel upload of assets and parts; e-mail to ticket', link: AM + 'import', icon: 'upload_file', perms: ['ast_manager', 'ast_coordinator', 'ast_storekeeper'] },
           { label: 'Asset Management setup', hint: 'Industry pack, settings, links, roles', link: AM + 'setup', icon: 'tune', perms: ['ast_manager'] },
         ] },
         { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
           { label: 'Approval rules', hint: 'Who approves the records of Asset Management', link: M + 'automation/app/assets/approvals', icon: 'approval', perms: FLOW_APR },
           { label: 'Notifications', hint: 'What Asset Management sends by e-mail and notification', link: M + 'automation/app/assets/notifications', icon: 'notifications', perms: FLOW_NTF },
+        ] },
+      ] },
+    ],
+  },
+  // ================================================================ v1.105.0 Documents app (the Document Center, an app of its own)
+  {
+    title: 'Documents', suite: 'documents', apps: [
+      { key: 'dc-docs', label: 'Documents', icon: 'folder_copy', parents: ['documents'], sections: [
+        { title: 'Documents', items: [
+          { label: 'Folders', hint: 'Every document in one folder tree – your own folders and those of employees, projects, partners … when those apps are on', link: M + 'documents', icon: 'folder_copy' },
+          { label: 'Search', hint: 'By number, title, category, content and the fields of a document', link: DC + 'search', icon: 'search' },
+          { label: 'Waiting for me', hint: 'Documents to review, approve or sign, and documents sent to you', link: DC + 'inbox', icon: 'inbox' },
+          { label: 'Expiry and renewal', hint: 'Documents expiring, with their reminders', link: DC + 'expiry', icon: 'event_busy' },
+          { label: 'Correspondence', hint: 'Incoming and outgoing letters with their registers', link: DC + 'corr', icon: 'mail' },
+          { label: 'Checklists', hint: 'The documents each employee, project or site must have', link: DC + 'checklists', icon: 'checklist' },
+          { label: 'Upload links', hint: 'Ask someone outside the company to upload a document', link: DC + 'requests', icon: 'upload_file' },
+          { label: 'Templates', hint: 'Letters and documents made from a template', link: DC + 'templates', icon: 'description' },
+          { label: 'Signatures', hint: 'Documents sent for e-signature', link: DC + 'signatures', icon: 'draw' },
+          { label: 'Trash', link: DC + 'trash', icon: 'delete' },
+        ] },
+        { title: 'Overview', items: [
+          { label: 'Overview', hint: 'Documents by category, status and expiry', link: DC + 'overview', icon: 'analytics' },
+        ] },
+        { title: 'Setup', items: [
+          { label: 'Settings', hint: 'Categories, numbering, workflows, fields, industry packs', link: DC + 'settings', icon: 'tune', perms: ['manage_dms'] },
+          { label: 'Retention', hint: 'Reviews, legal holds, archive and disposal registers', link: DC + 'retention', icon: 'inventory', perms: ['manage_dms'] },
         ] },
       ] },
     ],
@@ -1729,6 +2275,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             // post journals too); with Payroll it stays in Payroll › Accounting
             { label: 'Accounting integration', hint: 'Accounting app, account mapping and journals of the apps that post to accounting; close the books (books closed up to)', link: M + 'salary-options/accounting', icon: 'account_balance_wallet', perms: ['view_accounting', 'post_accounting', 'manage_accounting'], country: '!app:payroll,app:hrms|assets|property' },
             { label: 'Print templates', hint: 'Designs of every printed document', link: M + 'settings/print-templates', icon: 'print', perms: ['*admin', 'manage_printtemplate'] },   // v1.62.0 print
+            { label: 'Field access', hint: 'Hide a field, or show it read only, for chosen users or roles – any screen of any app', link: M + 'settings/field-access', icon: 'visibility_off', perms: ['*admin'] },   // v1.105.2
             { label: 'AI settings', hint: 'Built-in (free) or an external AI for Ask ZEO and documents', link: M + 'settings/ai-settings', icon: 'smart_toy', perms: ['*admin'] },   // v1.16.0
             { label: 'Ask ZEO', hint: 'What Ask ZEO may do, its use this month, who asked what and every change made via Ask ZEO', link: M + 'settings/ask-zeo', icon: 'forum', perms: ['*admin'] },   // v1.71.0
           ] },
@@ -1784,10 +2331,12 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Bank-detail changes', hint: 'Changes of bank accounts waiting for a second person', link: M + 'settings/bank-changes', icon: 'account_balance', perms: ['approve_bank_change', 'change_employeebankdetail'], country: 'app:hrms' },   // v1.67.3 (apps)   // v1.62.0
           ] },
         { title: 'Administration', items: [   // v1.52.0
-            { label: 'Setup guide', hint: 'A new company step by step to the first payroll – readiness check', link: M + 'settings/setup-guide', icon: 'checklist', perms: ['zeo_company_admin'], country: 'app:hrms' },   // v1.67.3 (apps) the HR setup   // v1.56.0
+            { label: 'Setup of the apps', hint: 'The setup wizard of every app in order – what is finished, what is still open', link: M + 'settings/app-setup', icon: 'checklist', perms: ['zeo_company_admin'] },   // v1.102.0 every app's wizard (the HR guide moved to HR › Setup)   // v1.67.3 (apps) the HR setup   // v1.56.0
+            { label: 'Integrations', hint: 'Hand documents to Odoo, Zoho, Business Central, Sage or any software – status comes back', link: M + 'settings/integrations', icon: 'hub', perms: ['zeo_company_admin'] },   // v1.102.0
             { label: 'API keys and webhooks', hint: 'Let other systems read ZEO and hear about changes', link: M + 'settings/api-keys-webhooks', icon: 'webhook', perms: ['zeo_company_admin'] },
             { label: 'Data workbook', hint: 'Load a company from one Excel workbook – template, check, load in the background, history', link: M + 'settings/data-workbook', icon: 'upload_file', perms: ['zeo_company_admin'] },   // v1.62.0 workbook
             { label: 'Import history', hint: 'Every import from a file – undo an import', link: M + 'settings/import-history', icon: 'history', perms: ['zeo_company_admin'] },
+            { label: 'Export data', hint: 'All the company’s history from a date to today, as Excel or CSV files another software can import', link: M + 'zeo-masters/r/data_export', icon: 'cloud_download', perms: ['zeo_company_admin'] },   // v1.105.8 the Property team's 1.105.4 Export data (it was only in their built file)
             { label: 'Custom modules', hint: 'Your own registers and their Blueprint – states and who moves a record', link: M + 'settings/custom-modules', icon: 'widgets', perms: ['zeo_company_admin'] },   // v1.67.26 (item 237)
             { label: 'Developer mode', hint: 'Switch on ZEO Developer – formulas, scripts and packages for this company', link: M + 'settings/developer-mode', icon: 'code', perms: ['zeo_company_admin'], country: '!dev:on' },   // v1.74.0 ZEO Developer
             { label: 'Developer', hint: 'Scripts, rate tables, reports, print layouts, scheduled calculations, demo apps, packages, approvals, run log', link: M + 'settings/developer', icon: 'code', perms: ['zeo_company_admin'], country: 'dev:on' },   // v1.74.0 ZEO Developer
@@ -1795,6 +2344,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Custom domain', hint: 'Open ZEO at your own address, e.g. hr.yourcompany.com', link: M + 'settings/custom-domain', icon: 'language', perms: ['zeo_company_admin'] },   // v1.67.26 (item 237)
             { label: 'Data retention and privacy', hint: 'Anonymise employees who left; export all data about a person', link: M + 'settings/data-retention', icon: 'privacy_tip', perms: ['zeo_company_admin'] },   // v1.53.0
             { label: 'Log and history retention', hint: 'How long logs and history are kept – preview, Clean now, nightly job, archive', link: M + 'settings/history-retention', icon: 'cleaning_services', perms: ['zeo_company_admin', 'clean_history'] },   // v1.62.0
+            { label: 'Archive and delete', hint: 'Archive old paid documents, closed orders, payroll, punches, expired documents and logs – Excel and files in a ZIP, restore, delete later', link: M + 'settings/archive', icon: 'inventory', perms: ['zeo_company_admin', 'clean_history'] },   // v1.105.7
             { label: 'Test company', hint: 'A company with this setup and no data, to try changes and train', link: M + 'settings/test-company', icon: 'science', perms: ['zeo_company_admin'] },   // v1.53.0
             { label: 'System health', hint: 'Database, background jobs, scheduler, e-mail, storage, backups, licence', link: M + 'settings/system-health', icon: 'monitor_heart', perms: ['zeo_company_admin'] },
           ] },
@@ -1811,6 +2361,31 @@ export const MAIN_GROUPS: MenuGroup[] = [
   },
 ];
 
+/** v1.105.4 a Reports home in every app (as HR's): its reports by section, search, favourites and recently run – the first item of the
+ *  app's Reports menu. Shown to whoever may see one of the app's reports (the union of their rights). */
+export const REPORT_HOME_SUITES: Suite[] = [];
+/** v1.105.4 the suite of an app of the app kit (its address) – for the app's own dashboards */
+export const SUITE_OF_APP: Record<string, string> = { 'zeo-ledger': 'accounting', 'zeo-sales': 'sales', 'zeo-purchase': 'purchase', 'zeo-inventory': 'inventory',
+  'zeo-manufacturing': 'manufacturing', 'zeo-garage': 'garage', 'zeo-job-costing': 'jobcosting', 'zeo-pos': 'pos', 'zeo-crm': 'crm', 'zeo-property': 'property',
+  'zeo-maintenance': 'maintenance', 'zeo-assets': 'assets' };
+/** v1.105.4 the place of a suite's dashboards (the key of the dashboards' defaults) */
+export const DASH_PLACE_OF_SUITE: Record<string, string> = { accounting: 'ledger', jobcosting: 'job-costing' };
+for (const g of MAIN_GROUPS) {
+  const suite = g.suite;
+  if (!suite || ['hrms', 'common', 'settings', 'documents', 'people'].includes(suite)) { continue; }
+  const rep = g.apps.find(a => a.key.endsWith('-reports'));
+  if (!rep || !rep.sections) { continue; }
+  const items = g.apps.flatMap(a => (a.sections || []).flatMap(x => x.items)).filter(i => !i.alias && (i.link || '').startsWith(RC));
+  if (!items.length) { continue; }
+  const open = items.some(i => !i.perms || !i.perms.length);
+  const perms = open ? undefined : Array.from(new Set(items.flatMap(i => i.perms || [])));
+  rep.sections.unshift({ title: 'Overview', items: [
+    { label: 'Reports home', hint: 'Every report of the app by section – search, favourites and recently run', link: M + 'report-options/home/' + suite, icon: 'home', perms },
+    // v1.105.4 the app's dashboards: design cards from its reports (numbers, charts, tables) and choose the one that opens first
+    { label: 'Dashboards', hint: 'Dashboards made of report cards – design your own and make it the default', link: M + 'report-options/dashboards/' + suite, icon: 'space_dashboard', perms },
+  ] });
+  REPORT_HOME_SUITES.push(suite);
+}
 export const ALL_APPS: MenuApp[] = MAIN_GROUPS.flatMap(g => g.apps);
 
 function clean(url: string): string { return (url || '').split('?')[0].split('#')[0].replace(/\/+$/, ''); }
@@ -1847,8 +2422,12 @@ function reportOwner(u: string): MenuApp | null {
   if (!u.startsWith(RC)) { return null; }
   const key = u.slice(RC.length);
   const pre = Object.keys(REPORT_OWNER).find(p => key.startsWith(p));
-  if (!pre) { return null; }
-  return ALL_APPS.find(a => (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === RC + REPORT_OWNER[pre]))) || null;
+  if (pre) { return ALL_APPS.find(a => (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === RC + REPORT_OWNER[pre]))) || null; }
+  // v1.105.2 a report that is not in its app's menu (Property has 45 reports, 21 in the menu) opened in the HR Reports menu and under the
+  // HR setup pop-up: it belongs to the app whose menu has reports with the same prefix (prop-, sal-, pur- …)
+  const p2 = key.split('-')[0] + '-';
+  if (p2.length < 3) { return null; }
+  return ALL_APPS.find(a => (a.sections || []).some(x => x.items.some(i => !i.alias && (i.link || '').startsWith(RC + p2)))) || null;
 }
 export function urlSuites(url: string): string[] {
   const u = clean(url); const out = new Set<string>();
@@ -1861,9 +2440,13 @@ export function urlSuites(url: string): string[] {
   }
   return Array.from(out);
 }
+let ownerAsk = false;
+/** v1.105.4 the app a report belongs to by the menus (not the app the user is in) – for an app's Reports home */
+export function reportApp(url: string): MenuApp | null { ownerAsk = true; try { return appForUrl(url); } finally { ownerAsk = false; } }
 export function appForUrl(url: string): MenuApp | null {
   const u = clean(url);
-  if (dashKeepKey && isReportUrl(u)) { const k = ALL_APPS.find(a => a.key === dashKeepKey); if (k) { return k; } }   // v1.40.1
+  // v1.40.1; v1.105.4 an app's Reports home (and the app of a report asked by that home) is never kept in Home
+  if (dashKeepKey && isReportUrl(u) && !/\/report-options\/home\/./.test(u) && !ownerAsk) { const k = ALL_APPS.find(a => a.key === dashKeepKey); if (k) { return k; } }
   if (ZEO_FLAGS.apps) {   // v1.67.3 (apps)
     const on = ALL_APPS.find(a => suiteOn(a) && (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === u && flagsOk(i.country))));
     const off = ALL_APPS.find(a => !suiteOn(a) && (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === u)));
@@ -1916,5 +2499,9 @@ export function itemVisible(perms: string[] | undefined, access: { admin: boolea
   if (!access) { return false; }          // v1.13.0: rights not loaded yet → hide gated items
   if (access.admin) { return true; }
   if (perms.includes('*staff')) { return access.codes.size > 0; }
-  return perms.some(p => access.codes.has(p));
+  if (perms.some(p => access.codes.has(p))) { return true; }
+  // v1.105.1 an app screen whose record type the user may view (Settings › Permission groups: the View tick), and that app's home
+  const m = /\/(zeo-[\w-]+)\/(?:r\/([\w-]+)|(home|dashboard))(?:\/|$)/.exec(link || '');
+  if (m) { return access.codes.has(m[2] ? `open:${m[1]}/${m[2]}` : `open:${m[1]}`); }
+  return false;
 }

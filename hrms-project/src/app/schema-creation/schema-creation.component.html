@@ -107,7 +107,7 @@
 
     <div class="custom-sel">
         <label>Industry type</label>
-        <select class="form-control" id="country" required [(ngModel)]="industry_type"  [ngModelOptions]="{standalone: true}"  >
+        <select class="form-control" id="country" required [(ngModel)]="industry_type"  [ngModelOptions]="{standalone: true}" (ngModelChange)="onIndustry($event)" >
             <option value="" >Select</option>
             <option value="IT" >Information Technology</option>
             <option value="HC" >Healthcare</option>
@@ -118,13 +118,25 @@
             <option value="OG" >Oil and gas</option>
             <option value="RET" >Retail</option>
             <option value="PM" >Property management</option>
-            <option value="OTH" >General</option>
+            <option value="TRD" >Trading and distribution</option>
+            <option value="FNB" >Restaurant and café</option>
+            <option value="AUT" >Garage and workshop</option>
+            <option value="SRV" >Services and consulting</option>
+            <option value="OTH" >General / other (industry not listed)</option>
 
 
 
         </select>
        
     </div>
+    <!-- v1.105.4 the type of business inside the industry: its apps get that sub-industry's starting data and basic features -->
+    <div class="custom-sel" id="sc-sub" *ngIf="subsOf(industry_type).length" style="margin-top:12px">
+        <label>{{ 'Type of business' | t }}</label>
+        <select class="form-control" data-sub-industry [(ngModel)]="sub_industry" [ngModelOptions]="{standalone: true}">
+            <option *ngFor="let s of subsOf(industry_type)" [value]="s[0]">{{ s[1] | t }}</option>
+        </select>
+    </div>
+
                 
     
     
@@ -134,18 +146,30 @@
 <div class="col-12">
     <fieldset class="sc-apps" data-no-help>
         <legend>Apps for this company</legend>
-        <p class="sc-apps-hint">Each app starts with the industry type above. You can activate more apps, or another industry for an app, later in Settings › Apps.</p>
+        <p class="sc-apps-hint">Each app starts with the industry type above and only the very basic features of that business. You can activate more apps or features later in Settings › Apps and Settings › Features.</p>
+        <!-- v1.102.0 a kind of business ticks its apps (HR and Payroll stay as they are) -->
+        <div class="sc-bundles" data-bundles><span>{{ 'Start from a kind of business:' | t }}</span>
+            <button type="button" *ngFor="let b of bundles" class="sc-bundle" [class.on]="bundle === b.code" (click)="useBundle(b)" [attr.data-bundle]="b.code">{{ b.label | t }}</button></div>
         <div class="sc-apps-grid">
-            <label class="sc-app" *ngFor="let a of appChoices" [class.on]="a.on">
+            <ng-container *ngFor="let a of appChoices; let i = index">
+            <h4 class="sc-grp" *ngIf="i === 0 || grp(appChoices[i - 1].key) !== grp(a.key)">{{ grp(a.key) | t }}</h4>   <!-- v1.105.6 -->
+            <label class="sc-app" [class.on]="a.on">
                 <input type="checkbox" [(ngModel)]="a.on" [ngModelOptions]="{standalone: true}">
                 <span><b>{{ a.label }}</b><small>{{ a.hint }}</small>
                     <small class="sc-needs" *ngIf="needsOf(a.key).length" data-app-needs>{{ 'Needs {0} – comes with it' | t:[needsOf(a.key).join(', ')] }}</small></span>
             </label>
+            </ng-container>
         </div>
         <!-- v1.67.3 (apps): what the chosen apps bring with them, and the core every company has -->
         <p class="sc-apps-hint sc-brings" *ngIf="broughtIn().length" data-app-brings>{{ 'Also switched on because a chosen app needs it: {0}.' | t:[broughtIn().join(', ')] }}</p>
         <p class="sc-apps-hint" data-app-core>{{ 'Always on, not an app: company, branches, departments, designations, users and rights, business partners, items, locations and the employee directory.' | t }}</p>
         <p class="sc-apps-err" *ngIf="registerButtonClicked && !chosenApps().length">Choose at least one app.</p>
+        <!-- v1.105.4 the chart of accounts: the country's standard chart, or only the accounts the settings need (renamed and added later) -->
+        <div class="sc-coa" id="sc-coa" *ngIf="chosenApps().includes('accounting')" style="margin-top:12px">
+            <b>{{ 'Chart of accounts' | t }}</b>
+            <label style="display:block;margin-top:6px"><input type="radio" name="sc-coa" value="standard" [(ngModel)]="coa" [ngModelOptions]="{standalone: true}"> {{ 'Standard chart of the country and industry (recommended)' | t }}</label>
+            <label style="display:block"><input type="radio" name="sc-coa" value="minimal" [(ngModel)]="coa" [ngModelOptions]="{standalone: true}"> {{ 'Only the accounts the settings need – I will rename and add the rest myself' | t }}</label>
+        </div>
     </fieldset>
 </div>
 
@@ -218,7 +242,7 @@
             <div class="sc-apps-grid sc-start-grid" role="radiogroup">
                 <label class="sc-app" [class.on]="demoScope === 'all'" data-demo-scope="all">
                     <input type="radio" name="sc-demo-scope" value="all" [(ngModel)]="demoScope" [ngModelOptions]="{standalone: true}">
-                    <span><b>All industries</b><small>10 demo companies in the 7 countries (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait, India).</small>
+                    <span><b>All industries</b><small>14 demo companies in the 7 countries (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait, India).</small>
                         <small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes(demoLevel, 'all')] }}</small></span>
                 </label>
                 <label class="sc-app" [class.on]="demoScope === 'one'" data-demo-scope="one">
@@ -242,6 +266,28 @@
                         <option *ngFor="let c of demo.countries" [value]="c.key">{{ c.title }}</option>
                     </select>
                 </div>
+            </div>
+            <!-- v1.105.0 demo data of the chosen apps only -->
+            <div class="sc-demo-apps" *ngIf="demo.apps?.length" data-demo-apps>
+                <div class="sc-apps-grid sc-start-grid">
+                    <label class="sc-app" [class.on]="demoAppsMode === 'all'" data-demo-apps-mode="all">
+                        <input type="radio" name="sc-demo-apps" value="all" [(ngModel)]="demoAppsMode" [ngModelOptions]="{standalone: true}">
+                        <span><b>Every app</b><small>Demo data for every app of the demo companies.</small></span>
+                    </label>
+                    <label class="sc-app" [class.on]="demoAppsMode === 'only'" data-demo-apps-mode="only">
+                        <input type="radio" name="sc-demo-apps" value="only" [(ngModel)]="demoAppsMode" [ngModelOptions]="{standalone: true}">
+                        <span><b>Only these apps</b><small>Only the apps you tick are switched on in the demo companies and get demo data.</small></span>
+                    </label>
+                </div>
+                <div class="sc-apps-grid sc-demo-app-list" *ngIf="demoAppsMode === 'only'">
+                    <label class="sc-app" *ngFor="let a of demo.apps" [class.on]="demoApps[a.key]" [attr.data-demo-app]="a.key">
+                        <input type="checkbox" [(ngModel)]="demoApps[a.key]" [ngModelOptions]="{standalone: true}">
+                        <span><b>{{ a.title }}</b><small class="sc-needs" *ngIf="a.needs?.length">{{ 'With {0}' | t: [demoNeeds(a)] }}</small></span>
+                    </label>
+                </div>
+                <p class="sc-apps-err" *ngIf="demoAppsMode === 'only' && !demoAppKeys().length" data-demo-apps-err>Tick at least one app.</p>
+                <p class="sc-apps-hint" *ngIf="demoAppsMode === 'only'">The company core (branches, departments, employees, customers, suppliers and items)
+                    is always made; an app that needs another one brings it with it.</p>
             </div>
             <p class="sc-apps-hint col-12">The demo companies are separate companies marked "Demo" – this company stays empty. Every name and number in them is invented,
                 no e-mail is sent from them, and Choose a company › Demo data refreshes them with new dates or removes them.</p>

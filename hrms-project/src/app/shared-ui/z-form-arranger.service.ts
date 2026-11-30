@@ -15,14 +15,23 @@ import { i18nT } from './i18n-core';
 import { zAsk, zConfirm } from './z-confirm';   // v1.62.10 (item 180) new-design confirm window; v1.67.24 zAsk
 
 export interface LayoutBlock { key: string; width: string; hidden: boolean; }
-export interface FormLayout { blocks: LayoutBlock[]; sections: { before: string; title: string }[]; }
+export interface FormLayout { blocks: LayoutBlock[]; sections: { before: string; title: string }[];
+  tabs?: { before: string; title: string }[]; first_tab?: string; }   // v1.105.2 tabs: a tab starts at a field and has a name
 
-const BLOCK = '[class*="col-"], [data-zfa-cols], [class*="zfa-w-"], mat-form-field, za-field, z-field-input, .zf, .form-group, .zr-field, .er-f, .ex-form > label, .hs-form > label, .zp-form > label, label:has(> input, > select, > textarea)';
+const BLOCK = '.zf-f, hse-field, [class*="col-"], [data-zfa-cols], [class*="zfa-w-"], mat-form-field, za-field, z-field-input, .zf, .form-group, .zr-field, .er-f, .ex-form > label, .hs-form > label, .zp-form > label, label:has(> input, > select, > textarea)';
 const CONTROL = 'input:not([type=hidden]):not([hidden]), select, textarea, mat-select, mat-checkbox, mat-radio-group, z-field-input, [contenteditable]';
 const WIDTHS: { k: string; l: string }[] = [{ k: '', l: 'Auto' }, { k: 'quarter', l: '¼' }, { k: 'third', l: '⅓' }, { k: 'half', l: '½' }, { k: 'full', l: 'Full' }];
 const COL_CLASS = /\bcol(-(sm|md|lg|xl|xxl))?-\d+\b/g;
 
-interface Live { box: HTMLElement; screen: string; layout: FormLayout | null; applying: boolean; designing: boolean; obs?: MutationObserver; }
+/** v1.105.2 a field wrapper of the new-design forms: a class "<prefix>-f" (t62-f, fw-f, ep-f, pc-f …) – not the list and panel ones */
+const NOT_FIELD = /^(zl|zr|zd|zfa|zcf)-f$/;
+export function isFieldWrap(el: Element): boolean {
+  for (const c of Array.from(el.classList)) { if (/^[a-z0-9]+-f$/.test(c) && !NOT_FIELD.test(c)) { return true; } }
+  return false;
+}
+
+interface Live { box: HTMLElement; screen: string; layout: FormLayout | null; applying: boolean; designing: boolean; obs?: MutationObserver;
+  tab?: number; errSig?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class ZFormArrangerService {
@@ -58,7 +67,14 @@ export class ZFormArrangerService {
   containers(box: HTMLElement): HTMLElement[] {
     const seen = new Set<HTMLElement>();
     for (const b of this.blocksIn(box)) { if (b.parentElement) { seen.add(b.parentElement); } }
-    return Array.from(seen).filter(c => this.blocksOf(c).length >= 2);
+    const many = Array.from(seen).filter(c => this.blocksOf(c).length >= 2);
+    // v1.105.2 a form whose own fields stand one per section (approval workflows: Branches; a choice of buttons): its first field's
+    // place is the main one, so the extra fields can still be put among the form's fields
+    if (!many.some(c => !c.closest('z-record-panel'))) {
+      const one = Array.from(seen).filter(c => !c.closest('z-record-panel') && this.blocksOf(c).length === 1);
+      if (one.length) { many.push(one[0]); }
+    }
+    return many;
   }
 
   /** The real controls of an element (never the width select of a design handle). */
@@ -79,7 +95,28 @@ export class ZFormArrangerService {
 
   /** The smallest ancestor of a control that is a field block (holds the label too), inside the box. */
   private blockOf(ctl: HTMLElement, box: HTMLElement): HTMLElement | null {
+    // v1.105.2 a field of the new-design form (z-form: label.zf-f) is one block, also when it holds several controls (branch chips,
+    // a tick inside a span) – before, each chip was a "field" and the tick none, so the form's own fields could not be arranged
+    // the field of a z-form, an app-kit, an HSE and an hr-modal form, and of the new-design dialogs (t62-f, fw-f, ep-f … : "<x>-f")
+    let own = ctl.closest('.zf-f, za-field, hse-field, .hr-field') as HTMLElement | null;
+    if (!own) { let e: HTMLElement | null = ctl.parentElement; while (e && e !== box && !isFieldWrap(e)) { e = e.parentElement; } own = e && e !== box ? e : null; }
+    if (own && own !== box && box.contains(own) && !own.closest('z-record-panel')) { return own; }
     let el: HTMLElement | null = ctl;
+    // v1.105.2 one of several tick boxes of one field (departments, branches, days …): the field that holds the group is the block,
+    // not each tick (before, a list of 12 departments was 12 "fields" and took the place of the form)
+    const t = (ctl as HTMLInputElement).type;
+    if (t === 'checkbox' || t === 'radio') {
+      const lab = ctl.closest('label'); const grp = lab?.parentElement;
+      const sibs = grp ? Array.from(grp.children).filter(c => c.matches('label') && c.querySelector('input[type=checkbox], input[type=radio]')).length : 0;
+      if (grp && sibs >= 2 && grp !== box) {
+        let up: HTMLElement | null = grp;
+        while (up && up !== box) {
+          if (up !== grp && up.matches(BLOCK)) { return up.matches('.zf') && up.parentElement?.tagName === 'Z-FIELD-INPUT' ? up.parentElement : up; }
+          up = up.parentElement;
+        }
+        return grp.parentElement && grp.parentElement !== box ? grp.parentElement : grp;
+      }
+    }
     while (el && el !== box) {
       if (el.matches('.zf') && el.parentElement?.tagName === 'Z-FIELD-INPUT') { el = el.parentElement; continue; }   // the designer field's host is the block
       if (el.matches(BLOCK) && this.ctls(el).length <= 2) { return el; }
@@ -90,12 +127,26 @@ export class ZFormArrangerService {
     return p && p !== box && p.querySelector('label') ? p : null;
   }
 
+  /** v1.105.2 the form's main container: the one with the most fields outside the record panel (before, the panel's extra fields
+   *  won a tie – e.g. Department: 3 fields of its own, 3 extra fields – and the form's own fields could not be arranged). */
+  private mainOf(containers: HTMLElement[]): HTMLElement {
+    const own = containers.filter(c => !c.closest('z-record-panel'));
+    const pool = own.length ? own : containers;
+    return pool.reduce((a, b) => this.blocksOf(b).length > this.blocksOf(a).length ? b : a);
+  }
+
   blocksOf(container: HTMLElement): HTMLElement[] {
-    return Array.from(container.children).filter(c => c instanceof HTMLElement && (c.matches(BLOCK) || c.classList.contains('zfa-extra')) && !!this.ctlOf(c)) as HTMLElement[];
+    return Array.from(container.children).filter(c => c instanceof HTMLElement && (c.matches(BLOCK) || isFieldWrap(c) || c.classList.contains('zfa-extra')) && !!this.ctlOf(c)) as HTMLElement[];
   }
 
   /** Text of a block's label; for a <label> that wraps its control, only the label's own text (not the options). */
   private labelText(b: HTMLElement, raw = false): string {
+    // v1.105.2 a z-form field: its caption only (not the texts of its chips, buttons and hints)
+    if (b.matches('.zf-f')) {
+      const cap = b.querySelector<HTMLElement>(':scope > .zf-l');
+      const t = (cap?.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t) { return raw ? t : t.replace(/\*/g, '').trim(); }
+    }
     let lab = b.matches('label') ? b : b.querySelector<HTMLElement>('label, .zf-label, mat-label');
     if (lab && lab.closest('.zfa-handle')) { lab = null; }
     if (!lab || !(lab.textContent || '').trim()) { lab = b.querySelector<HTMLElement>('mat-checkbox, mat-radio-group, .ck, .form-check') || lab; }
@@ -109,7 +160,9 @@ export class ZFormArrangerService {
     const x = b.getAttribute('data-zfa-key'); if (x) { return x; }
     const ex = b.getAttribute('data-field') || (b.querySelector('z-field-input') as HTMLElement | null)?.getAttribute('data-field');
     if (b.classList.contains('zf') || b.closest('z-record-panel')) { if (ex) { return 'extra:' + ex; } }
-    if (b.tagName === 'ZA-FIELD' && ex) { return 'name:' + ex; }
+    if ((b.tagName === 'ZA-FIELD' || b.tagName === 'HSE-FIELD') && ex) { return 'name:' + ex; }
+    const zf = b.matches('.zf-f') ? b.getAttribute('data-zf-field') : null;   // v1.105.2 a z-form field by its name (the same in every language)
+    if (zf) { return 'name:' + zf; }
     const ctl = this.ctlOf(b);
     const name = ctl?.getAttribute('name') || ctl?.getAttribute('formcontrolname') || ctl?.getAttribute('ng-reflect-name') || ctl?.id;
     if (name && !/^mat-|^cdk-|^\d/.test(name)) { return 'name:' + name; }
@@ -143,13 +196,19 @@ export class ZFormArrangerService {
     try {
       const containers = this.containers(L.box);
       if (!containers.length) { return; }
-      const main = containers.reduce((a, b) => this.blocksOf(b).length >= this.blocksOf(a).length ? b : a);
+      const main = this.mainOf(containers);
       this.remember(main);
       // extra fields of the record panel can be placed among the standard ones
       const panel = L.box.querySelector('z-record-panel') as HTMLElement | null;
       const extras = panel ? Array.from(panel.querySelectorAll<HTMLElement>('.zr-grid > z-field-input, .zr-grid > .zf')) : [];
       const all = new Map<string, HTMLElement>();
-      for (const c of containers) { for (const b of this.blocksOf(c)) { const k = this.keyOf(b); if (k && !all.has(k)) { all.set(k, b); } } }
+      for (const c of containers) {
+        for (const b of this.blocksOf(c)) {
+          const k = this.keyOf(b); if (k && !all.has(k)) { all.set(k, b); }
+          const lk = 'label:' + this.labelText(b).slice(0, 60);   // a layout saved before 1.105.2 named these fields by their label
+          if (k.startsWith('name:') && lk !== 'label:' && !all.has(lk)) { all.set(lk, b); }
+        }
+      }
       for (const e of extras) { const k = 'extra:' + (e.getAttribute('data-field') || ''); if (k !== 'extra:' && !all.has(k)) { all.set(k, e); } }
       const order = L.layout.blocks;
       const keys = order.map(b => b.key);
@@ -175,6 +234,7 @@ export class ZFormArrangerService {
       // blocks not in the layout keep their width
       for (const [k, b] of all) { if (!keys.includes(k)) { this.target(b).classList.remove('zfa-hidden'); } }
       main.classList.add('zfa-main');
+      this.tabsApply(L, main);
     } finally { L.applying = false; }
   }
 
@@ -214,9 +274,69 @@ export class ZFormArrangerService {
       L.obs = new MutationObserver(muts => {
         if (L.applying || L.designing) { return; }
         if (!L.box.isConnected) { L.obs?.disconnect(); this.live = this.live.filter(x => x !== L); return; }
-        if (muts.some(m => m.addedNodes.length)) { clearTimeout(t); t = setTimeout(() => this.applyNow(L), 120); }
+        // v1.105.2 not for the nodes this service adds itself (section titles, the tab bar, handles) – that re-applied without end
+        const own = (n: Node) => n instanceof HTMLElement && (n.matches('.zfa-section, .zfa-tabs, .zfa-tabmark, .zfa-handle') || !!n.closest('.zfa-tabs, .zfa-handle'));
+        if (muts.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && !own(n)))) { clearTimeout(t); t = setTimeout(() => this.applyNow(L), 120); }
       });
       L.obs.observe(L.box, { childList: true, subtree: true });
+    });
+  }
+
+  // ------------------------------------------------------------------ v1.105.2 tabs
+  private static ERR = '.bad, .is-invalid, .zf-err, .er-err, .zr-err, mat-error, small.text-danger, .ng-invalid.ng-touched, [aria-invalid="true"]';
+
+  /** The tab of every child of the main container: a tab starts at its field; the fields before the first start are on the first tab. */
+  private tabPlan(L: Live, main: HTMLElement): { names: string[]; of: Map<Element, number> } {
+    const tabs = L.layout?.tabs || [];
+    const starts = new Map(tabs.map(t => [t.before, t.title]));
+    const blocks = new Set(this.blocksOf(main));
+    const names: string[] = [L.layout?.first_tab ? i18nT(L.layout.first_tab) : i18nT('General')];
+    const of = new Map<Element, number>();
+    let cur = 0, seen = false;
+    const kids = Array.from(main.children).filter(k => !k.classList.contains('zfa-tabs'));
+    for (const k of kids) {
+      if (!blocks.has(k as HTMLElement)) { continue; }
+      const key = this.keyOf(k as HTMLElement);
+      if (key && starts.has(key)) {
+        if (!seen) { names[0] = i18nT(starts.get(key)!); } else { names.push(i18nT(starts.get(key)!)); cur = names.length - 1; }
+      }
+      seen = true; of.set(k, cur);
+    }
+    // section titles and other items go with the next field (else the one before)
+    let next = 0;
+    for (let i = kids.length - 1; i >= 0; i--) { const k = kids[i]; if (of.has(k)) { next = of.get(k)!; } else { of.set(k, next); } }
+    return { names, of };
+  }
+
+  private tabsApply(L: Live, main: HTMLElement): void {
+    const host = main.parentElement;
+    const bar0 = host?.querySelector(':scope > .zfa-tabs') as HTMLElement | null;
+    if (!(L.layout?.tabs || []).length || L.designing) {
+      bar0?.remove(); main.querySelectorAll('.zfa-tab-off').forEach(e => e.classList.remove('zfa-tab-off')); main.classList.remove('zfa-tabbed');
+      return;
+    }
+    const { names, of } = this.tabPlan(L, main);
+    // a tab with a problem (a required field not filled, a wrong value): marked, and opened when the problem appears
+    const err = new Set<number>();
+    for (const [k, i] of of) { if ((k as HTMLElement).matches(ZFormArrangerService.ERR) || k.querySelector(ZFormArrangerService.ERR)) { err.add(i); } }
+    const sig = Array.from(err).sort().join(',');
+    let active = Math.min(L.tab ?? 0, names.length - 1);
+    if (sig !== (L.errSig ?? '') && err.size && !err.has(active)) { active = Math.min(...Array.from(err)); }
+    L.errSig = sig; L.tab = active;
+    for (const [k, i] of of) { (k as HTMLElement).classList.toggle('zfa-tab-off', i !== active); }
+    main.classList.add('zfa-tabbed');
+    const want = names.map((n, i) => `${n}|${i === active ? 1 : 0}|${err.has(i) ? 1 : 0}`).join(';');
+    let bar = bar0;
+    if (!bar) { bar = document.createElement('div'); bar.className = 'zfa-tabs'; bar.setAttribute('role', 'tablist'); main.before(bar); }
+    if (bar.getAttribute('data-sig') === want) { return; }
+    bar.setAttribute('data-sig', want);
+    bar.innerHTML = '';
+    names.forEach((n, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'zfa-tab' + (i === active ? ' on' : '') + (err.has(i) ? ' err' : '');
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === active)); b.textContent = n;
+      b.addEventListener('click', () => { L.tab = i; this.tabsApply(L, main); });
+      bar!.appendChild(b);
     });
   }
 
@@ -230,7 +350,7 @@ export class ZFormArrangerService {
     L.layout = r.layout; L.designing = true;
     const containers = this.containers(box);
     if (!containers.length) { L.designing = false; alert(i18nT('No fields to arrange on this form.')); return; }
-    const main = containers.reduce((a, b) => this.blocksOf(b).length >= this.blocksOf(a).length ? b : a);
+    const main = this.mainOf(containers);
     this.remember(main);
     if (L.layout) { this.applyNow(L); }
     main.classList.add('zfa-main', 'zfa-design');
@@ -242,7 +362,8 @@ export class ZFormArrangerService {
       if (k === 'extra:' || e.parentElement === main) { continue; }
       e.classList.add('zfa-extra'); e.setAttribute('data-zfa-key', k); e.setAttribute('data-zfa-home', '1'); main.appendChild(e);
     }
-    const state = { sections: (L.layout?.sections || []).map(s => ({ ...s })) };
+    this.tabsApply(L, main);   // designing: every field shown, no tab bar
+    const state = { sections: (L.layout?.sections || []).map(s => ({ ...s })), tabs: (L.layout?.tabs || []).map(t => ({ ...t })), first: L.layout?.first_tab || '' };
     const current = (): LayoutBlock[] => this.blocksOf(main).map(b => ({ key: this.keyOf(b), width: this.widthOf(b), hidden: this.target(b).classList.contains('zfa-hidden') })).filter(b => b.key);
     const decorate = () => {
       main.querySelectorAll('.zfa-handle').forEach(h => h.remove());
@@ -253,7 +374,8 @@ export class ZFormArrangerService {
         h.innerHTML = `<span class="zfa-grip" title="${i18nT('Drag to move')}">⋮⋮</span><span class="zfa-name">${this.labelOf(b)}${req ? ' *' : ''}</span>`
           + `<select class="zfa-w" title="${i18nT('Width')}">${WIDTHS.map(w => `<option value="${w.k}" ${this.widthOf(b) === w.k ? 'selected' : ''}>${w.l}</option>`).join('')}</select>`
           + (req ? '' : `<button type="button" class="zfa-eye" title="${i18nT('Hide / show')}">${this.target(b).classList.contains('zfa-hidden') ? '🙈' : '👁'}</button>`)
-          + `<button type="button" class="zfa-sec" title="${i18nT('Section title above')}">¶</button>`;
+          + `<button type="button" class="zfa-sec" title="${i18nT('Section title above')}">¶</button>`
+          + `<button type="button" class="zfa-tabbtn" title="${i18nT('A new tab starts here')}">⊞</button>`;
         h.querySelector('.zfa-w')!.addEventListener('change', ev => this.width(b, (ev.target as HTMLSelectElement).value));
         h.querySelector('.zfa-eye')?.addEventListener('click', () => { this.target(b).classList.toggle('zfa-hidden'); decorate(); });
         h.querySelector('.zfa-sec')!.addEventListener('click', async () => {
@@ -264,14 +386,39 @@ export class ZFormArrangerService {
           if (t.trim()) { state.sections.push({ before: k, title: t.trim() }); }
           sections();
         });
+        h.querySelector('.zfa-tabbtn')!.addEventListener('click', async () => {
+          const k = this.keyOf(b); const ex = state.tabs.find(t => t.before === k);
+          const t = (await zAsk(i18nT('Name of the tab that starts with this field (empty removes it)'), ex?.title || ''));
+          if (t === null) { return; }
+          state.tabs = state.tabs.filter(x => x.before !== k);
+          if (t.trim()) { state.tabs.push({ before: k, title: t.trim().slice(0, 60) }); }
+          sections();
+        });
         this.target(b).prepend(h);
       }
     };
     const sections = () => {
-      main.querySelectorAll('.zfa-section').forEach(s => s.remove());
+      main.querySelectorAll('.zfa-section, .zfa-tabmark').forEach(s => s.remove());
       for (const s of state.sections) {
         const b = this.blocksOf(main).find(x => this.keyOf(x) === s.before); if (!b) { continue; }
         const h = document.createElement('div'); h.className = 'zfa-section'; h.textContent = s.title; b.before(h);
+      }
+      // v1.105.2 where each tab starts (designing shows every field; the tabs appear when the layout is saved)
+      const blocks = this.blocksOf(main);
+      const firstKey = blocks.length ? this.keyOf(blocks[0]) : '';
+      if (state.tabs.length && !state.tabs.some(t => t.before === firstKey) && blocks[0]) {
+        const m = document.createElement('div'); m.className = 'zfa-tabmark first';
+        m.innerHTML = `<span>${i18nT('Tab')}: <b></b></span><button type="button" class="zfa-btn">${i18nT('Rename')}</button>`;
+        m.querySelector('b')!.textContent = state.first || i18nT('General');
+        m.querySelector('button')!.addEventListener('click', async () => { const t = await zAsk(i18nT('Name of the first tab'), state.first || i18nT('General')); if (t !== null) { state.first = t.trim().slice(0, 60); sections(); } });
+        blocks[0].before(m);
+      }
+      for (const t of state.tabs) {
+        const b = blocks.find(x => this.keyOf(x) === t.before); if (!b) { continue; }
+        const m = document.createElement('div'); m.className = 'zfa-tabmark'; m.innerHTML = `<span>${i18nT('Tab')}: <b></b></span>`;
+        m.querySelector('b')!.textContent = t.title;
+        const sec = b.previousElementSibling?.classList.contains('zfa-section') ? b.previousElementSibling as HTMLElement : b;
+        sec.before(m);
       }
     };
     // drag and drop
@@ -281,7 +428,7 @@ export class ZFormArrangerService {
       if (!dragging) { return; } ev.preventDefault();
       const over = (ev.target as HTMLElement).closest('.zfa-main > *') as HTMLElement | null;
       if (!over || over === dragging || !this.blocksOf(main).includes(over)) { return; }
-      const r = over.getBoundingClientRect();
+      const r = this.target(over).getBoundingClientRect();   // v1.105.2 a kit field (za-field) is display: contents – its box is its first child (before: always dropped after it)
       const before = (ev.clientX - r.left) / r.width < 0.5 && (r.width < main.clientWidth * 0.9 || (ev.clientY - r.top) / r.height < 0.5);
       if (before) { over.before(dragging); } else { over.after(dragging); }
     };
@@ -294,11 +441,15 @@ export class ZFormArrangerService {
     main.before(bar);
     const finish = async (mode: 'save' | 'cancel' | 'reset') => {
       try {
-        if (mode === 'save') { await this.save(screen, { blocks: current(), sections: state.sections.filter(s => current().some(b => b.key === s.before)) }); }
+        if (mode === 'save') {
+          const cur = current();
+          await this.save(screen, { blocks: cur, sections: state.sections.filter(s => cur.some(b => b.key === s.before)),
+                                    tabs: state.tabs.filter(t => cur.some(b => b.key === t.before)), first_tab: state.first });
+        }
         if (mode === 'reset') { await this.reset(screen); }
       } catch (e: any) { alert(e?.error?.detail || i18nT('The layout could not be saved.')); return; }
       main.removeEventListener('dragstart', onStart); main.removeEventListener('dragover', onOver); main.removeEventListener('dragend', onEnd);
-      main.querySelectorAll('.zfa-handle, .zfa-section').forEach(h => h.remove());
+      main.querySelectorAll('.zfa-handle, .zfa-section, .zfa-tabmark').forEach(h => h.remove());
       main.querySelectorAll<HTMLElement>('[draggable]').forEach(b => b.removeAttribute('draggable'));
       main.classList.remove('zfa-design'); bar.remove();
       // extra fields go back to the panel unless the layout keeps them
@@ -309,7 +460,7 @@ export class ZFormArrangerService {
       L!.designing = false;
       const r2 = await this.load(screen);
       L!.layout = r2.layout;
-      if (mode === 'reset' || (mode === 'cancel' && !L!.layout)) { for (const b of this.blocksOf(main)) { this.width(b, ''); this.target(b).classList.remove('zfa-hidden'); } this.restore(main); }
+      if (mode === 'reset' || (mode === 'cancel' && !L!.layout)) { for (const b of this.blocksOf(main)) { this.width(b, ''); this.target(b).classList.remove('zfa-hidden'); } this.restore(main); this.tabsApply(L!, main); }
       if (L!.layout) { this.applyNow(L!); }
     };
     bar.querySelector('.zfa-reset')!.addEventListener('click', async () => { if ((await zConfirm(i18nT('Put the form back as built?')))) { finish('reset'); } });
@@ -319,7 +470,7 @@ export class ZFormArrangerService {
   }
 
   /** The element that carries the width class and the handle (a kit za-field is display: contents – its first child is the grid item). */
-  private target(b: HTMLElement): HTMLElement { return b.tagName === 'ZA-FIELD' && b.firstElementChild ? b.firstElementChild as HTMLElement : b; }
+  private target(b: HTMLElement): HTMLElement { return (b.tagName === 'ZA-FIELD' || b.tagName === 'HSE-FIELD') && b.firstElementChild ? b.firstElementChild as HTMLElement : b; }
 
   private widthOf(b: HTMLElement): string {
     const m = this.target(b).className.match(/zfa-w-(quarter|third|half|full)/);

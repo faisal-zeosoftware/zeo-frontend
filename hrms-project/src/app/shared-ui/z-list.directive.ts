@@ -2434,7 +2434,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     if (!this.bar) { return; }
     const cols = this.vcols();
     let avail = this.ownGroups ? ['list' as ViewKind] : availableViews(cols);
-    if (/\/report-options\/r\//.test(location.pathname)) { avail = avail.filter(v => v !== 'kanban' && v !== 'calendar'); }   // v1.62.0 reports: List · Graph · Pivot
+    // v1.105.4 reports have every view of the lists (List · Kanban · Calendar · Graph · Pivot), each with drill-down (were List · Graph · Pivot)
     if (!avail.includes(this.view)) { this.view = 'list'; }
     const box = this.bar.querySelector('.zl-views') as HTMLElement;
     const html = avail.length > 1 ? avail.map(v => `<button type="button" role="tab" class="zl-vbtn${v === this.view ? ' on' : ''}" aria-selected="${v === this.view}" data-act="view" data-view="${v}" title="${T(VIEW_LABEL[v])}">${ICON[v]}<span>${T(VIEW_LABEL[v])}</span></button>`).join('') : '';
@@ -2454,6 +2454,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         if (sel) { (this.vst as any)[sel.dataset['v']!] = Number(sel.value); this.saveLayout(); this.paintViews(); }
       });
       v.addEventListener('click', (e) => this.onViewClick(e));
+      v.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).closest('[data-drill-c]')) { e.preventDefault(); this.onViewClick(e); } });
       this.viewEl = v;
     }
     this.vst = defaults(cols, this.vst);
@@ -2473,8 +2474,37 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       const { head, body } = pivotData(this.vcols(), this.visible.map(r => ({ key: r.seq, cells: r.cells })), this.vst);
       exportExcel(this.title() + ' pivot', head, body); return;
     }
+    const dr = t.closest('[data-drill-c]') as HTMLElement | null;   // v1.105.4 drill-down from a graph, pivot, kanban column or calendar day
+    if (dr) { this.drillTo(dr); return; }
     const card = t.closest('[data-row]') as HTMLElement | null;
     if (card) { this.openRow(Number(card.dataset['row'])); }
+  }
+
+  /** v1.105.4 the list of the rows behind a mark: a filter per value (a date column: its month, or the day), then the List view */
+  private drillTo(el: HTMLElement): void {
+    const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const one = (idx: number, v: string) => {
+      const c = this.cols[idx]; if (!c) { return; }
+      const key = 'c:' + idx;
+      this.chips = this.chips.filter(x => x.key !== key && !(x.type === 'date' && x.col === idx));
+      if (c.kind === 'date') {
+        const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(v);
+        if (!m) { this.chips.push({ type: 'custom', key, label: c.label, col: idx, op: 'empty', text: T('is empty') }); return; }
+        const from = m[3] ? v : `${m[1]}-${m[2]}-01`;
+        const to = m[3] ? v : iso(new Date(+m[1], +m[2], 0));
+        const text = m[3] ? v : new Date(+m[1], +m[2] - 1, 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' });
+        this.chips.push({ type: 'date', key, label: c.label, col: idx, from, to, text });
+      } else {
+        this.chips.push({ type: 'filter', key, label: this.facetLabel(key), values: [v] });
+      }
+    };
+    const day = el.dataset['drillDay'];
+    if (day) { one(Number(el.dataset['drillC']), day); } else {
+      one(Number(el.dataset['drillC']), el.dataset['drillV'] || '');
+      if (el.dataset['drillC2'] !== undefined) { one(Number(el.dataset['drillC2']), el.dataset['drillV2'] || ''); }
+    }
+    this.view = 'list'; this.page = 1; this.saveLayout(); this.render();
+    this.anchor?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /** Open a record from a card: the row's own view / edit action, or a click on the row. */
@@ -2584,7 +2614,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     const ep = this.endpoint || this.z.endpointFor(this.rows.slice(0, 40).map(r => r.raw));   // v1.62.0 ui raw
     const sel = this.selectedIds();
     if (!ep || !sel.ids.length) { this.toast('The selected rows could not be matched to their records – open them one by one.', true); return; }
-    const kit = /^\/(zeo-[a-z]+)\/api\/r\/([a-z_]+)\/$/.exec(ep);
+    const kit = /^\/(zeo-[a-z]+(?:-[a-z]+)*)\/api\/r\/([a-z_]+)\/$/.exec(ep);
     let reg: any = null;
     if (kit) {
       try { reg = ((await this.call('GET', `/${kit[1]}/api/registers/`)) || []).find((r: any) => r.kind === kit[2]) || null; } catch { reg = null; }
@@ -2594,7 +2624,10 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       { v: 'activity', l: T('Schedule an activity') }, { v: 'follow', l: T('Follow') }, { v: 'export', l: T('Export the selected rows') },
     ];
     if (reg) {
-      for (const a of reg.actions || []) { opts.push({ v: 'do:' + a.name, l: a.label }); }
+      // v1.82.0 actions that run once on all the selected rows (merge, deliver / invoice together) come first
+      const many = (reg.actions || []).filter((a: any) => a.many);
+      if (many.length) { opts.unshift(...many.map((a: any) => ({ v: 'do:' + a.name, l: a.label }))); }
+      for (const a of (reg.actions || []).filter((x: any) => !x.many)) { opts.push({ v: 'do:' + a.name, l: a.label }); }
       for (const f of (reg.form || []).filter((x: any) => x.type === 'choice' && (x.choices || []).length)) { opts.push({ v: 'set:' + f.name, l: T('Change {0}', [f.label]) }); }
       if (reg.deletable) { opts.push({ v: 'delete', l: T('Delete') }); }
     } else {
@@ -2650,7 +2683,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
           }
         }
         box.innerHTML = (a?.confirm ? `<p class="zl-warn">${esc(a.confirm)}</p>` : '') + parts.join('') +
-          `<p class="zl-muted">${T('Rows where this is not possible now are skipped and listed.')}</p>`;
+          `<p class="zl-muted">${a?.many ? T('Runs once with all the selected rows; if one of them cannot be used, nothing is done and the reason is shown.')
+            : T('Rows where this is not possible now are skipped and listed.')}</p>`;
       } else if (v.startsWith('set:')) {
         const f = (reg?.form || []).find((x: any) => 'set:' + x.name === v);
         box.innerHTML = `<label class="zl-fl">${esc(f?.label || '')}<select data-f="value">${(f?.choices || []).map((c: any) => `<option value="${esc(c[0] ?? c.value)}">${esc(c[1] ?? c.label)}</option>`).join('')}</select></label>`;
@@ -2674,7 +2708,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
       if (v === 'delete' && !(await zConfirm(T('Delete {0} records?', [sel.ids.length])))) { return; }
       go.disabled = true; res.innerHTML = `<p class="zl-muted">${T('Working…')}</p>`;
       try {
-        let okN = 0; const bad: { id: string; error: string }[] = [];
+        let okN = 0; const bad: { id: string; error: string }[] = []; let note = ''; let openUrl = '';
         if (['tag_add', 'tag_remove', 'message', 'activity', 'follow'].includes(v)) {
           const body: any = { endpoint: ep, ids: sel.ids, action: v, page: location.pathname.replace(/\/\d+$/, '') };
           if (v.startsWith('tag')) { if (!val('tag').trim()) { throw new Error(T('Type the tag.')); } body.tags = [val('tag').trim()]; }
@@ -2686,6 +2720,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
           if (v.startsWith('do:')) { body.action = v; } else if (v.startsWith('set:')) { body.action = 'set'; body.field = v.slice(4); } else { body.action = 'delete'; }
           const r = await this.call('POST', `/${kit[1]}/api/r/${kit[2]}/bulk/`, body);
           okN = (r.done || []).length; for (const f of r.failed || []) { bad.push({ id: String(f.id), error: f.error }); }
+          if (r.message) { note = r.message; }   // v1.82.0 a group action says what it made
+          if (r.open && okN) { openUrl = location.pathname.replace(/\/r\/.*$/, '/') + r.open; }
           if (v === 'delete') { for (const id of r.done || []) { sel.rows.get(String(id))?.classList.add('zl-gone'); } }
         } else if (v === 'delete') {
           for (const id of sel.ids) {
@@ -2694,11 +2730,13 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
           }
         }
         changed = okN > 0;
-        res.innerHTML = `<div class="zl-sum ${bad.length ? 'bad' : 'ok'}">${T('Done for {0} of {1} records.', [okN, sel.ids.length])}</div>` +
+        res.innerHTML = `<div class="zl-sum ${bad.length ? 'bad' : 'ok'}" data-zl-mass-result>${note ? esc(note) : T('Done for {0} of {1} records.', [okN, sel.ids.length])}</div>` +
           (bad.length ? `<table class="zl-ptable" zPlain><thead><tr><th>${T('Record')}</th><th>${T('Why not')}</th></tr></thead><tbody>${bad.slice(0, 100).map(b =>
             `<tr><td>${esc(b.id ? (this.rowLabel(sel.rows.get(b.id)) || '#' + b.id) : '')}</td><td>${esc(b.error)}</td></tr>`).join('')}</tbody></table>` : '');
         go.textContent = T('Done');
-        if (!bad.length) { setTimeout(close, 900); } else { go.disabled = false; go.textContent = T('Apply'); }
+        if (openUrl) {   // v1.82.0 e.g. the merged quotation opens
+          setTimeout(() => { close(); window.dispatchEvent(new CustomEvent('zeo-open-url', { detail: { url: openUrl } })); }, note ? 1600 : 900);
+        } else if (!bad.length) { setTimeout(close, note ? 2200 : 900); } else { go.disabled = false; go.textContent = T('Apply'); }
       } catch (err: any) {
         res.innerHTML = `<div class="zl-sum bad">${esc(err?.message || T('It could not be done.'))}</div>`; go.disabled = false;
       }

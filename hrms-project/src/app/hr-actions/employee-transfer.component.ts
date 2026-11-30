@@ -14,6 +14,8 @@
  *   POST hr-actions/api/transfers/                 same body → {status:'done', done:[…]} | {status:'scheduled', plan}
  *   POST hr-actions/api/transfers/<id>/apply/      carry out a scheduled transfer now
  *   POST hr-actions/api/transfers/<id>/cancel/     cancel a scheduled transfer
+ *   v1.80.0 (#210) change wizard: the preview also returns figures {salary:{lines,totals,gratuity_to_date}, leave:[…]},
+ *   questions [{key,title,choices}] (answers leave_mode / salary_past go in the body) and preview_token – the save needs it.
  * Lookups: tools/api/directory/, organisation/api/Branch|Department|Designation|Catogory/, users/api/user/,
  *          payroll/api/salarycomponent/, employee/api/Employee/<id>/ (current reporting manager).
  *
@@ -30,13 +32,14 @@ import { ZIfOrgDirective } from '../org-structure/z-if-org.directive';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { ZListDirective } from '../shared-ui/z-list.directive';
 import { employeeUrl } from '../shared-ui/z-nav';
 import { EmployeeService } from '../employee-master/employee.service';
-import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-design confirm window
+import { zConfirm } from '../shared-ui/z-confirm';
+import { TPipe, i18nT } from '../shared-ui/i18n.service';   // v1.80.4   // v1.62.10 (item 180) new-design confirm window
 
 interface Plan { changes: { area: string; what: string; from: string; to: string }[]; warnings: string[]; blockers: string[]; stays: string[]; }
 interface SalRow { code: string; amount: number | null; }
@@ -50,7 +53,7 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
 @Component({
   selector: 'app-employee-transfer',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZIfOrgDirective, ZDateFieldComponent],
+  imports: [ZQuickCreateDirective, CommonModule, FormsModule, ZListDirective, ZIfOrgDirective, ZDateFieldComponent, TPipe],
   styleUrls: ['../leave-policy/leave-policy.css', './hr-actions.css'],
   template: `
 <div class="container ha-wrap">
@@ -77,7 +80,13 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
       <!-- new transfer -->
       <div class="ha-panel" *ngIf="form">
         <h2>New transfer</h2>
-        <p class="lp-muted" style="margin:0">Leave a field on “No change” to keep it as it is.</p>
+        <ol class="ha-steps" data-tr-steps>   <!-- v1.80.0 (#210) the change wizard -->
+          <li [class.on]="!plan" [class.done]="!!plan">1. What changes</li>
+          <li [class.on]="!!plan && needAnswer()" [class.done]="!!plan && !needAnswer()">2. Recalculation questions</li>
+          <li [class.on]="!!plan && !needAnswer()">3. Current and new figures</li>
+          <li>4. Save</li>
+        </ol>
+        <p class="lp-muted" style="margin:0">Leave a field on “No change” to keep it as it is. Every change of branch, department, designation, category, salary or salary template is made here: the preview shows the current and new figures and saving is possible only after it.</p>
         <div class="lp-form">
           <label>Find employee<input [(ngModel)]="q" placeholder="Name or code" aria-label="Find employee"></label>
           <label>Employee
@@ -142,6 +151,13 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
             <button type="button" class="lp-x" (click)="sal.splice(i, 1); dirty()" aria-label="Remove salary line">×</button>
           </div>
           <button type="button" class="lp-btn" (click)="sal.push({ code: '', amount: null })">+ Salary change</button>
+          <!-- v1.80.4 (#210) a total salary split by the template's rules into the amounts above -->
+          <div class="ha-sal" style="margin-top:10px" data-tr-totalbox>
+            <label style="display:flex;gap:8px;align-items:center;flex:1">{{ 'Total salary (monthly)' | t }}
+              <input type="number" min="0" step="0.01" [(ngModel)]="total" placeholder="0.00" data-tr-total style="max-width:160px"></label>
+            <button type="button" class="lp-btn" (click)="splitTotal()" [disabled]="!total || splitting" data-tr-split>{{ 'Split by the template' | t }}</button>
+          </div>
+          <p class="lp-muted" style="font-size:12px;margin:4px 0 10px" *ngIf="splitMsg" [style.color]="splitErr ? '#b42318' : null" data-tr-split-msg>{{ splitMsg }}</p>
 
           <!-- preview -->
           <ng-container *ngIf="plan">
@@ -158,6 +174,44 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
                 <p style="margin:6px 0 0" *ngIf="pay.next_period && pay.next_period !== form.effective_date">
                   <button type="button" class="lp-btn" (click)="form.effective_date = pay.next_period; preview()" data-tr-next>From the next payroll period ({{ dmy(pay.next_period) }})</button>
                   <span class="lp-muted" style="font-size:12px"> – or keep {{ dmy(form.effective_date) }} to split the period: the old salary and rule up to the day before, the new from the date.</span></p>
+              </div>
+              <!-- v1.80.0 (#210) the recalculation questions -->
+              <div class="ha-card ask wide" *ngFor="let q of questions" [attr.data-tr-q]="q.key">
+                <h3>{{ q.title }}</h3>
+                <label class="ha-choice" *ngFor="let c of q.choices"><input type="radio" [name]="'q-' + q.key" [value]="c.value" [checked]="answers[q.key] === c.value" (change)="answer(q.key, c.value)">
+                  <span><b>{{ c.label }}</b><small *ngIf="c.detail">{{ c.detail }}</small></span></label>
+              </div>
+              <!-- v1.80.0 (#210) the salary now and after the change -->
+              <div class="ha-card wide fig" *ngIf="fig?.salary?.lines?.length" data-tr-salary>
+                <h3>Salary – current and new</h3>
+                <table class="ha-fig">
+                  <thead><tr><th>Component</th><th>Current</th><th>New</th><th></th></tr></thead>
+                  <tbody>
+                    <tr *ngFor="let l of fig.salary.lines" [class.chg]="!!l.note">
+                      <td>{{ l.component }} <span class="lp-muted">{{ l.code }}{{ l.kind === 'Deduction' ? ' · deduction' : '' }}{{ l.formula ? ' · formula' : '' }}</span></td>
+                      <td class="n">{{ l.before === null ? '–' : money(l.before) }}</td><td class="n">{{ l.after === null ? '–' : money(l.after) }}</td>
+                      <td><span class="ha-tag sched" *ngIf="l.note">{{ l.note }}</span></td></tr>
+                  </tbody>
+                  <tbody class="tot">
+                    <tr *ngFor="let x of fig.salary.totals" [class.chg]="x.changes"><td>{{ x.what }}</td><td class="n">{{ money(x.before) }}</td><td class="n">{{ money(x.after) }}</td><td>{{ x.changes ? diff(x) : '' }}</td></tr>
+                    <tr *ngIf="fig.salary.gratuity_to_date !== null && fig.salary.gratuity_to_date !== undefined"><td>Gratuity earned up to the day before (stays)</td><td class="n">{{ money(fig.salary.gratuity_to_date) }}</td><td class="n">{{ money(fig.salary.gratuity_to_date) }}</td><td></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- v1.80.0 (#210) the leave now and after the change -->
+              <div class="ha-card wide fig" *ngIf="fig?.leave?.length" data-tr-leave>
+                <h3>Leave – current and new<span class="lp-muted" style="font-weight:400" *ngIf="fig.leave_info?.year"> · leave year {{ dmy(fig.leave_info.year[0]) }} – {{ dmy(fig.leave_info.year[1]) }}</span></h3>
+                <table class="ha-fig">
+                  <thead><tr><th>Leave type</th><th>Days a year</th><th>Balance on {{ dmy(form.effective_date) }}</th><th>Adjustment</th><th>Year end – current</th><th>Year end – new</th></tr></thead>
+                  <tbody><tr *ngFor="let r of fig.leave" [class.chg]="r.changes">
+                    <td>{{ r.leave_type }}<br><span class="lp-muted">{{ r.policy_before }} → {{ r.policy_after }} · {{ r.accrual }}</span></td>
+                    <td class="n">{{ r.days_before ?? '–' }} → {{ r.days_after ?? '–' }}</td>
+                    <td class="n">{{ r.balance }}</td>
+                    <td class="n">{{ adj(r) }}</td>
+                    <td class="n">{{ r.year_end_before }}</td>
+                    <td class="n"><b>{{ r.year_end_after[answers['leave_mode'] || 'keep'] }}</b></td></tr></tbody>
+                </table>
+                <p class="lp-muted" style="font-size:12px;margin:6px 0 0" *ngIf="!answers['leave_mode'] && hasQ('leave_mode')">Choose an answer above – the new year-end balance follows it.</p>
               </div>
               <div class="ha-card changes" *ngIf="plan.changes.length">
                 <h3>Changes</h3>
@@ -181,7 +235,7 @@ function list<T = any>(x: any): T[] { return Array.isArray(x) ? x : (x?.results 
         <div class="lp-foot">
           <button type="button" class="lp-btn" (click)="closeNew()">Close</button>
           <button type="button" class="lp-btn" [disabled]="busy || !form.employee" (click)="preview()">{{ busy && !posting ? 'Checking…' : 'Preview' }}</button>
-          <button type="button" class="lp-btn primary" [disabled]="busy || !plan || plan.blockers.length > 0" (click)="submit()"
+          <button type="button" class="lp-btn primary" [disabled]="busy || !plan || plan.blockers.length > 0 || !token" (click)="submit()" data-tr-save
                   [title]="!plan ? 'Preview first' : plan.blockers.length ? 'Solve the blockers first' : ''">
             {{ posting ? 'Saving…' : (isFuture() ? 'Schedule transfer' : 'Transfer') }}</button>
         </div>
@@ -258,6 +312,42 @@ export class EmployeeTransferComponent implements OnInit {
   form: any = null; q = ''; cur: any = null; curManager = ''; sal: SalRow[] = [];
   plan: Plan | null = null; groups: { area: string; items: Plan['changes'] }[] = [];
   pay: any = null; templates: any[] = [];   // v1.73.7
+  fig: any = null; questions: any[] = []; answers: Record<string, string> = {}; token = '';   // v1.80.0 (#210) the change wizard
+  total: number | null = null; splitting = false; splitMsg = ''; splitErr = false; private tplFull: any[] | null = null;   // v1.80.4 (#210)
+  private T(x: string, ...a: any[]): string { return i18nT(x, a.length ? a : null); }
+  async splitTotal(): Promise<void> {
+    this.splitMsg = ''; this.splitErr = false;
+    const tot = Number(this.total);
+    if (!this.form?.employee) { this.splitErr = true; this.splitMsg = this.T('Choose the employee first.'); return; }
+    if (!isFinite(tot) || tot <= 0) { this.splitErr = true; this.splitMsg = this.T('Enter the total salary as a number.'); return; }
+    this.splitting = true;
+    try {
+      let tid = this.form.template;
+      if (!tid) {
+        if (!this.tplFull) { this.tplFull = await firstValueFrom(this.http.get<any[]>(this.url('payroll-plus/extras/api/templates/'))); }
+        tid = (this.tplFull || []).find(t => (t.employees || []).some((e: any) => e.id === this.form.employee))?.id || null;
+      }
+      if (!tid) { this.splitErr = true; this.splitMsg = this.T('The employee has no salary template: choose the new salary template first.'); return; }
+      const d = await firstValueFrom(this.http.get<any>(this.url('payroll-plus/extras/api/employee-salary/', `&template=${tid}&total=${tot}`)));
+      if ((d?.problems || []).length) { this.splitErr = true; this.splitMsg = d.problems.join(' '); return; }
+      let n = 0;
+      for (const it of d?.items || []) {
+        if (it.split === undefined || it.split === null || !it.code) { continue; }
+        const row = this.sal.find(x => x.code === it.code);
+        if (row) { row.amount = it.split; } else { this.sal.push({ code: it.code, amount: it.split }); }
+        n++;
+      }
+      this.splitMsg = n ? this.T('{0} split into {1} amounts by the template – check them, then preview.', this.money(tot), n) : this.T('The template has no rules to split a total salary.');
+      this.splitErr = !n; this.dirty();
+    } catch (e: any) { this.splitErr = true; this.splitMsg = e?.error?.detail || this.T('The total salary could not be split.'); }
+    finally { this.splitting = false; this.cd.detectChanges(); }
+  }
+  money(x: any): string { const n = Number(x); return isFinite(n) ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '–'; }
+  diff(x: any): string { const d = Number(x.after) - Number(x.before); return (d > 0 ? '+' : '') + this.money(d); }
+  adj(r: any): string { const k = this.answers['leave_mode'] || 'keep'; const v = Number(r.adjust?.[k] || 0); return v ? (v > 0 ? '+' : '') + v.toFixed(2) : '–'; }
+  hasQ(k: string): boolean { return this.questions.some(q => q.key === k); }
+  needAnswer(): boolean { return this.questions.some(q => !this.answers[q.key]); }
+  answer(k: string, v: string): void { this.answers[k] = v; this.preview(); }
   dmy(d: string): string { return d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : ''; }
   detail: any = null;
   private lookupsLoaded = false;
@@ -267,6 +357,7 @@ export class EmployeeTransferComponent implements OnInit {
   orgOpts: Record<string, any[]> = {};
 
   private empSvc = inject(EmployeeService);
+  private route = inject(ActivatedRoute);
   constructor(private http: HttpClient, private rec: ZRecordService, private router: Router, private cd: ChangeDetectorRef) {}
   private url(p: string, q = ''): string { return `${this.rec.api}/${p}?schema=${encodeURIComponent(localStorage.getItem('selectedSchema') || '')}${q}`; }
   private err(e: any, d = 'It could not be done.'): string {
@@ -276,7 +367,11 @@ export class EmployeeTransferComponent implements OnInit {
   }
   private say(m: string, bad = false, lines: string[] = []): void { this.msg = m; this.msgErr = bad; this.msgLines = lines; }
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    const id = Number(this.route.snapshot.queryParamMap.get('employee') || 0);   // v1.80.0 (#210) opened from the employee record / list
+    if (id) { this.openNew().then(() => { this.form.employee = id; this.pickEmp(id); this.cd.detectChanges(); }); }
+  }
 
   async load(): Promise<void> {
     this.loading = true; this.cd.detectChanges();
@@ -320,7 +415,7 @@ export class EmployeeTransferComponent implements OnInit {
   async openNew(): Promise<void> {
     this.form = { employee: null, effective_date: firstOfNextMonth(), to_branch: null, to_department: null, to_designation: null, to_category: null, to_manager: null, reason: '',
       template: null, keep_amounts: true };
-    this.sal = []; this.plan = null; this.cur = null; this.curManager = ''; this.q = ''; this.say('');
+    this.sal = []; this.plan = null; this.cur = null; this.answers = {}; this.questions = []; this.fig = null; this.token = ''; this.curManager = ''; this.q = ''; this.say('');
     this.cd.detectChanges();
     await this.lookups(); this.cd.detectChanges();
   }
@@ -345,7 +440,7 @@ export class EmployeeTransferComponent implements OnInit {
   }
 
   taken(code: string, row: SalRow): boolean { return this.sal.some(s => s !== row && s.code === code); }
-  dirty(): void { this.plan = null; this.groups = []; this.pay = null; }
+  dirty(): void { this.plan = null; this.groups = []; this.pay = null; this.fig = null; this.questions = []; this.token = ''; }
   isFuture(): boolean { return !!this.form?.effective_date && this.form.effective_date > iso(new Date()); }
 
   private body(): any {
@@ -354,12 +449,14 @@ export class EmployeeTransferComponent implements OnInit {
     return { employee: f.employee, effective_date: f.effective_date, to_branch: f.to_branch, to_department: f.to_department, to_designation: f.to_designation,
       to_category: f.to_category, to_manager: f.to_manager, salary_changes, reason: (f.reason || '').trim(),
       template: f.template || null, keep_amounts: f.keep_amounts !== false,   // v1.73.7
+      ...this.answers, preview_token: this.token || undefined,   // v1.80.0 (#210)
       ...Object.fromEntries(this.orgFields.map(o => ['to_' + o.field, f['to_' + o.field] ?? null])) };   // v1.12.0
   }
 
   private setPlan(p: any): void {
     this.plan = { changes: p?.changes || [], warnings: p?.warnings || [], blockers: p?.blockers || [], stays: p?.stays || [] };
     this.pay = p?.payroll || null;   // v1.73.7
+    this.fig = p?.figures || null; this.questions = p?.questions || []; this.token = p?.preview_token || '';   // v1.80.0 (#210)
     const m = new Map<string, Plan['changes']>();
     for (const c of this.plan.changes) { if (!m.has(c.area)) { m.set(c.area, []); } m.get(c.area)!.push(c); }
     this.groups = [...m.entries()].map(([area, items]) => ({ area, items }));
@@ -368,7 +465,7 @@ export class EmployeeTransferComponent implements OnInit {
   async preview(): Promise<void> {
     if (!this.form?.employee) { return; }
     this.busy = true; this.say(''); this.cd.detectChanges();
-    try { this.setPlan(await firstValueFrom(this.http.post<any>(this.url('hr-actions/api/transfers/preview/'), this.body()))); }
+    try { this.token = ''; this.setPlan(await firstValueFrom(this.http.post<any>(this.url('hr-actions/api/transfers/preview/'), this.body()))); }
     catch (e: any) { this.plan = null; this.say(this.err(e, 'The preview could not be made.'), true); }
     this.busy = false; this.cd.detectChanges();
   }

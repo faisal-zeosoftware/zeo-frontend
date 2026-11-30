@@ -32,7 +32,9 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets"
+              "src/assets",
+              "src/pos-sw.js",
+              "src/pos.webmanifest"
             ],
             "styles": [
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",

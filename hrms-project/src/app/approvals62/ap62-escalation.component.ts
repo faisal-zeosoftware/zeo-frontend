@@ -136,7 +136,7 @@ export class Ap62EscalationComponent extends T62Base {
 
   override async load(): Promise<void> {
     const [users, names, branches, flows] = await Promise.all([
-      this.list('/users/tenant-users/').catch(() => []), this.list('/tools/api/user-names/').catch(() => []),
+      this.list('/users/tenant-users/?purpose=approver').catch(() => []), this.list('/tools/api/user-names/').catch(() => []),
       this.list('/organisation/api/Branch/').catch(() => []), this.list(this.k.endpoint).catch(() => [])]);
     this.users = ap62Users(users, names);
     this.branches = branches;
