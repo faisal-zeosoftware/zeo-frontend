@@ -88,6 +88,14 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
       </div>
       <!-- v1.67.3 (apps): what the chosen apps bring with them; HR is an app of its own -->
       <p class="su-note" *ngIf="appNote" role="status" data-app-note>{{ appNote }}</p>
+      <!-- v1.106.5 sample data in the new company: none / simple / heavy -->
+      <label class="su-f" data-sample><span>{{ 'Sample data' | t }}</span>
+        <select [(ngModel)]="f.sample_data" data-sample-level>
+          <option value="none">{{ 'No sample data' | t }}</option>
+          <option value="simple">{{ 'Simple sample data' | t }} – {{ 'records of your apps, last month and this month' | t }}</option>
+          <option value="full">{{ 'Full sample data' | t }} – {{ 'more records of your apps, the last 6 months' | t }}</option>
+        </select></label>
+      <p class="su-note" *ngIf="f.sample_data !== 'none'">{{ 'The sample records of your type of business are added to this company after it is created (a few minutes). Delete or change them as you like.' | t }}</p>
       <p class="su-incl"><b>{{ 'Always included:' | t }}</b> {{ coreText || ('Always on, not an app: company, branches, departments, designations, users and rights, business partners, items, locations and the employee directory.' | t) }}</p>
       <div class="su-act"><button type="button" class="su-btn ghost" (click)="step = 1">{{ 'Back' | t }}</button>
         <button type="button" class="su-btn" (click)="step = 3" [disabled]="!f.plan || !f.apps.length">{{ 'Continue' | t }}</button></div>
@@ -145,7 +153,7 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
   countries: any[] = []; support = { email: '', phone: '' }; expected: number | null = null;   // v1.67.2 (signup)
   fieldErr: any = {}; jobId = ''; retryErr = ''; offlineSince = 0;
   f = { company: '', industry: 'OTH', plan: 'advance', apps: ['hrms'] as string[], name: '', email: '', password: '',   // v1.67.3 (apps) HR ticked to start with, can be left out
-        contact_name: '', contact_phone: '', country: null as number | null };
+        contact_name: '', contact_phone: '', country: null as number | null, sample_data: 'none' };   // v1.106.5 sample data
   state = 'running'; stepNo = 1; private poll: any = null;
   ent: any = null;   // v1.28.0 Enterprise request
   constructor(private http: HttpClient, private router: Router) {}

@@ -93,6 +93,10 @@
 
 /* modal */
 .ex-back { position: fixed; inset: 0; background: rgba(20, 16, 48, .35); z-index: 1080; display: grid; place-items: center; padding: 12px; }
+/* v1.106.5 (responsive check): a tall dialog went under the app's top bar – its title and × were hidden (HSE › Report an incident,
+   Safety observation …); it now starts below the bar on every screen size, as Projects already did */
+.ex-back { padding-top: 72px; }
+.ex-modal { max-height: calc(100dvh - 84px) !important; }
 .ex-modal { background: #fff; border-radius: 14px; width: min(720px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(27, 22, 64, .3); }
 .ex-modal header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #eceef5; }
 .ex-modal header h2 { margin: 0; font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }

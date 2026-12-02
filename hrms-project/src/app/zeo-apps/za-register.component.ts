@@ -115,10 +115,11 @@ export function zaWhen(f: any, v: any): boolean {
             <option *ngFor="let o of colChoices(c, row[c.key])" [ngValue]="o.value">{{ o.label }}</option></select>
           <select *ngSwitchCase="'opt'" [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" style="min-width:140px"><option [ngValue]="null">–</option>
             <option *ngFor="let o of colOpts[c.options] || []" [ngValue]="o.id">{{ o.label }}</option></select>
-          <input *ngSwitchDefault [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" style="min-width:110px">
+          <input *ngSwitchDefault [(ngModel)]="row[c.key]" (ngModelChange)="set(value)" [readonly]="c.type === 'ro'" [tabindex]="c.type === 'ro' ? -1 : 0"
+                 [attr.style]="c.type === 'ro' ? 'border:0;background:transparent;box-shadow:none;outline:none;padding:2px 0;color:inherit;' + (c.key === 'item' || c.key === 'name' ? 'min-width:170px' : 'width:72px;min-width:0') : 'min-width:110px'"><!-- v1.106.6 'ro': shown as text, not typed -->
         </td>
-        <td><button type="button" class="ex-btn sm" (click)="value.splice(i, 1); set(value)">×</button></td></tr></table></div>
-    <button type="button" class="hs-rlink" (click)="addRow()">+ Add line</button>
+        <td><button type="button" class="ex-btn sm" (click)="value.splice(i, 1); set(value)" [hidden]="!!f.fixed">×</button></td></tr></table></div>
+    <button type="button" class="hs-rlink" (click)="addRow()" [hidden]="!!f.fixed">+ Add line</button>
   </div>
   <div *ngSwitchCase="'items'" class="wide za-items">
     <span style="font-size:12px;font-weight:600;color:#6b7185">{{ f.label }}</span>
@@ -175,8 +176,8 @@ export function zaWhen(f: any, v: any): boolean {
   <div *ngSwitchCase="'qtylines'" class="wide za-items" data-qtylines>   <!-- v1.82.0 partial delivery and invoice: one row per line -->
     <span style="font-size:12px;font-weight:600;color:#6b7185">{{ f.label }}</span>
     <div class="hs-scroll"><table class="hs-table" zPlain>
-      <tr><th style="min-width:180px">Item</th><th class="r">Ordered</th><th class="r" *ngIf="qtyInv">Delivered</th><th class="r">{{ qtyInv ? 'Invoiced' : 'Delivered' }}</th>
-        <th class="r">Remaining</th><th class="r" style="min-width:110px">Quantity now</th></tr>
+      <tr><th style="min-width:180px">Item</th><th class="r">{{ hd(0, 'Ordered') }}</th><th class="r" *ngIf="qtyInv">Delivered</th><th class="r">{{ hd(1, qtyInv ? 'Invoiced' : 'Delivered') }}</th>
+        <th class="r">{{ hd(2, 'Remaining') }}</th><th class="r" style="min-width:110px">{{ hd(3, 'Quantity now') }}</th></tr>
       <tr *ngFor="let r of f.rows || []" [attr.data-line]="r.line" [style.opacity]="+r.left > 0 ? 1 : .55">
         <td>{{ r.item }}<span class="hs-muted" *ngIf="r.service"> · service</span></td>
         <td class="r">{{ +r.ordered | number:'1.0-4' }}</td><td class="r" *ngIf="qtyInv">{{ +r.delivered | number:'1.0-4' }}</td>
@@ -235,14 +236,14 @@ export class ZaFieldComponent implements OnChanges {
     else if (t === 'json') this.kind = this.f.columns?.length ? 'table' : this.f.name === 'plan' ? 'plan' : this.f.name === 'items' && /product/i.test(this.f.help || '') ? 'items' : ({ questions: 'questions', fields: 'fields', steps: 'steps' } as any)[this.f.name] || 'lines';
     else { this.kind = t; this.choices = this.f?.choices || []; if (t === 'fk' || t === 'm2m') opt = this.f.options; }
     if (this.kind === 'qtylines') {   // v1.82.0 starts with everything left on each line
-      if (!this.value || typeof this.value !== 'object') this.qtyAll(true);
+      if (!this.value || typeof this.value !== 'object') { const v: any = {}; for (const r of this.f?.rows || []) v[String(r.line)] = r.start !== undefined ? +r.start : +r.left; this.set(v); }   // v1.106.5 a proposed quantity per line (Manufacturing › Return components)
       return;
     }
     if (this.kind === 'results' && !this.value && this.ctx?.results) this.set(JSON.parse(JSON.stringify(this.ctx.results)));
     if (this.kind === 'checklist' && !Array.isArray(this.value)) this.set((this.ctx?.checklist || []).map((c: any, i: number) => c.done ? i : -1).filter((i: number) => i >= 0));
     if (['questions', 'fields', 'steps'].includes(this.kind)) { if (!Array.isArray(this.value)) this.set([]); return; }   // v1.36.0 People editors
     if (this.kind === 'table') {   // v1.40.0
-      if (!Array.isArray(this.value)) this.set([]);
+      if (!Array.isArray(this.value)) this.set(this.f.rows ? JSON.parse(JSON.stringify(this.f.rows)) : []);   // v1.106.6 an action's line table starts with the record's lines
       for (const c of this.f.columns) if (c.type === 'opt' && c.options && !this.colOpts[c.options]) this.colOpts[c.options] = await this.api.options(c.options).catch(() => []);
       return;
     }
@@ -260,6 +261,8 @@ export class ZaFieldComponent implements OnChanges {
   }
 
   // v1.82.0 the line table of Deliver / Invoice: {line id: quantity now}
+  /** v1.106.5 the table's column names given by the action (Return components: Planned, Issued, Can come back, Return now) */
+  hd(i: number, d: string): string { const h = (this.f?.rows || [])[0]?.heads; return (h && h[i]) || d; }
   get qtyInv(): boolean { return (this.f?.rows || []).some((r: any) => r.delivered !== undefined); }
   get qtyOver(): string {
     const bad = (this.f?.rows || []).filter((r: any) => +((this.value || {})[r.line] || 0) > +r.left);
@@ -494,9 +497,9 @@ export class ZaFormComponent implements OnInit {
       <p class="hs-note err" *ngIf="err">{{ err }}</p>
       <div class="ex-form">
         <za-field *ngFor="let f of act.fields" [f]="f" [api]="api" [ctx]="rec" [kindOf]="kind" [(value)]="v[f.name]"
-                  [class.wide]="['textarea','checklist','results','qtylines'].includes(f.type)"></za-field>
+                  [class.wide]="['textarea','checklist','results','qtylines'].includes(f.type) || !!f.columns"></za-field>
       </div>
-      <p class="hs-muted" *ngIf="!act.fields.length">Confirm: {{ act.label.toLowerCase() }}.</p>
+      <p class="hs-muted" *ngIf="!act.fields.length || act.confirm">{{ act.confirm || ('Confirm: ' + act.label.toLowerCase() + '.') }}</p><!-- v1.106.5 the confirmation text in the dialog -->
     </div>
     <footer>
       <button type="button" class="ex-btn" (click)="closed.emit()">Cancel</button>
@@ -517,7 +520,7 @@ export class ZaActionComponent implements OnInit {
   v: any = {};
   err = '';
   busy = false;
-  get wide(): boolean { return this.act.fields.some((f: any) => f.type === 'results' || f.type === 'qtylines'); }
+  get wide(): boolean { return this.act.fields.some((f: any) => f.type === 'results' || f.type === 'qtylines' || !!f.columns); }
 
   ngOnInit(): void {
     for (const f of this.act.fields) this.v[f.name] = f.type === 'bool' ? false : f.type === 'date' && f.required ? today() : (f.type.startsWith('opt:') ? null : f.type.startsWith('opt-multi') ? [] : undefined);
@@ -527,7 +530,7 @@ export class ZaActionComponent implements OnInit {
     this.err = '';
     const miss = this.act.fields.filter((f: any) => f.required && f.type !== 'bool' && (this.v[f.name] === '' || this.v[f.name] === null || this.v[f.name] === undefined));
     if (miss.length) { this.err = miss.map((f: any) => f.label).join(', ') + ' required.'; return; }
-    if (this.act.confirm && !(await zConfirm(this.act.confirm))) return;
+    // v1.106.5 the dialog is the confirmation (its text is shown in it) – no second "Please confirm" window (Confirm, Post … asked twice)
     this.busy = true;
     const body: any = {};
     Object.entries(this.v).forEach(([k, x]) => { if (x !== undefined) body[k] = x; });
@@ -1125,6 +1128,7 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     }
     if (r?.result?.open_url && /^https:\/\//.test(r.result.open_url)) window.open(r.result.open_url, '_blank', 'noopener');   // v1.96.0 punch-out catalogue
     if (typeof r?.result?.open === 'string' && /^r\/[a-z_]+\/\d+$/.test(r.result.open)) this.router.navigateByUrl(`${base(this.app)}/${r.result.open}`);   // v1.96.0 the record made
+    else if (typeof r?.result?.open === 'string' && /^\/main-sidebar\/[a-z-]+\/[a-z0-9_/-]+$/.test(r.result.open)) this.router.navigateByUrl(r.result.open);   // v1.106.5 a record of another app (CRM → Sales, Projects)
   }
 
   plainChildren(): any[] { return (this.d?.children || []).filter((c: any) => !c.rows_mode); }   // v1.86.0 (#222)

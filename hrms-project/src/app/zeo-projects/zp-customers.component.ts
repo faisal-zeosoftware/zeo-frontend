@@ -48,6 +48,10 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
           <label>Phone<input [(ngModel)]="f.contact_phone"></label>
         </ng-container>
         <label class="wide">Notes<textarea [(ngModel)]="f.notes" rows="2"></textarea></label>
+        <!-- v1.106.5 the business partner: one won in CRM or sold to in Sales is picked, not made again -->
+        <label class="wide">Business partner<input list="zp-bp" [(ngModel)]="bpText" (input)="bpFind()" autocomplete="off"
+          placeholder="Search a business partner – empty: a new one is made"><datalist id="zp-bp"><option *ngFor="let p of bps" [value]="p.label"></option></datalist></label>
+        <label class="ck" *ngIf="!c?.id && !partnerId()"><input type="checkbox" [(ngModel)]="f.new_partner"> Make a new business partner, even if one has the same name, e-mail or TRN</label>
       </div>
     </div>
     <footer><button type="button" class="ex-btn" (click)="closed.emit()">Cancel</button>
@@ -63,6 +67,9 @@ export class ZpCustomerFormComponent implements OnInit {
   f: any = {};
   err = '';
   busy = false;
+  bps: any[] = [];        // v1.106.5 business partner picker
+  bpText = '';
+  private bpT: any;
   constructor(private api: ZpApiService) {}
 
   async ngOnInit(): Promise<void> {
@@ -73,10 +80,31 @@ export class ZpCustomerFormComponent implements OnInit {
                account_manager: c.account_manager?.id || null, default_sla: c.default_sla || null, is_active: c.is_active !== false,
                branch: c.id ? (c.branch || null) : ((this.lk.branches || []).length === 1 ? this.lk.branches[0].id : null),   // v1.22.0
                contact_name: '', contact_email: '', contact_phone: '' };
+    this.bps = c.partner ? [{ id: c.partner, label: c.partner_label || c.partner_number }] : [];
+    this.bpText = c.partner_label || '';
+  }
+
+  bpFind(): void {
+    clearTimeout(this.bpT);
+    this.bpT = setTimeout(() => {
+      this.api.get('partner-search/', { q: this.bpText || '' }).then((r: any[]) => {
+        const keep = (this.bps || []).filter(x => x.label === this.bpText);
+        this.bps = keep.concat((r || []).filter(x => !keep.some(y => y.id === x.id)));
+      }).catch(() => {});
+    }, 250);
+  }
+
+  partnerId(): number | null {
+    const p = (this.bps || []).find(x => x.label === (this.bpText || '').trim());
+    return p ? p.id : null;
   }
 
   async save(): Promise<void> {
     this.busy = true; this.err = '';
+    if ((this.bpText || '').trim() && !this.partnerId()) {
+      this.err = 'Pick the business partner from the list – or empty the field to make a new one.'; this.busy = false; return;
+    }
+    this.f.partner = this.partnerId();
     try {
       const r = this.c?.id ? await this.api.patch(`customers/${this.c.id}/`, this.f) : await this.api.post('customers/', this.f);
       await this.api.lookups(true);

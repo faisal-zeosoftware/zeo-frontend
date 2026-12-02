@@ -150,6 +150,7 @@ export class SchemaCreationComponent {
   }
   // v1.73.15 demo data: "Do you want demo data?" – none, simple (1 month) or heavy (6 months); all industries or one
   demoLevel: 'none' | 'simple' | 'heavy' = 'none';
+  sampleLevel: 'none' | 'simple' | 'full' = 'none';   // v1.106.5 sample data in the new company itself
   demoScope: 'all' | 'one' = 'all';
   demoIndustry = '';
   demoCountry = 'AE';
@@ -401,6 +402,7 @@ if (this.financial_year) {
       companyData.append('copy_branch_code', this.copyBranchCode.trim().toUpperCase());
     }
 
+    if (this.sampleLevel !== 'none') { companyData.append('sample_data', this.sampleLevel); }   // v1.106.5
     if (this.demo && this.demoLevel !== 'none') {   // v1.73.15 demo data – made in the background next to the new company
       companyData.append('demo_level', this.demoLevel);
       companyData.append('demo_scope', this.demoScope);

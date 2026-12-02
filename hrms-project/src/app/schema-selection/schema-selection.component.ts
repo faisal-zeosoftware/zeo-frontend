@@ -12,6 +12,7 @@ interface MyCompany {
   id: number; name: string; schema_name: string; country: string; city: string; industry: string;
   state_label: string; logo: string; apps: string[]; neutralized?: boolean; copy_of?: string;
   demo?: { level: string; from: string; to: string; made: string } | null;   // v1.73.15 demo data
+  sample?: { state: string; level: string; rows: number; error: string } | null;   // v1.106.5 sample data of the company itself
   account?: number | null; extra?: boolean; where?: string; read_only?: boolean; moving?: boolean;   // v1.23.0 ZEO Cloud (moving: v1.24.0)
   // v1.67.1 (companies): inactive companies are listed only for their owner / administrators; can_manage = may make
   // inactive / active and delete
@@ -30,6 +31,7 @@ interface MakeJob {
   acc: CloudAcc; name: string; industry: string; apps: { key: string; title: string; ok: boolean; on: boolean; note: string }[];
   state: 'ask' | 'running' | 'done' | 'failed'; error: string; job: string; schema: string; stepNo: number; companyId: number | null;
   db: string; st?: any;   // v1.62.1 job status for <z-job-progress>
+  sample?: 'none' | 'simple' | 'full';   // v1.106.5
 }
 
 interface DupJob {
@@ -365,7 +367,7 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
   askCreate(a: CloudAcc): void {
     const titles: Record<string, string> = { payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' };
     const db = (a.databases || []).find(d => d.default)?.key || '';
-    this.mk = { acc: a, name: '', industry: 'OTH', apps: [], state: 'ask', error: '', job: '', schema: '', stepNo: 1, companyId: null, db };
+    this.mk = { acc: a, name: '', industry: 'OTH', apps: [], state: 'ask', error: '', job: '', schema: '', stepNo: 1, companyId: null, db, sample: 'none' };
     if (!this.industries.length) {
       this.http.get<any>(`${environment.apiBaseUrl}/cloud/api/signup/plans/`).subscribe({ next: r => this.industries = r.industries || [] });
     }
@@ -393,7 +395,8 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     if (this.companies.some(c => c.name.trim().toLowerCase() === name.toLowerCase())) { m.error = i18nT('A company with this name already exists.'); return; }
     m.error = ''; m.state = 'running'; m.stepNo = 1;
     this.http.post<any>(`${environment.apiBaseUrl}/cloud/api/accounts/${m.acc.id}/companies/`,
-      { name, industry: m.industry, apps: m.apps.filter(a => a.on).map(a => a.key), db: m.db || undefined }).subscribe({
+      { name, industry: m.industry, apps: m.apps.filter(a => a.on).map(a => a.key), db: m.db || undefined,
+        sample_data: m.sample && m.sample !== 'none' ? m.sample : undefined }).subscribe({   // v1.106.5 sample data
       next: r => {
         if (r?.pending) { this.mk = null as any; this.pendingNote(r.message); return; }   // v1.105.6 waits for Adept's approval
         m.job = r.job; m.schema = r.schema; this.watchMake(m);

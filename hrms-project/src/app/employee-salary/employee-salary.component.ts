@@ -54,7 +54,7 @@ branch:any='';
       
        policy:any='';
        order:any='';
-       is_active:  boolean = false;
+       is_active:  boolean = true;   // v1.106.7 a new salary line is paid unless switched off (it was saved inactive: basic 0 on the payslip)
 
        rule_type:any='';
        base_type:any='';
@@ -457,7 +457,7 @@ closeUploadForm(): void {
       openPopus():void{
         // v1.73.2 (test run): the form kept the last employee, component and amount, so the next line could be saved for the
         // previous employee. Each "+ New salary assignment" starts empty.
-        this.employee = ''; this.component = ''; this.amount = ''; this.is_active = false; this.showAmountField = false;
+        this.employee = ''; this.component = ''; this.amount = ''; this.is_active = true; this.showAmountField = false;
         this.iscreateovertimepolicy = true;
 
       }
@@ -618,6 +618,16 @@ updateEmployeeSalary(): void {
 
 
 
+  /** v1.106.7 "Add salary" on the employee page (…?tab=assign&employee=<id>) opens a new salary line for that employee, once. */
+  private zPre = '';
+  zPreset(): void {
+    try {
+      const q = new URLSearchParams(location.search).get('employee');
+      if (!q || this.zPre === q || !this.employees.some((x: any) => String(x.id) === q)) { return; }
+      this.zPre = q; this.openPopus(); this.employee = +q as any;
+    } catch { /* no preset */ }
+  }
+
   loadEmp(callback?: Function): void {
     const selectedSchema = this.authService.getSelectedSchema();
     const savedIds = JSON.parse(localStorage.getItem('selectedBranchIds') || '[]');
@@ -626,6 +636,7 @@ updateEmployeeSalary(): void {
       this.employeeService.getemployeesMasterNew(selectedSchema, savedIds).subscribe({
         next: (data: any) => {
           this.employees = data.filter((employee: any) => employee.is_active === null || employee.is_active === true);
+          this.zPreset();
           
           // ❌ REMOVED: this.filteredEmployees = this.employees;
           // Do not assign master employees here, let buildEmployeeMatrix handle table state!

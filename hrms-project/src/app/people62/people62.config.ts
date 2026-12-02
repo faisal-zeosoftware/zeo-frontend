@@ -98,6 +98,10 @@ export const LEAVE_REQUEST_PAGE: PageConfig = {
     { key: 'status', label: 'Status', options: opt([['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['cancelled', 'Cancelled']]) },   // v1.65.0 (item 83)
     { key: 'employee', label: 'Employee', lookup: LOOKUPS.employees },
   ],
+  // v1.106.7 the days and the balance after approval (or why it is refused) under Leave type while the form is filled
+  check: { endpoint: '/leave-policy/api/check/', field: 'leave_type', keys: ['employee', 'leave_type', 'start_date', 'end_date'],
+    payload: (m: any) => ({ employee: m.employee, leave_type: m.leave_type, start_date: m.start_date, end_date: m.end_date, half_day: !!m.dis_half_day,
+      hours: m.leave_duration || null, has_document: true }) },
   fields: [
     { key: 'employee', label: 'Employee', type: 'select', lookup: LOOKUPS.employees, required: true, width: 6, search: true },   // v1.67.5 (bugs) L3
     { key: 'leave_type', label: 'Leave type', type: 'select', lookup: { endpoint: '/calendars/api/leave-type/', label: lvTypeLabel2 }, required: true, width: 6 },   // v1.65.0 (item 82)

@@ -125,6 +125,8 @@ export interface FilterConfig {
 
 export interface PageConfig {
   title: string;
+  /** v1.106.7 live check of a new record: POST payload(model) to endpoint while `keys` are filled; the answer is shown under `field` */
+  check?: { endpoint: string; field: string; keys: string[]; payload: (m: any) => any };
   /** singular name used in form titles, e.g. 'KPI' -> "Create KPI" */
   itemName?: string;
   /** heading of the detail panel; defaults to the first column */

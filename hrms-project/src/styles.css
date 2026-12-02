@@ -877,3 +877,18 @@ html body .zh-tabs, html body .er-filters, html body .er-toolbar .er-seg { scrol
 html body .zh-tabs::-webkit-scrollbar, html body .er-filters::-webkit-scrollbar, html body .er-toolbar .er-seg::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 /* v1.67.24 (L-BUG-19): a dialog or menu opened from a table row (actions cells keep their buttons on one line) wraps its own text */
 td [role="dialog"], td [role="menu"], td .zt-back, td .hr-modal, td .ex-modal { white-space: normal; }
+
+/* v1.106.5 (responsive check of every screen): on a phone or tablet the button that opens a module's sub-menu floated at the top
+   left, over the page's title ("Calendar", "Weekend change from a date" …) on 15 modules – now at the bottom corner of the start side */
+@media only screen and (max-width: 991.98px) {
+  .mobile-submenu-fab.mobile-submenu-fab {
+    top: auto !important;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 14px !important;
+    right: auto !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+  }
+  [dir='rtl'] .mobile-submenu-fab.mobile-submenu-fab { left: auto !important; right: 14px !important; }
+}

@@ -129,7 +129,7 @@ function err(e: any): string {
         <span class="sp" style="flex:1"></span>
         <ng-container *ngIf="rights.can_post">
           <button type="button" class="fw-btn sm" *ngIf="['draft','ready','failed'].includes(cur.status) && cur.source !== 'reversal'" (click)="act('recheck')">{{ 'Check again' | t }}</button>
-          <button type="button" class="fw-btn sm primary" *ngIf="['ready','failed'].includes(cur.status) && isApp()" (click)="act('post')">{{ 'Post to' | t }} {{ connName() }}</button>
+          <button type="button" class="fw-btn sm primary" *ngIf="['ready','failed'].includes(cur.status) && zPost()" (click)="act('post')">{{ 'Post to' | t }} {{ connName() }}</button>
           <button type="button" class="fw-btn sm" *ngIf="['ready','failed'].includes(cur.status) || (cur.status === 'draft' && cur.source === 'reversal')" (click)="markExported()">{{ 'Mark as entered / exported' | t }}</button>
           <button type="button" class="fw-btn sm danger" *ngIf="['posted','exported'].includes(cur.status)" (click)="act('reverse')">{{ 'Reverse' | t }}</button>
           <button type="button" class="fw-btn sm" *ngIf="['draft','ready','failed'].includes(cur.status)" (click)="act('cancel')">{{ 'Cancel' | t }}</button>
@@ -542,8 +542,10 @@ export class AccountingComponent implements OnInit {
     catch (e) { this.fail(e); }
     this.cd.markForCheck();
   }
-  connName(c?: string) { const k = c || this.s?.connector; return ({ odoo: 'Odoo', zoho: 'Zoho Books', export: 'Excel / CSV', api: 'ZEO API' } as any)[k] || k; }
+  // v1.106.7 with ZEO Accounting as the books the journals are posted there ("Post to ZEO Accounting")
+  connName(c?: string) { const k = c || (this.s?.zeo_books && !['odoo', 'zoho'].includes(this.s?.connector) ? 'ledger' : this.s?.connector); return ({ odoo: 'Odoo', zoho: 'Zoho Books', export: 'Excel / CSV', api: 'ZEO API', ledger: 'ZEO Accounting' } as any)[k] || k; }
   isApp() { return ['odoo', 'zoho'].includes(this.s?.connector); }
+  zPost() { return this.isApp() || !!this.s?.zeo_books; }
   chip(st: string) { return ({ posted: 'ok', exported: 'ok', ready: 'changes', draft: 'draft', failed: 'failed', reversed: 'cancelled', cancelled: 'cancelled', posting: 'waiting' } as any)[st] || ''; }
   rulesText(r: any) {
     if (!r) { return ''; }

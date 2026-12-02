@@ -124,6 +124,12 @@ export class CrudPageComponent implements OnInit {
     this.cp.pack$.subscribe(() => { if (this.rawConfig) { this.config = this.localize(this.rawConfig); } });
     this.i18n.lang$.subscribe(() => { if (this.rawConfig) { this.config = this.localize(this.rawConfig); } });   // v1.15.0
     this.reset();
+    // v1.106.7 …?employee=<id> (e.g. "Start exit" on the employee page) opens the new form with that employee chosen
+    const pre = this.route.snapshot.queryParamMap.get('employee');
+    if (pre && this.config.endpoint && (this.config.fields || []).some((f: any) => f.key === 'employee')) {
+      setTimeout(() => this.openForm(this.config.fields || [], this.config.endpoint, null, { employee: isNaN(+pre) ? pre : +pre }, `Create ${this.singular()}`,
+        !!this.config.multipart, () => this.load()), 0);
+    }
   }
 
   /** Country pack captions first (v1.14.0), then the user's language (v1.15.0). */
@@ -300,6 +306,36 @@ export class CrudPageComponent implements OnInit {
     this.afterSave = after;
     this.loadFieldOptions(this.formFields);
     this.formOpen = true;
+    this.zStartCheck();
+  }
+
+  /** v1.106.7 config.check: while a new record is typed, ask the server what it would mean (the leave form: the days and the balance
+   *  after approval, or why it is refused) and show it under one field – before, the user found out only on Save. */
+  private zChk: any = null; private zChkKey = '';
+  private zStartCheck(): void {
+    clearInterval(this.zChk); this.zChkKey = '';
+    const c = (this.rawConfig as any)?.check;
+    if (!c || (this.formEditId !== null && this.formEditId !== undefined)) { return; }
+    const f: any = (this.formFields || []).find(x => x.key === c.field);
+    if (!f) { return; }
+    if (f.zBase === undefined) { f.zBase = f.help || ''; }
+    const base = f.zBase; f.help = base;
+    this.zChk = setInterval(() => {
+      if (!this.formOpen) { clearInterval(this.zChk); return; }
+      const m = this.formModel;
+      if (!c.keys.every((k: string) => m[k])) { f.help = base; this.zChkKey = ''; return; }
+      const key = c.keys.map((k: string) => m[k]).join('|') + '|' + !!m.dis_half_day;
+      if (key === this.zChkKey) { return; }
+      this.zChkKey = key;
+      this.api.create(c.endpoint, c.payload(m)).subscribe({ next: (o: any) => { f.help = this.zChkText(o); }, error: () => { f.help = base; } });
+    }, 700);
+  }
+  zChkText(o: any): string {
+    const u = o.unit === 'hours' ? i18nT('hour(s)') : i18nT('day(s)');
+    let t = i18nT('{0} {1} requested', [o.days, u]);
+    if (o.balance !== null && o.balance !== undefined) { t += ' · ' + i18nT('balance {0} – {1} after approval', [o.balance, Math.round((o.balance - o.days) * 100) / 100]); }
+    if ((o.errors || []).length) { t += ' · ' + o.errors[0]; }
+    return t;
   }
 
   loadFieldOptions(fields: FieldConfig[]): void {

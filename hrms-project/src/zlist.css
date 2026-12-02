@@ -265,7 +265,7 @@ table.zl-table > thead > tr > th[data-zl="xh"] { background: var(--zl-primary-in
 .zv-card b { font-size: 13px; color: var(--zl-ink); }
 .zv-card i { font-style: normal; color: var(--zl-muted); }
 
-.zv-cal { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--zl-line); border-radius: 12px; overflow: hidden; background: var(--zl-line); gap: 1px; }
+.zv-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));   /* v1.106.6 the month fits the screen: a long entry no longer widens its day (phone: 533 px on a 390 px screen) */ border: 1px solid var(--zl-line); border-radius: 12px; overflow: hidden; background: var(--zl-line); gap: 1px; }
 .zv-wd { background: var(--zl-primary); color: #fff; font-size: 11.5px; font-weight: 500; padding: 7px 8px; }
 .zv-day { background: #fff; min-height: 104px; padding: 6px; display: flex; flex-direction: column; gap: 3px; }
 .zv-day.off { background: var(--zl-soft); }
@@ -273,6 +273,13 @@ table.zl-table > thead > tr > th[data-zl="xh"] { background: var(--zl-primary-in
 .zv-dn { align-self: flex-start; font-size: 11.5px; color: var(--zl-muted); border-radius: 10px; padding: 0 6px; font-variant-numeric: tabular-nums; }
 .zv-ev { text-align: left; border: none; border-left: 3px solid var(--zl-primary); background: var(--zl-weak); color: var(--zl-primary-ink); border-radius: 4px; padding: 2px 6px; font: inherit; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .zv-more { font-size: 11px; color: var(--zl-muted); }
+.zv-day { min-width: 0; }
+@media (max-width: 600px) {   /* v1.106.6 the month calendar on a phone */
+  .zv-wd { padding: 6px 2px; font-size: 10.5px; text-align: center; overflow: hidden; text-overflow: clip; }
+  .zv-day { min-height: 64px; padding: 3px 2px; }
+  .zv-ev { font-size: 10px; padding: 1px 3px; border-left-width: 2px; }
+  .zv-dn { padding: 0 3px; font-size: 10.5px; }
+}
 
 .zv-graph { background: #fff; border: 1px solid var(--zl-line); border-radius: 12px; padding: 12px 14px 4px; margin: 0 0 12px; }
 .zv-graph figcaption { font-size: 13px; font-weight: 600; color: var(--zl-ink); margin-bottom: 4px; }

@@ -197,8 +197,10 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
   back(): void { this.router.navigate([ER_LIST]); }
   missingClick(m: string): void { const t = MISSING_TO[m]; this.showMissing = false; if (t) { this.go(t[0], t[1]); } }
   stepClick(s: any): void {
+    if (!s.done && s.key === 'salary') { this.action('salary'); return; }   // v1.106.7 opens the salary form for this employee (it only scrolled)
     const map: Record<string, [GroupKey, string]> = { identity: ['documents', 'passport'], salary: ['pay', 'salary'], bank: ['pay', 'bank'], family: ['personal', 'family'], emergency: ['personal', 'emergency'] };
     const t = map[s.key]; if (t) { this.go(t[0], t[1]); }
+    if (!s.done && s.key === 'bank' && this.d?.can_edit) { setTimeout(() => this.openPanel('bank'), 0); }   // v1.106.7 the bank form at once
   }
 
   // ---------------------------------------------------------------- values of single cards
@@ -551,7 +553,7 @@ export class EmployeeRecordComponent implements OnInit, OnDestroy {
     const h = this.d.header;
     const nav = (u: string, q?: any) => this.router.navigate([u], q ? { queryParams: q } : {});
     if (a === 'transfer') { nav('/main-sidebar/sub-sidebar/employee-transfer', { employee: this.id }); }
-    if (a === 'salary') { nav('/main-sidebar/salary-options/employee-salary', { employee: this.id }); }
+    if (a === 'salary') { nav('/main-sidebar/salary-options/employee-salary', { tab: 'assign', employee: this.id }); }   // v1.106.7 the new line for this employee
     if (a === 'letter') { nav('/main-sidebar/self-service/hr-letters', { employee: this.id }); }
     if (a === 'probation') { this.go('job', 'employment'); }
     if (a === 'exit') { nav('/main-sidebar/sub-sidebar/resignation-request', { employee: this.id }); }

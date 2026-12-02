@@ -6,6 +6,9 @@
     <div class="zl-glow" aria-hidden="true"></div>
     <img src="assets/zeo_books_logo_light.svg" class="zl-brand-logo" alt="ZEO Books">
     <div class="zl-brand-in">
+      <h2>{{ 'Your whole company in one book.' | t }}</h2>
+      <p class="zl-made">{{ 'Accounting, operations and HR & payroll for companies in the UAE, India and the GCC – in English and Arabic.' | t }}</p>
+      <!-- v1.106.5 the headline first, then the apps: one block in the middle of the side, level with the form -->
       <div class="zl-groups">
         <section class="zl-group" *ngFor="let g of appGroups" [attr.data-app-group]="g.key">
           <h3>{{ g.name | t }}</h3>
@@ -15,8 +18,6 @@
         </section>
       </div>
       <p class="zl-ai"><i class="material-icons" aria-hidden="true">auto_awesome</i>{{ 'Ask ZEO – AI answers from your own data' | t }}</p>
-      <h2>{{ 'Your whole company in one book.' | t }}</h2>
-      <p class="zl-made">{{ 'Accounting, operations and HR & payroll for companies in the UAE, India and the GCC – in English and Arabic.' | t }}</p>
     </div>
   </aside>
 

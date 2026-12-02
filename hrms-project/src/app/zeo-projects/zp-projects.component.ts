@@ -52,7 +52,7 @@ import { i18nT as T } from '../shared-ui/i18n-core';   // v1.73.0
           <div class="zp-multi"><label *ngFor="let e of lk.employees"><input type="checkbox" [checked]="f.members.includes(e.id)" (change)="tog('members', e.id)"> {{ e.name }}</label></div></div>
         <label class="wide">Scope of work<textarea [(ngModel)]="f.scope" rows="3"></textarea></label>
         <label class="wide">Deliverables<textarea [(ngModel)]="f.deliverables" rows="2"></textarea></label>
-        <label class="ck wide" *ngIf="!f.plan_template"><input type="checkbox" [(ngModel)]="f.template_phases"> Add the ERP phases as stages (Analysis, Configuration, Development, Migration, Testing, Deployment)</label>
+        <label class="ck wide" *ngIf="!f.plan_template && lk.erp_phases"><input type="checkbox" [(ngModel)]="f.template_phases"> Add the ERP phases as stages (Analysis, Configuration, Development, Migration, Testing, Deployment)</label>
       </div>
     </div>
     <footer><button type="button" class="ex-btn" (click)="closed.emit()">Cancel</button>
@@ -74,6 +74,10 @@ export class ZpProjectFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.lk = await this.api.lookups().catch(() => this.lk);
     if (this.lk.rights?.employee_id) this.f.managers = [this.lk.rights.employee_id];
+    // v1.106.5 the project types of the company's industry; the ERP phases only for IT companies
+    const types = this.lk.project_types || [];
+    if (types.length && !types.some((x: any) => x.value === this.f.project_type)) this.f.project_type = types[0].value;
+    if (!this.lk.erp_phases) this.f.template_phases = false;
   }
   templates(): any[] {
     return (this.lk.plan_templates || []).filter((t: any) => (!t.product || t.product === this.f.product) && (!t.project_type || t.project_type === this.f.project_type));

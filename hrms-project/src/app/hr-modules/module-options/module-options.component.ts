@@ -19,6 +19,8 @@ export interface ModuleMenuItem {
   selfService?: boolean;
   /** v1.38.1: only while this app is active in the company (Settings → Apps), e.g. 'people' */
   app?: string;
+  /** v1.106.7 feature expression (e.g. 'feat:hrms.complaints'): hidden while the feature is off in Settings › Features of HRMS */
+  country?: string;
 }
 
 /** Sub-sidebar shared by Performance, Recruitment and Learning (same look as Project Options). */
@@ -70,7 +72,11 @@ export class ModuleOptionsComponent implements OnInit {
     this.base = d['base'];
     this.items = d['menu'] || [];
     this.whichApp();   // v1.40.1
-    this.items.forEach(i => this.perms.canView(i.model, i.selfService).subscribe(v => (this.visible[i.path] = v && (!i.app || flagsVisible('app:' + i.app)))));
+    // v1.106.7 the right is read once; the app and feature switches are looked at each time (they arrive after the page on a reload)
+    const perm: Record<string, boolean> = {}, byPath: Record<string, ModuleMenuItem> = {};
+    this.items.forEach(i => (byPath[i.path] = i));
+    this.visible = new Proxy(perm, { get: (o, k: string) => { const x = byPath[k]; return !!o[k] && !!x && (!x.app || flagsVisible('app:' + x.app)) && flagsVisible(x.country); } });
+    this.items.forEach(i => this.perms.canView(i.model, i.selfService).subscribe(v => (perm[i.path] = v)));
   }
 
   toggleSidebarMenu(): void {

@@ -3,8 +3,9 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { ESS_BASE, EssApiService, money } from './ess-api.service';
+import { flagsVisible, ZEO_FLAGS } from '../shared-ui/zeo-flags';
 
-interface Tile { icon: string; label: string; hint: string; link: string; query?: any; }
+interface Tile { icon: string; label: string; hint: string; link: string; query?: any; country?: string; }   // v1.106.7 country: feature expression
 
 /** v1.13.0 – ESS home: one place for everything an employee does for themselves. */
 export const ESS_LINKS: { title: string; items: Tile[] }[] = [
@@ -19,23 +20,23 @@ export const ESS_LINKS: { title: string; items: Tile[] }[] = [
     { icon: 'fingerprint', label: 'My attendance', hint: 'Punches and worked hours', link: '/main-sidebar/attendance-plus/my-attendance' },
     { icon: 'edit_calendar', label: 'Attendance corrections', hint: 'Fix a missed punch', link: '/main-sidebar/attendance-plus/corrections' },
     { icon: 'more_time', label: 'Late in / early out', hint: 'Ask to be excused for arriving late or leaving early', link: ESS_BASE + '/late-early' },   // v1.67.16
-    { icon: 'event_available', label: 'My schedule', hint: 'Shifts and swap requests', link: '/main-sidebar/shift-planner/my-schedule' },
+    { icon: 'event_available', label: 'My schedule', hint: 'Shifts and swap requests', link: '/main-sidebar/shift-planner/my-schedule', country: 'feat:hrms.shifts' },
   ] },
   { title: 'Pay and money', items: [
     { icon: 'receipt', label: 'My payslips', hint: 'Approved payslips, PDF and year to date', link: ESS_BASE + '/payslips' },
     { icon: 'receipt_long', label: 'Expenses', hint: 'Claims with receipts', link: '/main-sidebar/expense-options/expenses' },
     { icon: 'request_quote', label: 'My requests', hint: 'Letters, advance, loan, asset, air ticket, resignation …', link: ESS_BASE + '/requests' },
     { icon: 'devices', label: 'My assets', hint: 'Laptop, phone, access cards', link: '/main-sidebar/asset-plus/my-assets' },
-    { icon: 'flight', label: 'My air ticket', hint: 'Entitlement, next eligible date, requests', link: ESS_BASE + '/air-ticket' },   // v1.62.0 air ticket
+    { icon: 'flight', label: 'My air ticket', hint: 'Entitlement, next eligible date, requests', link: ESS_BASE + '/air-ticket', country: 'feat:hrms.air_tickets' },   // v1.62.0 air ticket
   ] },
   { title: 'Growth', items: [
-    { icon: 'flag', label: 'My goals', hint: 'Goal setting and check-ins', link: '/main-sidebar/performance-options/goal-setting' },
-    { icon: 'rate_review', label: 'Self appraisal', hint: 'Rate yourself, acknowledge the final rating', link: '/main-sidebar/performance-options/self-appraisal' },
-    { icon: 'school', label: 'My learning', hint: 'Trainings, courses and certificates', link: '/main-sidebar/learning-options/my-learning' },
+    { icon: 'flag', label: 'My goals', hint: 'Goal setting and check-ins', link: '/main-sidebar/performance-options/goal-setting', country: 'feat:hrms.performance' },
+    { icon: 'rate_review', label: 'Self appraisal', hint: 'Rate yourself, acknowledge the final rating', link: '/main-sidebar/performance-options/self-appraisal', country: 'feat:hrms.performance' },
+    { icon: 'school', label: 'My learning', hint: 'Trainings, courses and certificates', link: '/main-sidebar/learning-options/my-learning', country: 'feat:hrms.learning' },
   ] },
   { title: 'HR services', items: [
     { icon: 'description', label: 'HR letters', hint: 'Salary certificate, NOC, embassy letter …', link: ESS_BASE + '/letters' },
-    { icon: 'report', label: 'Complaints', hint: 'Raise a confidential or anonymous complaint', link: ESS_BASE + '/complaints' },
+    { icon: 'report', label: 'Complaints', hint: 'Raise a confidential or anonymous complaint', link: ESS_BASE + '/complaints', country: 'feat:hrms.complaints' },
     { icon: 'campaign', label: 'Announcements', hint: 'News for your branch and team', link: ESS_BASE + '/announcements' },
   ] },
 ];
@@ -99,7 +100,14 @@ export const ESS_LINKS: { title: string; items: Tile[] }[] = [
 })
 export class EssHomeComponent implements OnInit {
   d: any = null; loading = false; msg = '';
-  base = ESS_BASE; links = ESS_LINKS; m = money;
+  base = ESS_BASE; m = money;
+  /** v1.106.7 read again when the feature switches arrive (after the page on a reload) */
+  private zLf: any = undefined; private zL: { title: string; items: Tile[] }[] = [];
+  get links(): { title: string; items: Tile[] }[] { if (this.zLf !== ZEO_FLAGS.features || !this.zL.length) { this.zLf = ZEO_FLAGS.features; this.zL = this.zLinks(); } return this.zL; }
+  /** v1.106.7 the tiles of features switched off in Settings › Features of HRMS are left out */
+  zLinks(): { title: string; items: Tile[] }[] {
+    return ESS_LINKS.map(sec => ({ ...sec, items: sec.items.filter(i => flagsVisible(i.country)) })).filter(sec => sec.items.length);
+  }
 
   constructor(private api: EssApiService, private router: Router, private cd: ChangeDetectorRef) {}
 

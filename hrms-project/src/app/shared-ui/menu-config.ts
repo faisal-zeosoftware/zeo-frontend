@@ -420,7 +420,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { country: 'feat:hrms.approvals', label: 'Approval levels', link: M + 'salary-options/payroll-approval-level', icon: 'approval', perms: ['view_payslipcommonworkflow'] },
             { country: 'feat:hrms.approvals', label: 'Approval rules', hint: 'Payslip, loan and advance approval levels, escalation and payroll approval flows', link: M + 'automation/app/payroll/approvals', icon: 'rule', perms: PAY_APR },   // v1.67.21 (item 1.62.8)
             { country: 'feat:hrms.adv_payroll', label: 'Notifications', hint: 'Payroll e-mail templates and the rules that notify', link: M + 'automation/app/payroll/notifications', icon: 'notifications', perms: PAY_NTF },
-            { country: 'feat:hrms.adv_payroll', label: 'Payroll controls', hint: 'Segregation of duties, WPS and settlement deadlines', link: M + 'salary-options/payroll-controls', icon: 'admin_panel_settings', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'change_payrollrun'] },   // v1.18.0
+            { label: 'Payroll controls', hint: 'Segregation of duties, WPS and settlement deadlines', link: M + 'salary-options/payroll-controls', icon: 'admin_panel_settings', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'change_payrollrun'] },   // v1.18.0; v1.106.7 always shown (segregation of duties is on by default)
             { label: 'Legal rates', hint: 'Legal figures by date – GPSSA rates and limits; law changes from a date', link: M + 'salary-options/legal-rates', icon: 'gavel', perms: ['view_salarycomponent', 'change_payrollplussettings'] },   // v1.59.0
             { country: 'feat:hrms.statutory', label: 'Branch pension schemes', hint: 'GPSSA or ADPF for UAE nationals; DIFC DEWS instead of gratuity – per branch', link: M + 'salary-options/branch-pension-schemes', icon: 'account_tree', perms: ['view_salarycomponent', 'change_payrollplussettings', 'view_payrollrun'] },   // v1.62.11 (item 229)
             { label: 'End of service settings', hint: 'Gratuity daily wage, service days, leave salary, final salary month by month, air ticket', link: M + 'salary-options/eos-settings', icon: 'rule', perms: ['change_payrollplussettings', 'view_payrollplussettings', 'view_exitsettlement', 'change_exitsettlement'] },   // v1.62.11 (EOS settings)
@@ -1065,6 +1065,10 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Meters', hint: 'Electricity, water, chiller – readings and utility bills', link: PR + 'r/meter', icon: 'speed', perms: PROP_ALL, country: 'feat:property.utilities' },
           { label: 'Keys and access cards', link: PR + 'r/key', icon: 'vpn_key', perms: PROP_ALL, country: 'feat:property.inspections' },
           { label: 'Vendors', hint: 'Licence, insurance, SLA, rating', link: PR + 'r/vendor', icon: 'engineering', perms: PROP_ALL, country: 'feat:property.vendors' },
+          // v1.106.5 the UAE registers on the menu (they opened only as tabs of a record)
+          { label: 'Floors', link: PR + 'r/floor', icon: 'layers', perms: PROP_ALL, country: 'feat:property.projects' },
+          { label: 'Utility accounts', hint: 'DEWA, SEWA, ADDC … – clearance at move-out', link: PR + 'r/utility_account', icon: 'electrical_services', perms: PROP_ALL, country: 'feat:property.utility_accounts' },
+          { label: 'Facilities', hint: 'Gym, pool, halls, courts', link: PR + 'r/facility', icon: 'pool', perms: PROP_ALL, country: 'feat:property.facilities' },
         ] },
       ] },
       { key: 'pr-leasing', label: 'Leasing & sales', icon: 'description', sections: [
@@ -1080,6 +1084,12 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Sale contracts', hint: 'Offers, approval, completion, co-buyers', link: PR + 'r/sale', icon: 'sell', perms: PROP_ALL, country: 'feat:property.sales' },
           { label: 'Inspections', hint: 'Room-wise findings, signatures, condition report', link: PR + 'r/inspection', icon: 'fact_check', perms: PROP_ALL, country: 'feat:property.inspections' },
           { label: 'Move-outs', hint: 'Inspection, deductions approval, deposit settlement', link: PR + 'r/moveout', icon: 'logout', perms: PROP_ALL },
+          { label: 'Lease registrations', hint: 'Ejari, Tawtheeq, municipality – expiry and cancellation', link: PR + 'r/registration', icon: 'verified', perms: PROP_ALL, country: 'feat:property.registrations' },   // v1.106.5
+          { label: 'Legal cases', hint: 'Rent disputes, bounced cheques, evictions', link: PR + 'r/legal_case', icon: 'gavel', perms: ['prop_manager', 'prop_finance', 'prop_leasing', 'prop_viewer'], country: 'feat:property.legal' },
+          { label: 'Holiday home bookings', hint: 'Short stays, channel calendars, Tourism Dirham', link: PR + 'r/booking', icon: 'luggage', perms: PROP_ALL, country: 'feat:property.holiday_homes' },
+          { label: 'Channel nights', hint: 'Nights taken on the booking channels (imported)', link: PR + 'r/calendar_block', icon: 'event_busy', perms: PROP_ALL, country: 'feat:property.holiday_homes' },
+          { label: 'Facility bookings', link: PR + 'r/facility_booking', icon: 'event_available', perms: PROP_ALL, country: 'feat:property.facilities' },
+          { label: 'Anti-money laundering', hint: 'Cash payments, PEP and sanctions – FIU reports', link: PR + 'r/aml', icon: 'policy', perms: ['prop_manager', 'prop_finance'], country: 'feat:property.aml' },
         ] },
         { title: 'Portal', items: [   // v1.40.0
           { label: 'Portal requests', hint: 'Move-in / out, profile changes, NOC', link: PR + 'r/portal_request', icon: 'inbox', perms: PROP_ALL, country: 'feat:property.portal' },
@@ -1100,6 +1110,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Purchase orders', hint: 'Vendors: approval, receipt, invoice matching', link: PR + 'r/purchase_order', icon: 'shopping_cart', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.vendors' },
           { label: 'Commissions', hint: 'Rules, splits, brokers', link: PR + 'r/commission', icon: 'percent', perms: ['prop_manager', 'prop_commission', 'prop_finance', 'prop_leasing', 'prop_sales'], country: 'feat:property.commissions' },
           { label: 'Owner statements', hint: 'Co-owners, contributions, per property, approval, payout', link: PR + 'r/statement', icon: 'summarize', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.owners' },
+          { label: 'Direct debit mandates', hint: 'Rent collected by the bank', link: PR + 'r/mandate', icon: 'account_balance_wallet', perms: ['prop_manager', 'prop_finance', 'prop_leasing', 'prop_viewer'], country: 'feat:property.mandates' },   // v1.106.5
+          { label: 'Rent earned', hint: 'Rent received in advance released month by month', link: PR + 'r/rent_earned', icon: 'calendar_month', perms: ['prop_manager', 'prop_finance', 'prop_viewer'] },
         ] },
       ] },
       { key: 'pr-reports', label: 'Reports', icon: 'summarize', sections: [
@@ -1118,6 +1130,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Portfolio comparison', link: RC + 'prop-portfolio', icon: 'holiday_village', perms: PROP_ALL },
           { label: 'Utility consumption', link: RC + 'prop-consumption', icon: 'bolt', perms: PROP_ALL },
           { label: 'Listings performance', link: RC + 'prop-listings', icon: 'campaign', perms: PROP_ALL },
+          { label: 'Tourism Dirham', hint: 'Holiday home stays, bedrooms, guests registered', link: RC + 'prop-tourism', icon: 'luggage', perms: ['prop_manager', 'prop_finance', 'prop_viewer'], country: 'feat:property.holiday_homes' },   // v1.106.5
         ] },
         { title: 'Registers', items: [
           { label: 'Units', link: RC + 'prop-unit', icon: 'meeting_room', perms: PROP_ALL },
@@ -1141,6 +1154,8 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Message templates', hint: 'E-mail, SMS, WhatsApp per event', link: PR + 'r/message_template', icon: 'sms', perms: ['prop_manager'], country: 'feat:property.documents' },
           { label: 'Commission rules', hint: 'Fixed, % or tiered; splits; brokers', link: PR + 'r/commission_rule', icon: 'percent', perms: ['prop_manager'], country: 'feat:property.commissions' },
           { label: 'External brokers', link: PR + 'r/broker', icon: 'real_estate_agent', perms: ['prop_manager'], country: 'feat:property.commissions' },
+          { label: 'UAE rules by emirate', hint: 'Rent increase, notices, transfer fee per emirate', link: PR + 'r/emirate_rule', icon: 'gavel', perms: ['prop_manager'], country: 'feat:property.uae_rules' },   // v1.106.5
+          { label: 'Rental index', hint: 'Average rents per community – used at renewal', link: PR + 'r/rent_index', icon: 'query_stats', perms: ['prop_manager', 'prop_leasing'], country: 'feat:property.uae_rules' },
           { label: 'Property setup', hint: 'Industry pack, settings, portal, links, roles', link: PR + 'setup', icon: 'tune', perms: ['prop_manager'] },
         ] },
         { title: 'Approvals and notifications', items: [   // v1.67.21 (item 1.62.8): the app's own approval rules and notifications
@@ -1327,6 +1342,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
         ] },
         { title: 'Engineering', items: [
           { label: 'Bills of materials', link: MF + 'r/bom', icon: 'account_tree', perms: MF_ALL },
+          { label: 'Routings', link: MF + 'r/routing', icon: 'alt_route', perms: MF_ALL, country: 'feat:manufacturing.routings' },   // v1.106.5
           { label: 'Work centres', link: MF + 'r/workcentre', icon: 'domain', perms: MF_ALL, country: 'feat:manufacturing.routing' },
           { label: 'Machines', link: MF + 'r/machine', icon: 'precision_manufacturing', perms: MF_ALL, country: 'feat:manufacturing.machines' },   // v1.83.4.1
           { label: 'Machine downtime', link: MF + 'r/downtime', icon: 'build_circle', perms: MF_ALL, country: 'feat:manufacturing.machines' },   // v1.83.4.1

@@ -221,6 +221,29 @@
             <p class="sc-apps-hint sc-copy-hint col-12">Document numbers of the new branch start with its code. Everything that is not copied gets the standard defaults; every setup step is still checked in Get started.</p>
         </div>
     </fieldset>
+</div>
+<!-- v1.106.6 sample data (and the administrator's demo data) shown always – inside the block above they showed only when another company
+     could be copied from, so a first company (a trial) never had the choice -->
+<div class="col-12">
+    <!-- v1.106.5 sample data in this company itself – for everybody who may create a company -->
+    <fieldset class="sc-apps sc-start" data-no-help data-sample>
+        <legend>{{ 'Sample data in this company' | t }}</legend>
+        <div class="sc-apps-grid sc-start-grid" role="radiogroup">
+            <label class="sc-app" [class.on]="sampleLevel === 'none'" data-sample-level="none">
+                <input type="radio" name="sc-sample-level" value="none" [(ngModel)]="sampleLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>{{ 'No sample data' | t }}</b><small>{{ 'Start with an empty company and enter your own records.' | t }}</small></span>
+            </label>
+            <label class="sc-app" [class.on]="sampleLevel === 'simple'" data-sample-level="simple">
+                <input type="radio" name="sc-sample-level" value="simple" [(ngModel)]="sampleLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>{{ 'Simple sample data' | t }}</b><small>{{ 'Sample customers, suppliers, items, transactions and staff for the apps you chose – last month and this month.' | t }}</small></span>
+            </label>
+            <label class="sc-app" [class.on]="sampleLevel === 'full'" data-sample-level="full">
+                <input type="radio" name="sc-sample-level" value="full" [(ngModel)]="sampleLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>{{ 'Full sample data' | t }}</b><small>{{ 'More sample records for the apps you chose – the last 6 months, ready for reports and dashboards.' | t }}</small></span>
+            </label>
+        </div>
+        <p class="sc-apps-hint" *ngIf="sampleLevel !== 'none'">{{ 'The sample records of your type of business are added to this company after it is created (a few minutes). Delete or change them as you like.' | t }}</p>
+    </fieldset>
     <!-- v1.73.15 demo data: "Do you want demo data?" -->
     <fieldset class="sc-apps sc-demo" *ngIf="demo" data-demo>
         <legend>Do you want demo data?</legend>
@@ -234,8 +257,8 @@
                 <span><b>Simple demo</b><small>{{ demoText('simple') }}</small><small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes('simple')] }}</small></span>
             </label>
             <label class="sc-app" [class.on]="demoLevel === 'heavy'" data-demo-level="heavy">
-                <input type="radio" name="sc-demo-level" value="heavy" [(ngModel)]="demoLevel" [ngModelOptions]="{standalone: true}">
-                <span><b>Heavy demo</b><small>{{ demoText('heavy') }}</small><small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes('heavy')] }}</small></span>
+                <input type="radio" name="sc-demo-level" value="full" [(ngModel)]="demoLevel" [ngModelOptions]="{standalone: true}">
+                <span><b>Full demo</b><small>{{ demoText('heavy') }}</small><small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes('heavy')] }}</small></span>
             </label>
         </div>
         <ng-container *ngIf="demoLevel !== 'none'">

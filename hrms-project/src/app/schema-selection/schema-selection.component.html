@@ -148,6 +148,7 @@
             <span class="zc-name">{{ c.name }}<em class="zc-last" *ngIf="c.schema_name === last">{{ 'Last opened' | t }}</em>
               <em class="zc-ro" *ngIf="c.read_only">{{ 'Read-only' | t }}</em>
               <em class="zc-mv" *ngIf="c.moving">{{ 'Being moved – back in a few minutes' | t }}</em>
+              <em class="zc-mv" *ngIf="c.sample?.state === 'running'" data-sample-state>{{ 'Sample data being added' | t }}</em><!-- v1.106.5 -->
               <em class="zc-xc" *ngIf="c.extra">{{ 'extra company' | t }}</em>
               <em class="zc-wh" [class.own]="c.where === 'Own database'" *ngIf="c.where">{{ c.where | t }}</em>
               <em class="zc-demo" *ngIf="c.demo" data-demo-badge [title]="'Invented data – no e-mails are sent from this company' | t">{{ 'Demo' | t }} · {{ demoRange(c) }}</em>
@@ -211,6 +212,13 @@
           <label *ngFor="let a of mk.apps" [class.off]="!a.ok"><input type="checkbox" [(ngModel)]="a.on" [disabled]="!a.ok"> {{ a.title | t }}<small *ngIf="a.note">{{ a.note | t }}</small></label>
         </div>
         <small class="zc-dnote">{{ 'HR and Settings (employee master) come with any app.' | t }}</small></div>
+      <label class="zc-dfield" data-sample><span>{{ 'Sample data' | t }}</span><!-- v1.106.5 sample data in the new company: none / simple / heavy -->
+        <select [(ngModel)]="mk.sample" data-sample-level>
+          <option value="none">{{ 'No sample data' | t }}</option>
+          <option value="simple">{{ 'Simple sample data' | t }} – {{ 'records of your apps, last month and this month' | t }}</option>
+          <option value="full">{{ 'Full sample data' | t }} – {{ 'more records of your apps, the last 6 months' | t }}</option>
+        </select>
+        <small class="zc-dnote" *ngIf="mk.sample !== 'none'">{{ 'The sample records of your type of business are added to this company after it is created (a few minutes). Delete or change them as you like.' | t }}</small></label>
       <div class="zc-dnote zc-extra" *ngIf="mk.acc.next_is_extra">{{ mk.acc.create_note }}</div>
       <div class="zc-msg" *ngIf="mk.error" role="alert">{{ mk.error }}</div>
       <div class="zc-dact">

@@ -12,6 +12,8 @@ export const LV_STYLES = `
 .lv .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
 .lv .lv-head{display:flex;flex-direction:row;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px;border-bottom:3px solid var(--acc)}
 .lv .lv-head p{margin:6px 0 0;color:var(--mut);max-width:760px;line-height:1.5}
+/* v1.106.5 (responsive check): on a phone the title, text and buttons share the width – the buttons go below and wrap */
+@media (max-width:700px){.lv .lv-head{flex-direction:column;align-items:stretch}.lv .lv-head>div:last-child{flex-wrap:wrap}}
 .lv .lv-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid #d5d8e5;
   background:#fff;color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none}
 .lv .lv-btn:hover{background:#f4f5fa}

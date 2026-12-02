@@ -175,7 +175,7 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
 })
 export class ZAppWizardComponent implements OnInit, OnDestroy {
   d: any = null; open = false; mini = false; busy = false; msg = ''; idx = 0; ready = ''; notice = '';
-  private key = ''; private sub?: Subscription; private last = 0;
+  private key = ''; private sub?: Subscription; private last = 0; private parked = false;
   constructor(private http: HttpClient, private router: Router, private cd: ChangeDetectorRef) {}
 
   get cur(): any { return this.d?.queue?.[0] || null; }
@@ -197,6 +197,11 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     const url = this.router.url || '';
     // the HR app opens on Home (shared by every user) – Home counts as HR
     const app = WIZARD_APP[suiteForUrl(url) || ''] || (/^\/main-sidebar\/home(\?|$)/.test(url) ? 'hrms' : '');
+    if (this.mini && app && app !== this.key && this.parked) { this.mini = false; this.parked = false; }   // v1.106.5 the bar of another app's set-up
+    // v1.106.5 waiting in the bar since a page of the app, then the app's home: the set-up opens (a bar the user made small stays small)
+    if (this.mini && this.parked && app && app === this.key && this.atHome() && !this.skipped(app)) {
+      this.mini = false; this.parked = false; this.first(); this.whenFree(app, 0); this.cd.markForCheck(); return;
+    }
     if (this.mini) { if (Date.now() - this.last > 2500) { this.fetch(this.key, false); } return; }
     if (!app || app === this.key || /\/main-sidebar\/settings\/(app-setup|setup-guide)/.test(url)) { return; }
     this.key = app;
@@ -222,8 +227,18 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
       this.cd.markForCheck();
       return;
     }
-    if (ask && !this.skipped(app)) { this.first(); this.whenFree(app, 0); }
+    if (ask && !this.skipped(app)) {
+      this.first();
+      // v1.106.5 the set-up opens by itself on the app's home page only; on any other page of the app it waits in the small
+      // "Continue the setup" bar – before, it opened over the page and the menu (Manufacturing › To release could not be clicked)
+      if (this.atHome()) { this.whenFree(app, 0); } else { this.mini = true; this.parked = true; }
+    }
     this.cd.markForCheck();
+  }
+
+  private atHome(): boolean {
+    const url = (this.router.url || '').split('?')[0].replace(/\/$/, '');
+    return /\/home$/.test(url) || /\/main-sidebar$/.test(url);
   }
 
   /** after What's new (or another dialog) is closed – never on top of it */
@@ -267,7 +282,7 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     this.router.navigateByUrl(link);
     this.cd.markForCheck();
   }
-  reopen(): void { this.mini = false; this.open = true; this.load(); }
+  reopen(): void { this.mini = false; this.parked = false; this.open = true; this.load(); }
   later(): void {
     try { sessionStorage.setItem(this.skipKey(this.key), '1'); } catch { /* storage blocked */ }
     this.open = false; this.mini = false; this.cd.markForCheck();
