@@ -354,7 +354,8 @@ export class ZaHomeComponent implements OnInit {
   link(l: string): void {
     // v1.22.0: the dashboard branch goes with the figure to its list
     const b = this.pick?.branch ? (l.includes('?') ? '&' : '?') + 'branch=' + this.pick.branch : '';
-    this.router.navigateByUrl(base(this.app) + '/' + l + b);
+    // v1.106.9 a card may open a report of the report centre (an address from the root, e.g. Profit this year → Profit and loss)
+    this.router.navigateByUrl((l.startsWith('/') ? l : base(this.app) + '/' + l) + b);
   }
 }
 
@@ -366,7 +367,7 @@ export class ZaHomeComponent implements OnInit {
   styleUrls: ['../expense/expense.css', './za.css'],
   template: `
 <div class="container"><div class="comapny_section">
-  <div class="header_section"><div class="ex-head"><div><h1 class="page-title">{{ info?.title }} setup</h1>
+  <div class="header_section"><div class="ex-head"><div><h1 class="page-title">{{ info ? info.title + ' setup' : 'Setup' }}</h1><!-- v1.106.9 not " setup" while the app loads -->
     <p class="ex-desc">Industry {{ info?.industry_label }}{{ info?.industry_source === 'chosen' ? ' (chosen for this app)' : ' (company industry)' }}</p></div></div>
     <div class="hs-tabs2" style="margin-top:8px">
       <button type="button" *ngFor="let t of tabs" [class.on]="tab === t.k" (click)="setTab(t.k)">{{ t.l }}</button></div>

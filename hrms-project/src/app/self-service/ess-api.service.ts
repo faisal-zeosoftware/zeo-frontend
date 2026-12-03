@@ -57,11 +57,17 @@ export class EssApiService {
     if (!b) return e?.message || fallback;
     if (b instanceof Blob) return fallback;
     if (typeof b === 'string') return b.length > 300 ? fallback : b;
+    // v1.106.9 (ESS check): a list of messages (Django ValidationError of a model) was shown as "0: Annual Leave must be …"
+    if (Array.isArray(b)) return b.map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join('\n') || fallback;
     if (b.detail && typeof b.detail === 'string') return b.detail;
     const lines: string[] = [];
     Object.entries(b).forEach(([k, v]) => {
+      if (k === 'code') return;   // v1.106.9 a machine code next to the message (e.g. missing_values)
       const text = Array.isArray(v) ? v.join(' ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-      lines.push(['detail', 'policy', 'non_field_errors', 'apply', 'data', 'request', 'status'].includes(k) ? text : `${k.replace(/_/g, ' ')}: ${text}`);
+      // v1.106.9 (ESS check): ZEO's own messages are whole sentences – the field's code in front read as "emp mobile number 1: Enter a
+      // valid phone number" / "iban number: …"; it stays only before the generic messages that do not name the field
+      const generic = /^(This field|Ensure this|A valid|Not a valid|Invalid|This value|Enter a whole|Date has wrong|Datetime has wrong)/i.test(text);
+      lines.push(['detail', 'policy', 'non_field_errors', 'apply', 'data', 'request', 'status'].includes(k) || !generic ? text : `${k.replace(/_/g, ' ')}: ${text}`);
     });
     return lines.join('\n') || fallback;
   }

@@ -1,7 +1,7 @@
 import { i18nName, i18nT, packLang } from './i18n-core';   // v1.73.21
 import { ZQuickCreateDirective } from './z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zAsk } from './z-confirm';   // v1.67.24
-import { ChangeDetectorRef, Component, HostListener, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -480,7 +480,7 @@ const DASH_STYLES = `
   </aside>
 </div>`,
 })
-export class ZDashboardsComponent extends Base implements OnInit {
+export class ZDashboardsComponent extends Base implements OnInit, OnDestroy {
   Math = Math;
   meta: any = null; list: any[] = []; cur: any = null; data: Record<string, any> = {}; editing = false; reportGroups: any[] = []; cols: any[] = [];
   nc: any = this.blank();
@@ -550,14 +550,18 @@ export class ZDashboardsComponent extends Base implements OnInit {
                        `Removed – ${this.placeLabel(place)} opens its standard dashboard.`)) { await this.loadList(); }
   }
   async loadList(): Promise<void> { try { this.list = (await this.get<any[]>('/insights/api/dashboards/')) || []; } catch { this.list = []; } this.cd.markForCheck(); }
+  private gone = false;
+  ngOnDestroy(): void { this.gone = true; }
   private openSeq = 0;   // v1.105.4 the dashboard opened last wins (a New made while the page still opens its default is not replaced by it)
   async open(id: number): Promise<void> {
     const seq = ++this.openSeq;
     this.data = {};
     let d: any;
     try { d = await this.get(`/insights/api/dashboards/${id}/`); } catch (e) { if (seq === this.openSeq) { this.say(httpErrorText(e), true); } return; }
-    if (seq !== this.openSeq) { return; }
+    if (seq !== this.openSeq || this.gone) { return; }
     this.cur = d;
+    // v1.106.9 only while this page is still open: the first dashboard is fetched after the page opens, and when the user had
+    // already picked the next menu option (Commission statements, Items …) this navigation took them back to Dashboards
     this.router.navigate([], { relativeTo: this.route, queryParams: { d: id }, replaceUrl: true });
     const o = this.cur.options || {}; this.theme = o.theme || 'aurora';   // v1.73.5
     this.preset = o.filter?.preset || ''; this.cfrom = o.filter?.from || ''; this.cto = o.filter?.to || ''; this.range = this.presetRange(this.preset);

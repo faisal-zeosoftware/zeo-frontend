@@ -780,7 +780,7 @@
     <!-- v1.62.0 payroll: readable rules, no raw codes, no empty columns -->
     <div class="com_list mt-4" *ngIf="hasViewPermission">
       <div class="py-scroll">
-        <table class="py-t" zPlain data-py-paystructures>
+        <table class="py-t" data-py-paystructures data-zl-v="1.106.9">
           <thead><tr><th>Pay structure</th><th>Applies to</th><th>Salary of a month</th><th>Attendance cycle</th><th>Pay day</th><th>Overtime from</th><th>Payroll from</th><th>Employees</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let pol of overtimepol" [attr.data-py-ps]="pol.id">

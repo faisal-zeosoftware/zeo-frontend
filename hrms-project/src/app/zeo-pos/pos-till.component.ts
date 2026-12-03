@@ -750,7 +750,8 @@ export class PosTillComponent implements OnInit, OnDestroy {
   // ------------------------------------------------------------------ offline queue
   async tick(): Promise<void> {
     if (navigator.onLine && !this.online) this.online = true;
-    if (this.online) { await this.flush(); this.c.post('pos/seen/', { register: this.regId, waiting: this.waiting }).catch(() => { this.online = false; }); }
+    // v1.106.9 "seen" only with a register open: before one was picked it was refused (400) every 30 s and the till marked itself offline
+    if (this.online) { await this.flush(); if (this.regId) { this.c.post('pos/seen/', { register: this.regId, waiting: this.waiting }).catch(() => { this.online = false; }); } }
     if (this.online && this.regId) this.c.get('pos/soldout/', { register: this.regId }).then((x: any) => { this.soldOut = new Set(x.sold_out || []); }).catch(() => undefined);
     this.idleCheck();
   }

@@ -393,7 +393,7 @@ export class ZaFieldComponent implements OnChanges {
         <ng-container *ngFor="let f of fields; let i = index">
           <h3 class="za-sec" *ngIf="secTitle(i) as st">{{ st }}</h3>   <!-- v1.67.27 industry fields under their section -->
           <h3 class="za-sec" *ngIf="!secTitle(i) && moreAt > 0 && i === moreAt && !f.dyn">More details</h3>   <!-- v1.56.1 section title on long forms -->
-          <za-field [f]="f" [api]="api" [(value)]="v[f.name]" [attr.data-field]="f.name" [class.wide]="['textarea','m2m','json'].includes(f.type)"></za-field>
+          <za-field [f]="f" [api]="api" [value]="v[f.name]" (valueChange)="v[f.name] = $event; zPrev(f.name)" [attr.data-field]="f.name" [class.wide]="['textarea','m2m','json'].includes(f.type)"></za-field>
         </ng-container>
         <label class="wide" *ngIf="!id && reg.files">Attachments<input type="file" multiple (change)="files = toList($any($event.target).files)"></label>
       </div>
@@ -462,6 +462,20 @@ export class ZaFormComponent implements OnInit {
   /** v1.41.0: the form belongs to a business partner (CRM contact, tenant, owner, vendor…). */
   hasPartnerField(): boolean { return this.fields.some(f => f.name === 'partner'); }
   /** v1.41.0: use the partner the duplicate check found – its name, phones, e-mail and ID fill this record. */
+  /** v1.106.9 (bulk test gap 26): an item picked on a new line fills the empty price, unit and VAT code as the server would save them
+   *  (POST r/<kind>/preview/ – nothing is saved); they stayed empty until the line was saved */
+  zPrev(k: string): void {
+    if (this.id || !['product', 'item'].includes(k) || !this.v[k] || !this.reg) { return; }
+    const F = ['price', 'unit_price', 'uom', 'unit', 'tax_code', 'tax', 'description', 'account'];
+    this.api.post(`r/${this.reg.kind}/preview/`, { ...this.v, ...(this.preset || {}) }).then((r: any) => {
+      if (!r || !r.preview) { return; }
+      for (const f of F) {
+        const c = this.v[f];
+        if ((c === '' || c === null || c === undefined || ((f === 'price' || f === 'unit_price') && +c === 0)) && r[f] !== undefined && r[f] !== null
+            && (this.fields || []).some((x: any) => x.name === f)) { this.v[f] = r[f]; }
+      }
+    }).catch(() => {});
+  }
   usePartner(): void { if (!this.dup) { return; } this.v['partner'] = this.dup.id; this.dup = null; this.save(); }
 
   async save(): Promise<void> {
@@ -569,6 +583,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
         <div class="hs-filters">
           <label class="ck" *ngIf="hasStatus"><input type="checkbox" [(ngModel)]="openOnly" (ngModelChange)="load()"> Open only</label>
           <span class="hs-b" *ngIf="span" style="cursor:pointer" (click)="span = null; load()" title="Show all">{{ span.from }} – {{ span.to }} ✕</span>
+          <span class="hs-b" *ngIf="hasCardFlt()" style="cursor:pointer" (click)="cardFlt = {}; load()" data-card-filter title="Show all">{{ cardLabel }} ✕</span>
           <ng-container *ngFor="let f of reg.filters"><span class="hs-b" *ngIf="flt[f.name]" style="cursor:pointer" (click)="flt[f.name] = ''; load()" title="Remove">{{ f.label }}: {{ fltLabel(f) }} ✕</span></ng-container>
         </div>
       </div>
@@ -597,7 +612,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
         <div class="hs-scroll" *ngIf="!loading && !board && !cal">
           <ng-container *ngFor="let k of [reg.kind]">
           <!-- v1.22.0: the HRMS list – search, filters (Branch…), group by, export, columns, views, saved views -->
-          <table class="hs-table za-list" [attr.data-zl-server]="count" (zl-server-search)="serverSearch($event)" (zl-server-export)="excel()">   <!-- v1.79.3 search and export every row on the server -->
+          <table class="hs-table za-list" [attr.data-zl-server]="count" (zl-server-search)="serverSearch($event)" (zl-server-export)="excel()" (zl-server-all)="loadAll()" [attr.data-zl-loading-all]="loadingAll ? '' : null">   <!-- v1.79.3 search and export every row on the server -->
             <thead><tr><th *ngFor="let c of reg.cols" [class.r]="c.type === 'decimal'" [attr.data-ztype]="isMoney(c) ? 'money' : null">{{ c.label }}</th><th *ngIf="reg.print_doc"></th><th>Actions</th></tr></thead><!-- v1.62.0 ui: amounts right-aligned with AED; v1.67.9 (screens) item 16: row actions -->
             <tbody>
             <tr class="click" *ngFor="let r of rows" (click)="rowClick($event, r.id)">
@@ -822,7 +837,7 @@ const BOARDS: Record<string, string> = { opportunity: 'stage_label', work_order:
     </ng-container>
   </div>
 </div>
-<za-form *ngIf="creating && reg" [reg]="reg" [api]="api" [label]="term(reg.label)" (closed)="creating = false" (saved)="created($event)" (openDup)="creating = false; open($event.id)"></za-form>
+<za-form *ngIf="creating && reg" [reg]="reg" [api]="api" [values]="newValues()" [label]="term(reg.label)" (closed)="creating = false" (saved)="created($event)" (openDup)="creating = false; open($event.id)"></za-form>
 <za-form *ngIf="editing && reg" [reg]="reg" [api]="api" [id]="id" [values]="d" [label]="term(reg.label)" (closed)="editing = false" (saved)="d = $event; editing = false; ok = 'Saved.'"></za-form>
 <za-form *ngIf="child" [reg]="child.reg" [api]="api" [preset]="child.preset" (closed)="child = null" (saved)="child = null; reload()"></za-form>
 <za-action *ngIf="action" [act]="action" [api]="api" [kind]="kind" [rec]="d" (closed)="action = null" (done)="acted($event)"></za-action>`,
@@ -876,7 +891,13 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
       try {
         [this.info, this.regs] = await Promise.all([this.api.info(), this.api.registers()]);
         this.reg = this.regs.find(r => r.kind === this.kind) || null;
-        if (!this.reg) { this.msg = 'You have no access to this list.'; return; }
+        if (!this.reg) {
+          // v1.106.11 the server's reason: a list of a feature that is switched off said "You have no access" (Sales › Commission statements)
+          let why = '';
+          try { await this.api.get(`r/${this.kind}/`, { limit: 1 }); } catch (e: any) { why = (e?.error?.detail || '').toString(); }
+          this.msg = /switched off/i.test(why) ? why : 'You have no access to this list.';
+          return;
+        }
         if (this.id) {
           await this.reload();
           // v1.67.9 (screens): opened by the list's Edit – the form at once
@@ -892,6 +913,9 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
           this.openOnly = qp.get('open') === '1';
           // v1.22.0: a dashboard figure opens its records for the same period
           this.span = qp.get('date_field') ? { date_field: qp.get('date_field'), from: qp.get('from') || '', to: qp.get('to') || '' } : null;
+          // v1.106.9 (test 11) a dashboard card's own conditions: overdue only, one branch, no record without a branch – the list adds up to the card
+          this.cardFlt = {};
+          for (const k of ['overdue', 'branch', 'branch_only']) { const v = qp.get(k); if (v && /^[0-9,]+$/.test(v)) { this.cardFlt[k] = v; } }
           this.creating = !!qp.get('new');
           const ej = qp.get('exportjob');   // v1.79.3 the notice "Export ready" downloads the file
           if (ej) { this.api.jobFile(ej, `${this.kind}.xlsx`).catch(() => this.msg = i18nT('The file is no longer kept – export again.')); }
@@ -939,6 +963,10 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
   appName(label: string): string { return ({ ZeoProperty: 'Property', ZeoCRM: 'CRM', ZeoMaintenance: 'Maintenance' } as any)[label] || ''; }
   soon(): void { clearTimeout(this.timer); this.timer = setTimeout(() => this.load(), 300); }
   span: any = null;   // v1.22.0
+  /** v1.106.9 the conditions of the dashboard card that opened the list (overdue, branch, branch_only) */
+  cardFlt: Record<string, string> = {};
+  hasCardFlt(): boolean { return Object.keys(this.cardFlt).length > 0; }
+  readonly cardLabel = i18nT('As on the dashboard card');
   fltLabel(f: any): string {
     const v = this.flt[f.name];
     if (f.type === 'choice') return (f.choices || []).find((c: any) => c.value === v)?.label || v;
@@ -949,7 +977,7 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
   async load(more = false, quiet = false): Promise<void> {
     this.loading = !more && !quiet;   // v1.79.3 a server search keeps the list (and its search box) on the page
     try {
-      const r = await this.api.get(`r/${this.kind}/`, { q: this.q, ...this.flt, ...(this.span || {}), open: this.openOnly ? 1 : '', offset: more ? this.rows.length : 0, limit: 1000 });
+      const r = await this.api.get(`r/${this.kind}/`, { q: this.q, ...this.flt, ...(this.span || {}), ...this.cardFlt, open: this.openOnly ? 1 : '', offset: more ? this.rows.length : 0, limit: 1000 });
       this.rows = more ? this.rows.concat(r.results) : r.results;
       this.count = r.count;
     } catch (e) { this.msg = ZaApiService.error(e); }
@@ -1108,6 +1136,21 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
   }
   back(): void { this.router.navigate([base(this.app), 'r', this.kind]); }
   created(r: any): void { this.creating = false; this.open(r.id); }
+  /** v1.106.9 + New on a list opened with a filter starts with that filter: Accounting › Credit notes (r/doc?kind=credit) made a
+   *  customer invoice, Supplier bills an invoice, Payments a receipt – the kind of the screen is now chosen in the form (it can be changed) */
+  private newVals: any = null; private newKey = '';
+  newValues(): any {
+    const key = JSON.stringify(this.flt || {});
+    if (this.newVals && key === this.newKey) { return this.newVals; }
+    const out: any = {};
+    for (const f of (this.reg?.form || [])) {
+      const v = (this.flt || {})[f.name];
+      if (v === undefined || v === null || v === '' || f.readonly || f.name === 'status') { continue; }
+      if (f.type === 'choice') { out[f.name] = v; }
+      else if (f.type === 'fk' && /^\d+$/.test(String(v))) { out[f.name] = +v; }
+    }
+    this.newVals = out; this.newKey = key; return out;
+  }
   isList(v: any): boolean { return Array.isArray(v); }   // v1.67.31
 
   acted(r: any): void {
@@ -1164,6 +1207,22 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     const name = `${this.d?.number || this.d?.quote_number || this.kind}${doc && doc !== 'jobcard' ? '-' + doc : ''}.pdf`;
     const path = this.kind === 'quotation' ? `quotation/${this.id}/pdf/` : this.kind === 'sales_order' ? `sales-order/${this.id}/pdf/` : `r/${this.kind}/${this.id}/pdf/`;   // v1.40.0 any register with a printed document
     this.api.file(path, name, doc ? { doc } : undefined).catch(e => this.msg = ZaApiService.error(e));
+  }
+
+  /** v1.106.9 Filter / Sort / Group by / Totals of the shared list tools on a long list: the rest of the rows, 1,000 a call, up to
+   *  ALL_LIMIT (the footer of the list says so when the list is longer) */
+  static readonly ALL_LIMIT = 20000;
+  loadingAll = false;
+  async loadAll(): Promise<void> {
+    if (this.loadingAll) { return; }
+    this.loadingAll = true;
+    try {
+      while (this.rows.length < this.count && this.rows.length < ZaRegisterComponent.ALL_LIMIT) {
+        const had = this.rows.length;
+        await this.load(true, true);
+        if (this.rows.length <= had) { break; }
+      }
+    } finally { this.loadingAll = false; }
   }
 
   /** v1.79.3 the list's search (all columns) runs on the server – every row, not only the 1,000 loaded */

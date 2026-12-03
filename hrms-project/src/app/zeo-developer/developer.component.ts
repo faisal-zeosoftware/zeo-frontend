@@ -12,7 +12,7 @@ import { TPipe } from '../shared-ui/i18n.service';   // v1.80.6 (#218) the texts
 
 const STYLES = ['../expense/expense.css', '../zeo-apps/za.css', '../hr26/z26.css', './zd.css'];
 export const DEV_TABS: [string, string][] = [['scripts', 'Scripts'], ['tables', 'Rate tables'], ['reports', 'Reports'], ['prints', 'Print layouts'],
-  ['scheduled', 'Scheduled calculations'], ['templates', 'Demo apps'], ['packages', 'Export / import'], ['actions', 'Approvals and actions'],
+  ['scheduled', 'Scheduled calculations'], ['templates', 'Demo apps'], ['packages', 'Export / import'], ['models', 'Apps and record types'], ['actions', 'Approvals and actions'],
   ['runs', 'Run log'], ['settings', 'Settings'], ['help', 'Help']];
 
 /** v1.74.0 ZEO Developer – Settings › Developer mode: the company switch (company administrators). */
@@ -197,6 +197,25 @@ export class ZdDevModeComponent implements OnInit {
       <p class="hs-empty" *ngIf="!actions.length">No action.</p>
     </ng-container>
 
+    <!-- v1.106.9 every app's record types: what scripts may read, create / change, run actions on, and what waits for approval -->
+    <ng-container *ngIf="tab === 'models'">
+      <p class="hs-muted">Every record type of the apps active in this company. Scripts read them with data.search / data.get; create and change them with data.create / data.update; run the actions of their screen with data.action / record.do; and start on them with the triggers “When a record of an app is created / changed” and “A button on a record of an app”.</p>
+      <div class="z26-row" style="margin-bottom:8px">
+        <select [(ngModel)]="mApp" data-zd-m-app><option value="">All apps</option><option *ngFor="let a of mApps" [value]="a.key">{{ a.label }}</option></select>
+        <input [(ngModel)]="mQ" placeholder="Search a record type or key" style="flex:1;min-width:180px" data-zd-m-q>
+        <span class="hs-muted">{{ '{0} record types' | t:modelRows().length }}</span></div>
+      <div class="hs-scroll"><table class="hs-table" zPlain><tr><th>App</th><th>Record type</th><th>Key (for scripts)</th><th>Read</th><th>Create / change</th><th>Actions</th><th>Approval</th><th></th></tr>
+        <tr *ngFor="let m of modelRows()" [attr.data-zd-model-row]="m.key"><td>{{ appLabel(m.app) }}</td><td>{{ m.label }}</td><td><code class="z26-mono">{{ m.key }}</code></td>
+          <td>✓</td><td>{{ m.writable ? '✓' : '–' }}</td><td>{{ m.actions ? '✓' : '–' }}</td>
+          <td><span class="z26-pill warn" *ngIf="m.approval">Waits for approval</span></td>
+          <td><button type="button" class="ex-btn sm" (click)="showFields(m)" [attr.data-zd-model-fields]="m.key">Fields</button></td></tr></table></div>
+      <div class="hs-card" *ngIf="mFields" data-zd-model-detail><div class="z26-row" style="justify-content:space-between"><h3 style="margin:0">{{ mFields.label }} <code class="z26-mono">{{ mFields.key }}</code></h3>
+        <button type="button" class="ex-btn sm" (click)="mFields = null">Close</button></div>
+        <div class="hs-scroll"><table class="hs-table" zPlain><tr><th>Field</th><th>Label</th><th>Type</th><th>Required</th><th>Values / link</th></tr>
+          <tr *ngFor="let f of mFields.fields"><td><code class="z26-mono">{{ f.key }}</code></td><td>{{ f.label }}</td><td>{{ f.type }}</td><td>{{ f.required ? '✓' : '' }}</td>
+            <td><small>{{ f.link || (f.choices || []).map(choiceOf).join(', ') }}</small></td></tr></table></div></div>
+    </ng-container>
+
     <!-- run log -->
     <ng-container *ngIf="tab === 'runs'">
       <p class="hs-muted">{{ '{0} of {1} runs this month.' | t:runsMonth:runsLimit }}</p>
@@ -239,6 +258,7 @@ export class ZdDeveloperComponent implements OnInit {
   scripts: any[] = []; tables: any[] = []; t: any = null; reports: any[] = []; rep: any = null; modules: any[] = []; prints: any[] = []; pr: any = null;
   calcs: any[] = []; calc: any = null; calcRes: any = null; templates: any[] = []; installed: any[] = []; exp: string[] = []; preview: any[] = []; pkgText = '';
   actions: any[] = []; actStatus = 'pending'; runs: any[] = []; run: any = null; runsMonth = 0; runsLimit = 0; cfg: any = null; sites = ''; help: any = null;
+  mApps: any[] = []; mModels: any[] = []; mApp = ''; mQ = ''; mFields: any = null;   // v1.106.9 Apps and record types
   constructor(http: HttpClient, private route: ActivatedRoute, private router: Router, private cd: ChangeDetectorRef) { this.api = new ZApi(http); }
 
   async ngOnInit(): Promise<void> {
@@ -262,6 +282,7 @@ export class ZdDeveloperComponent implements OnInit {
       if (this.tab === 'templates') { const d: any = await this.api.get('developer/api/templates/'); this.templates = d.templates; this.installed = d.installed; }
       if (this.tab === 'packages') { this.modules = []; await this.mods(); }
       if (this.tab === 'actions') { await this.loadActions(); }
+      if (this.tab === 'models' && !this.mModels.length) { const md: any = await this.api.get('developer/api/models/'); this.mApps = md.apps || []; this.mModels = md.models || []; }
       if (this.tab === 'runs') { const d: any = await this.api.get('developer/api/runs/'); this.runs = d.runs; this.runsMonth = d.this_month; this.runsLimit = d.limit; }
       if (this.tab === 'settings') { this.cfg = await this.api.get('developer/api/settings/'); this.sites = (this.cfg.allowed_sites || []).join(', '); }
       if (this.tab === 'help') { this.help = await this.api.get('developer/api/help/'); }
@@ -269,6 +290,19 @@ export class ZdDeveloperComponent implements OnInit {
     this.cd.markForCheck();
   }
   openScript(id: number): void { this.router.navigate(['/main-sidebar/settings/developer/script', id]); }
+
+  // v1.106.9 apps and record types
+  appLabel(k: string): string { return this.mApps.find(a => a.key === k)?.label || k; }
+  modelRows(): any[] {
+    const q = this.mQ.trim().toLowerCase();
+    return this.mModels.filter(m => (!this.mApp || m.app === this.mApp) && (!q || m.label.toLowerCase().includes(q) || m.key.toLowerCase().includes(q)));
+  }
+  choiceOf(c: any): string { return typeof c === 'object' && c ? String(c.value) : String(c); }
+  async showFields(m: any): Promise<void> {
+    try { const r: any = await this.api.get('developer/api/fields/', { key: m.key }); this.mFields = { key: m.key, label: m.label, fields: r.fields || [] }; }
+    catch (e) { this.err = ZApi.err(e); }
+    this.cd.markForCheck();
+  }
 
   // rate tables
   editTable(x: any): void { this.t = x ? JSON.parse(JSON.stringify(x)) : { key: '', name: '', columns: ['key', 'value'], rows: [] }; this.t.cols = this.t.columns.join(', '); }

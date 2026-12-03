@@ -72,7 +72,8 @@ export const RESIGNATION_APPROVALS_PAGE: PageConfig = {
 const LV_API = '/leave-policy/api/requests/';
 // v1.62.4 (item 81): leave types counted in hours (Short Leave (hours)), noted while the leave type list loads
 const HOURLY_TYPES = new Set<number>();
-const lvTypeLabel = (r: any) => { if (r.unit === 'hours') { HOURLY_TYPES.add(Number(r.id)); } return r.name; };
+// v1.106.9 (bulk test gap 9): a branch's own leave type shows its branch ("Annual Leave – Abu Dhabi Branch"), not the name three times
+const lvTypeLabel = (r: any) => { if (r.unit === 'hours') { HOURLY_TYPES.add(Number(r.id)); } return r.name + (r.branch && typeof r.branch === 'string' ? ' – ' + r.branch : ''); };
 const isHourly = (m: any) => HOURLY_TYPES.has(Number(m?.leave_type));
 // v1.65.0 (item 82): leave types whose request asks the date of birth (rule "birth date", or maternity / paternity leave)
 const BIRTH_TYPES = new Set<number>();

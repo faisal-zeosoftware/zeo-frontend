@@ -146,7 +146,7 @@ interface FormState { title: string; intro: string; group: string; action: 'crea
     <label *ngSwitchCase="'bool'" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" [(ngModel)]="vals[f.key]" [disabled]="f.readonly"> Yes</label>
     <select *ngSwitchCase="'select'" class="es-input" [(ngModel)]="vals[f.key]" [disabled]="f.readonly">
       <option [ngValue]="null">—</option>
-      <option *ngFor="let o of opts(f)" [ngValue]="o.value">{{ o.label }}</option>
+      <option *ngFor="let o of opts(f, vals)" [ngValue]="o.value">{{ o.label }}</option>
     </select>
     <input *ngSwitchCase="'file'" type="file" class="es-input" (change)="pickFile(vals, f.key, $event)" [disabled]="f.readonly">
     <input *ngSwitchCase="'email'" type="email" class="es-input" [(ngModel)]="vals[f.key]" [disabled]="f.readonly">
@@ -250,14 +250,25 @@ export class EssProfileComponent implements OnInit {
     if (f.type === 'phone') return 'phone';
     return 'text';
   }
-  opts(f: FormField): any[] {
+  opts(f: FormField, vals?: Record<string, any>): any[] {
     if (f.options?.length) return f.options;
     if (!f.source) return [];
     if (!this.optionCache[f.source]) {
       this.optionCache[f.source] = [];
       this.api.get('options/', { source: f.source }).then(r => { this.optionCache[f.source!] = r as any[]; this.cd.detectChanges(); }).catch(() => {});
     }
+    // v1.106.9 (ESS check): State / emirate listed the regions of every GCC country together – only those of the chosen country
+    const country = vals ? (vals['emp_country_id'] ?? this.currentCountry()) : null;
+    if (f.key === 'emp_state_id' && country) {
+      const all = this.optionCache[f.source];
+      const mine = all.filter((o: any) => o.country === undefined || o.country === country || o.value === vals?.[f.key]);
+      return mine.length ? mine : all;
+    }
     return this.optionCache[f.source];
+  }
+  private currentCountry(): any {
+    const g = (this.p?.groups || []).find((x: any) => x.key === 'address');
+    return (g?.fields || []).find((x: any) => x.key === 'emp_country_id')?.value ?? null;
   }
   title(g: any, r: any): string {
     const f = (r.fields || []).filter((x: any) => !this.isEmpty(x.display));
@@ -311,12 +322,14 @@ export class EssProfileComponent implements OnInit {
   }
 
   openRequest(g: any): void {
+    this.ok = ''; this.msg = '';   // v1.106.9 (ESS check): the message of the last change stayed above the new form
     const fields = g.fields.filter((f: any) => f.policy === 'request').map((f: any) => ({ ...f, readonly: false }));
     this.form = { title: `Request a change – ${g.label}`, intro: 'HR checks the change before it is saved. You will get a notification with the decision.',
       group: g.key, action: 'update', recordId: null, fields, values: this.valuesOf(fields), files: [], reason: '', needsHr: true, allowFiles: true, busy: false, err: '' };
   }
 
   async openCreate(g: any): Promise<void> {
+    this.ok = ''; this.msg = '';   // v1.106.9 (ESS check): the message of the last change stayed above the new form
     await this.ensureMeta();
     const fields = (this.metaGroups[g.key] || []).map((f: any) => ({ ...f, policy: g.record_policy, value: null, readonly: false }));
     this.form = { title: `Add – ${g.label}`, intro: g.record_policy === 'request' ? 'HR checks new records before they are added to your profile.' : 'The record is added to your profile at once.',
@@ -326,6 +339,7 @@ export class EssProfileComponent implements OnInit {
   }
 
   openUpdate(g: any, r: any): void {
+    this.ok = ''; this.msg = '';   // v1.106.9 (ESS check): the message of the last change stayed above the new form
     const fields: FormField[] = r.fields.filter((f: any) => f.policy !== 'hidden').map((f: any) => ({ ...f, readonly: !(f.policy === 'self' || f.policy === 'request') }));
     const needsHr = fields.some(f => f.policy === 'request' && !f.readonly) || g.key === 'documents';
     const values = this.valuesOf(fields.filter(f => !f.readonly));
@@ -336,6 +350,7 @@ export class EssProfileComponent implements OnInit {
   }
 
   openDelete(g: any, r: any): void {
+    this.ok = ''; this.msg = '';   // v1.106.9 (ESS check): the message of the last change stayed above the new form
     const needsHr = g.record_policy === 'request';
     this.form = { title: `Remove – ${this.title(g, r)}`, intro: needsHr ? 'HR checks the removal before the record is deleted.' : 'The record is removed from your profile.',
       group: g.key, action: 'delete', recordId: r.id, fields: [], values: g.key === 'skills' && r.kind !== 'skill' ? { kind: r.kind } : {}, files: [], reason: '', needsHr, allowFiles: false, busy: false, err: '' };

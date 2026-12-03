@@ -38,10 +38,10 @@ const TILE_ICON: Record<string, string> = {
       <mat-icon aria-hidden="true">apps</mat-icon><span class="zal-btn-t">{{ suiteLabel(suite) | t }}</span>
     </button>
     <div class="zal-panel" *ngIf="open" role="dialog" [attr.aria-label]="'Apps and modules' | t">
-      <ng-container *ngFor="let g of suiteGroups()">
+      <ng-container *ngFor="let g of suiteGroups(); trackBy: trackGroup">
         <div class="zal-grp" *ngIf="suiteGroups().length > 1">{{ g.label | t }}</div>
         <div class="zal-suites" role="tablist" [attr.aria-label]="g.label | t">
-          <button type="button" role="tab" *ngFor="let s of g.suites" [class.on]="view === s.key" [attr.aria-selected]="view === s.key" (click)="openSuite(s.key)">
+          <button type="button" role="tab" *ngFor="let s of g.suites; trackBy: trackSuite" [class.on]="view === s.key" [attr.aria-selected]="view === s.key" (click)="openSuite(s.key)">
             <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon><span><b>{{ s.label | t }}</b><small>{{ s.hint | t }}</small></span>
           </button>
         </div>
@@ -159,7 +159,7 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
   openRec(r: any): void { this.open = false; if (r.page) { this.router.navigateByUrl(r.page); } }
 
   ngOnInit(): void {
-    this.subs.push(this.zlist.permissions().subscribe({ next: a => { this.access = a; this.buildRecent(); }, error: () => {} }));
+    this.subs.push(this.zlist.permissions().subscribe({ next: a => { this.access = a; this.buildRecent(); if (this.pendingSuite) { const k = this.pendingSuite; this.pendingSuite = null; this.openSuite(k); } }, error: () => {} }));
     this.subs.push(this.ss.suite$.subscribe(s => { this.suite = s; if (!this.open) { this.view = s; } this.cd.markForCheck(); }));
     this.subs.push(this.ss.recent$.subscribe(() => this.buildRecent()));
     this.subs.push(this.zrec.stars$.subscribe(x => { this.stars = { starred: x.starred || [], recent: (x.recent || []).filter((r: any) => r.page !== this.router.url) }; this.cd.markForCheck(); }));
@@ -191,9 +191,14 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
     return out.filter(g => g.suites.length);
   }
   /** v1.37.1: clicking an app opens it (its home page) – it used to only show the app's modules in the panel. */
+  private pendingSuite: AppSuite | null = null;
   openSuite(key: AppSuite): void {
     this.view = key; this.q = '';
-    const home = this.tiles(key).find(t => t.key !== 'cal' && t.key !== 'todo') || this.tiles(key)[0];
+    if (!this.access) { this.pendingSuite = key; return; }   // v1.106.9 opened once the rights are loaded
+    // v1.106.9 the app's own first page: while the rights were still loading only the shared tiles (Calendar, My team …) were there and
+    // Projects, CRM, Property opened My team
+    const all = this.tiles(key);
+    const home = all.find(t => suiteOfApp(t.key) === key) || all.find(t => t.key !== 'cal' && t.key !== 'todo') || all[0];
     if (home) { this.go(home.link, key, home.key); }
   }
   suiteLabel(s: AppSuite): string { return SUITES.find(x => x.key === s)?.label || 'HR and payroll'; }
@@ -210,7 +215,18 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
   search(): void {
     const q = this.q.trim().toLowerCase();
     if (!q) { this.hits = []; return; }
-    const out: Hit[] = []; const seen = new Set<string>();
+    // v1.106.9 the best match first: a page typed by its exact menu name was missing when 14 earlier pages matched by a word of
+    // their hint, or when the same page was listed earlier under another name – now exact name > name starts with > name contains
+    // > hint, a page of the app you are in before the others, and one entry per page with its best name
+    const score = (label: string, hint = ''): number => { const l = label.toLowerCase();
+      return l === q ? 0 : l.startsWith(q) ? 1 : l.includes(q) ? 2 : hint.toLowerCase().includes(q) ? 3 : -1; };
+    const best = new Map<string, Hit & { s: number }>();
+    const add = (h: Hit, sc: number) => {
+      if (sc < 0) { return; }
+      const o = best.get(h.link);
+      const mine = (x: Hit) => x.suite === this.suite ? 0 : 1;
+      if (!o || sc < o.s || (sc === o.s && mine(h) < mine(o))) { best.set(h.link, { ...h, s: sc }); }
+    };
     for (const g of MAIN_GROUPS) {
       for (const app of g.apps) {
         const suite = suiteOfApp(app.key);
@@ -218,22 +234,26 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
         const where = suite ? `${appLabel} · ${i18nT(this.suiteLabel(suite))}` : appLabel;
         const items = app.sections ? visibleSections(app, this.access, this.cp).flatMap(s => s.items) : [];
         const land = appLanding(app, this.access);
-        if (land && appLabel.toLowerCase().includes(q) && !seen.has(land)) {
-          seen.add(land); out.push({ label: appLabel, where: i18nT(suite ? this.suiteLabel(suite) : 'All apps'), link: this.landing(app, land), icon: TILE_ICON[app.key] || app.icon, suite, appKey: app.key });
+        if (land) {
+          add({ label: appLabel, where: i18nT(suite ? this.suiteLabel(suite) : 'All apps'), link: this.landing(app, land), icon: TILE_ICON[app.key] || app.icon, suite, appKey: app.key },
+              appLabel.toLowerCase().includes(q) ? score(appLabel) : -1);
         }
         for (const it of items) {
-          if (seen.has(it.link)) { continue; }
-          if (it.label.toLowerCase().includes(q) || (it.hint || '').toLowerCase().includes(q)) {
-            seen.add(it.link); out.push({ label: it.label, where, link: it.link, icon: it.icon || app.icon, suite, appKey: app.key });
-          }
+          add({ label: it.label, where, link: it.link, icon: it.icon || app.icon, suite, appKey: app.key }, score(it.label, it.hint || ''));
         }
       }
     }
-    this.hits = out.filter(h => !h.suite || this.ss.isActive(h.suite)).slice(0, 14);
+    this.hits = Array.from(best.values()).filter(h => !h.suite || this.ss.isActive(h.suite))
+      .sort((a, b) => a.s - b.s || (a.suite === this.suite ? 0 : 1) - (b.suite === this.suite ? 0 : 1)).slice(0, 14)
+      .map(({ s: _s, ...h }) => h);
   }
   /** v1.62.1 bug 30-10 #1: tiles() builds new objects on every check, so without trackBy each check (the mouse-down on a
    *  tile is one) re-created the buttons and the click was lost – only the search list (a stored array) opened pages. */
   trackTile(_i: number, t: Tile): string { return t.key + '|' + t.link; }
+  /** v1.106.9: suiteGroups() also builds new objects on every check – without trackBy the mouse-down re-created the app buttons and
+   *  the click reached a button without its handler: clicking Accounting, Sales … HR and payroll in the launcher did nothing */
+  trackGroup(_i: number, g: { key: string }): string { return g.key; }
+  trackSuite(_i: number, s: SuiteDef): string { return s.key; }
   first(): void { const h = this.hits[0]; if (h) { this.go(h.link, h.suite, h.appKey); } }
 
   go(link: string, suite: AppSuite | null, key: string): void {

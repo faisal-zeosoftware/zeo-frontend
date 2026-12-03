@@ -212,7 +212,9 @@ export class DashboardHomeComponent implements OnInit, OnDestroy {
   }
 
   private starSub?: Subscription;
+  private gone = false;   // v1.106.9 no address change after the page was left (it took the user back to Home)
   ngOnDestroy(): void {
+    this.gone = true;
     this.starSub?.unsubscribe(); this.sub?.unsubscribe(); this.ro?.disconnect(); this.mo?.disconnect(); cancelAnimationFrame(this.raf); }
 
   /** The view asked for (address), if the user may open it; else the default view of their role. */
@@ -220,7 +222,7 @@ export class DashboardHomeComponent implements OnInit, OnDestroy {
     const keys: string[] = (this.home?.tabs || []).map((t: any) => t.key);
     const next = (want && keys.includes(want) ? want : this.home?.default || keys[0] || 'my') as Tab;
     if (next !== this.tab) { this.tab = next; this.toTop(); }
-    if (want && want !== next) {   // v1.17.0 (audit M8): an address with a view the user cannot open shows the view it lands on
+    if (want && want !== next && !this.gone) {   // v1.17.0 (audit M8): an address with a view the user cannot open shows the view it lands on
       this.router.navigate([], { relativeTo: this.route, queryParams: { tab: next }, queryParamsHandling: 'merge', replaceUrl: true });
     }
     this.cd.markForCheck();

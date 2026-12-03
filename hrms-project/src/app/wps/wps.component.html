@@ -32,7 +32,7 @@
         <p class="py-msg ok" *ngIf="zipMsg" data-py-zipmsg>{{ zipMsg }}</p>
         <p class="py-msg err" *ngIf="wpsMsg">{{ wpsMsg }}</p>
         <div class="py-scroll">
-          <table class="py-t" zPlain data-py-wpslist>
+          <table class="py-t" data-py-wpslist data-zl-v="1.106.9">
             <thead><tr><th>Payroll run</th><th>Branches</th><th class="num">Employees</th><th class="num">Net pay (AED)</th><th>Pay date</th><th>WPS file</th><th></th></tr></thead>
             <tbody>
               <tr *ngFor="let r of shownRuns()" [attr.data-py-wps]="r.id" [style.background]="isSel(r) ? '#f6f5ff' : null">

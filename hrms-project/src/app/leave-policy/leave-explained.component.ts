@@ -20,7 +20,7 @@ import { ZRecordService } from '../shared-ui/z-record.service';
     <div class="lx-card" *ngFor="let t of d.types" [attr.data-type]="t.leave_type_id">
       <div class="lx-top"><b>{{ t.leave_type }}</b><span class="lx-bal"><!-- v1.62.4 (item 81): short leave in hours -->{{ t.balance }} <small>{{ t.unit === 'hours' ? 'hours now' : 'days now' }}</small></span></div>
       <!-- v1.67.10 (regression): each part its own text so the Arabic terms match (the rule line stayed English in Arabic) -->
-      <p class="lx-rule"><span>{{ t.accrual }}</span> · <span>{{ t.days_per_year }}</span> <span>{{ t.unit === 'hours' ? 'hours a year' : 'days a year' }}</span><ng-container *ngIf="t.carry_forward_max !== null"> · <span>carry forward up to {{ t.carry_forward_max }} days</span></ng-container>
+      <p class="lx-rule"><span>{{ t.accrual }}</span> · <span>{{ t.days_per_year }}&nbsp;{{ t.unit === 'hours' ? 'hours a year' : 'days a year' }}</span><ng-container *ngIf="t.carry_forward_max !== null"> · <span>carry forward up to {{ t.carry_forward_max }} {{ t.unit === 'hours' ? 'hours' : 'days' }}</span></ng-container>
         <ng-container *ngIf="t.carry_forward_expiry_months"> <span>(use within {{ t.carry_forward_expiry_months }} months)</span></ng-container>
         <ng-container *ngIf="t.encashable"> · <span>{{ t.encash_max_per_year !== null ? 'encashable up to ' + t.encash_max_per_year + ' days a year' : 'encashable' }}</span></ng-container></p>
       <table>

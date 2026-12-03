@@ -13,6 +13,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router, RouterModule } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { MONTHS, PayStepsComponent, apiUrl, errText, wsUrl } from './pay162';
+import { i18nT } from '../shared-ui/i18n.service';
 import { PayProgressComponent, progressToken } from './pay-progress.component';   // v1.75.1 calculation progress
 import { HttpHeaders } from '@angular/common/http';
 
@@ -54,7 +55,7 @@ import { HttpHeaders } from '@angular/common/http';
           <div class="py-month" *ngIf="i === 0 || shown()[i - 1].period !== r.period">{{ r.period }}</div>
           <button type="button" class="py-run" (click)="open(r)" [attr.data-py-run]="r.id">
             <div>
-              <div class="ttl">{{ r.name || r.period }}</div>
+              <div class="ttl">{{ runTitle(r.name || r.period) }}</div>
               <div class="meta">{{ r.branches.join(' · ') || '–' }}</div>
               <div class="meta"><span class="py-pill" [class.info]="r.kind !== 'regular'">{{ r.kind_label }}</span>
                 <span *ngIf="r.payment_date"> · <span>Pay date</span> {{ r.payment_date | date:'dd/MM/yyyy' }}</span></div>
@@ -147,6 +148,12 @@ export class PayrollRunsComponent implements OnInit, OnDestroy {
   msg = ''; msgErr = false;
   opts: any = { branches: [], departments: [], categories: [], designations: [] };
   months = MONTHS;
+  /** v1.106.9: the month of a run's name in the user's language ("November 2026" → "نوفمبر 2026"); the name is kept as saved */
+  runTitle(n: any): string {
+    const s = String(n || '');
+    const m = MONTHS.find(x => s === x || s.startsWith(x + ' '));
+    return m ? i18nT(m) + s.slice(m.length) : s;
+  }
   dlg = false; dlgErr = ''; busy = false; nameTouched = false;
   f: any = this.blank();
 
@@ -217,7 +224,10 @@ export class PayrollRunsComponent implements OnInit, OnDestroy {
   payBad = false;
   /** dd/mm/yyyy typed → ISO date for the API */
   parsePay(): void {
-    const t = (this.f.pay_txt || '').trim();
+    let t = (this.f.pay_txt || '').trim();
+    // v1.106.9 (bulk test gap 28): a picked or pasted date (yyyy-mm-dd) was refused "Enter the date as dd/mm/yyyy"
+    const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(T.*)?$/);
+    if (iso) { t = `${iso[3]}/${iso[2]}/${iso[1]}`; this.f.pay_txt = t; }
     const mm = t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
     if (!t) { this.f.payment_date = ''; this.payBad = false; return; }
     if (!mm) { this.payBad = t.length >= 8; this.f.payment_date = ''; return; }

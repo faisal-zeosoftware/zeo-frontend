@@ -51,6 +51,9 @@ export class ZReportComponent implements OnInit, OnDestroy {
   notes: string[] = [];   // v1.12: how the figures are worked out (from the report)
   hasPeriod = false;
   asOf: string | null = null;   // v1.20.2: snapshot reports (gratuity) as of a date
+  /** v1.106.9 (test 11, F4) "No branch": the records without a branch (offered to a user who sees every branch) */
+  noBranchOk = false;
+  noBranch = false;
   colMode: string | null = null;   // v1.73.7 payroll reports: 'category' (default) | 'item'
   colPick = '';
   colLabels: string[] = ['Payroll category', 'Salary component'];
@@ -104,6 +107,9 @@ export class ZReportComponent implements OnInit, OnDestroy {
 
   // v1.31.1 location level: a pick on the report page (empty = the header switcher's selection)
   locPick: number[] = [];
+  /** v1.106.9 the Branch row: "As in the top bar" or "No branch" (records without a branch) */
+  setNoBranch(on: boolean): void { this.noBranch = on; this.run(); }
+
   locToggle(id: number): void { const i = this.locPick.indexOf(id); if (i > -1) { this.locPick.splice(i, 1); } else { this.locPick.push(id); } this.run(); }
   private locQ(): string { return (this.locPick.length ? `&location=${this.locPick.join(',')}` : '') + this.visaQ() + this.optQ(); }
   // v1.79.3 report options (e.g. Accounting statements: include PDC, foreign currency) – kept in the address as ?o_<key>=value
@@ -214,9 +220,12 @@ export class ZReportComponent implements OnInit, OnDestroy {
     const s = localStorage.getItem('selectedSchema') || '';
     let branches: number[] = [];
     try { branches = JSON.parse(localStorage.getItem('selectedBranchIds') || '[]'); } catch { branches = []; }
+    // v1.106.9 a dashboard figure of one branch opens its report for that branch (?branch= in the address wins over the top bar)
+    const ub = this.noBranch ? 'none' : String(this.route.snapshot.queryParamMap.get('branch') || '');
+    if (/^(\d+(,\d+)*|none)$/.test(ub)) { branches = []; }
     let q = `?schema=${encodeURIComponent(s)}`;
     if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
-    if (branches.length) { q += `&branch=${branches.join(',')}`; }
+    if (ub && /^(\d+(,\d+)*|none)$/.test(ub)) { q += `&branch=${ub}`; } else if (branches.length) { q += `&branch=${branches.join(',')}`; }
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
     if (this.colPick) { q += `&cols=${this.colPick}`; }
     q += this.locQ();
@@ -243,7 +252,7 @@ export class ZReportComponent implements OnInit, OnDestroy {
       this.repOpts = d.options || null;   // v1.79.3 report options (buttons)
       this.title = i18nT(this.cp.text(d.title)); this.description = i18nT(this.cp.text(d.description)); this.hasPeriod = d.has_period;
       // v1.67.17: a report whose description says "up to N months" never accepts a year – hide This year / Last year from the start
-      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary component']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
+      { const um = /up to (\d+) months?/i.exec(String(this.cp.text(d.description) || '')); if (um && Number(um[1]) < 12) { this.maxMonths = Number(um[1]); this.presets = this.presets.filter(x => !['year', 'lyear'].includes(x.k)); } } this.asOf = d.as_of || null; this.noBranchOk = !!d.no_branch_ok; this.noBranch = !!d.no_branch; this.colMode = d.col_mode || null; this.colLabels = d.col_labels || ['Payroll category', 'Salary component']; this.notes = (d.notes || []).map((n: any) => typeof n === 'string' ? i18nT(this.cp.text(n)) : n);
       if (d.period) { this.from = d.period.from; this.to = d.period.to; }
       this.preset = this.presets.find(p => { const [a, b] = this.range(p.k); return a === this.from && b === this.to; })?.k || '';
       this.columns = i18nLocalize(cpServerFields(d.columns || [], this.cp)); this.all = d.rows; this.serverTotals = d.totals || {};
@@ -427,9 +436,12 @@ export class ZReportComponent implements OnInit, OnDestroy {
     const s = localStorage.getItem('selectedSchema') || '';
     let branches: number[] = [];
     try { branches = JSON.parse(localStorage.getItem('selectedBranchIds') || '[]'); } catch { branches = []; }
+    // v1.106.9 a dashboard figure of one branch opens its report for that branch (?branch= in the address wins over the top bar)
+    const ub = this.noBranch ? 'none' : String(this.route.snapshot.queryParamMap.get('branch') || '');
+    if (/^(\d+(,\d+)*|none)$/.test(ub)) { branches = []; }
     let q = `?schema=${encodeURIComponent(s)}`;
     if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
-    if (branches.length) { q += `&branch=${branches.join(',')}`; }
+    if (ub && /^(\d+(,\d+)*|none)$/.test(ub)) { q += `&branch=${ub}`; } else if (branches.length) { q += `&branch=${branches.join(',')}`; }
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
     if (this.colPick) { q += `&cols=${this.colPick}`; }   // v1.73.7
     q += this.locQ();
@@ -461,9 +473,12 @@ export class ZReportComponent implements OnInit, OnDestroy {
     const s = localStorage.getItem('selectedSchema') || '';
     let branches: number[] = [];
     try { branches = JSON.parse(localStorage.getItem('selectedBranchIds') || '[]'); } catch { branches = []; }
+    // v1.106.9 a dashboard figure of one branch opens its report for that branch (?branch= in the address wins over the top bar)
+    const ub = this.noBranch ? 'none' : String(this.route.snapshot.queryParamMap.get('branch') || '');
+    if (/^(\d+(,\d+)*|none)$/.test(ub)) { branches = []; }
     let q = `?schema=${encodeURIComponent(s)}`;
     if (this.from && this.to) { q += `&from=${this.from}&to=${this.to}`; }
-    if (branches.length) { q += `&branch=${branches.join(',')}`; }
+    if (ub && /^(\d+(,\d+)*|none)$/.test(ub)) { q += `&branch=${ub}`; } else if (branches.length) { q += `&branch=${branches.join(',')}`; }
     if (this.asOf) { q += `&as_of=${this.asOf}`; }
     if (this.colPick) { q += `&cols=${this.colPick}`; }   // v1.73.7
     q += this.locQ();

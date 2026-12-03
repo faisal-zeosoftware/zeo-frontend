@@ -78,7 +78,8 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
   .zaw-ok { text-align: center; padding: 26px 22px 8px; } .zaw-ok mat-icon { color: #1f8a5a; font-size: 44px; width: 44px; height: 44px; }
   .zaw-ok h3 { margin: 8px 0 4px; }
   .zaw-guide li { margin: 3px 0; }
-  .zaw-pill { position: fixed; z-index: 10030; inset-inline-end: 20px; bottom: 20px; display: flex; align-items: center; gap: 10px; background: #fff;
+  /* v1.106.9 (bulk test gap 24): bottom-start, clear of the side forms' Save / Create (bottom-end) on a 1440×900 screen */
+  .zaw-pill { position: fixed; z-index: 10030; inset-inline-start: 84px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: #fff;
     border: 1px solid #d9d4ff; border-inline-start: 5px solid #5b4fe0; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 50, .18); padding: 10px 12px;
     font-size: 13px; max-width: calc(100vw - 40px); }
   .zaw-pill mat-icon { color: #5b4fe0; } .zaw-pill b { color: #1f2433; } .zaw-pill small { color: #5d6670; display: block; }

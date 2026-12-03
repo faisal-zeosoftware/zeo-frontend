@@ -41,7 +41,7 @@ export const ESS_REQUEST_KINDS: Kind[] = [
       { key: 'total', label: 'Amount (whole AED, if any)', type: 'number', min: 0, step: 1, help: 'Whole dirhams – receipts with fils go to Expenses.' },
       { key: 'reason', label: 'Reason', type: 'textarea', required: true, placeholder: 'What you need and why' },
       { key: 'request_document', label: 'Supporting document (optional)', type: 'file' }] },
-  { key: 'document', icon: 'description', label: 'Document or letter', hint: 'Salary certificate, NOC, experience letter …', endpoint: '/hr-actions/api/requests/document/', json: true,
+  { key: 'document', icon: 'description', label: 'Document or letter', hint: 'Passport release, contract copy … (certificates and NOCs: My letters)',   /* v1.106.10: certificates asked here came without their PDF */ endpoint: '/hr-actions/api/requests/document/', json: true,
     empty: 'HR has not set up the kinds of document yet.',
     fields: [
       { key: 'request_type', label: 'Document', type: 'select', required: true, lookup: { endpoint: '/employee/api/Doc-request-Type/', label: r => r.type_name || r.name } },
@@ -182,7 +182,11 @@ export const ESS_REQUEST_KINDS: Kind[] = [
 })
 export class EssClaimsComponent implements OnInit {
   /** v1.62.0 people: one casing for status words (REJECTED / approved → Rejected / Approved) */
-  cap(v: any): string { const t = String(v ?? '').replace(/_/g, ' ').toLowerCase(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ''; }
+  cap(v: any): string {   // v1.106.9 (ESS check): a status that is already a sentence keeps its capitals ("Waiting for HR" became "Waiting for hr")
+    const raw = String(v ?? '').replace(/_/g, ' ').trim();
+    if (/\s/.test(raw) && raw !== raw.toUpperCase()) { return raw.charAt(0).toUpperCase() + raw.slice(1); }
+    const t = raw.toLowerCase(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  }
   kinds = ESS_REQUEST_KINDS;
   rows: any[] = []; module = ''; loading = false; busy = false; msg = ''; ok = ''; ferr = '';
   kind: Kind | null = null; f: any = {}; errs: Record<string, string> = {}; opts: Record<string, { value: any; label: string }[]> = {};
@@ -277,7 +281,9 @@ export class EssClaimsComponent implements OnInit {
     this.busy = true; this.cd.detectChanges();
     try {
       const r: any = await this.api.post(k.endpoint!, body);
-      this.ok = k.ok || (r?.detail && typeof r.detail === 'string' ? r.detail : `Your ${k.label.toLowerCase()} request was sent for approval.`);
+      this.ok = k.ok || (r?.detail && typeof r.detail === 'string' ? r.detail : `Your ${k.label.toLowerCase().replace(/ request$/, '')} request was sent for approval.`   /* v1.106.10: "Your general request request …" */);
+      // v1.106.11 (ESS retest): approved as it was made (no approval set up) – it said "sent for approval"
+      if (/^approved$/i.test(String(r?.status || r?.approval_status || ''))) { this.ok = `Your ${k.label.toLowerCase().replace(/ request$/, '')} request was approved – no approval is needed for it.`; }
       this.busy = false; this.kind = null; await this.load();
     } catch (e: any) {
       this.busy = false;

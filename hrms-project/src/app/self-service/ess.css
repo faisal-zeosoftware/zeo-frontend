@@ -33,6 +33,8 @@
 .es-tile .lbl { font-size: 11.5px; color: #6b7185; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
 .es-tile .num { font-size: 24px; font-weight: 700; color: #12312e; line-height: 1.2; margin-top: 4px; }
 .es-tile .sub { font-size: 12.5px; color: #4a4f63; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* v1.106.10 (phone check): on a phone the tile is narrow – two lines, so "Payroll is being prepared · last AED 7,300.00" is not cut */
+@media (max-width: 600px) { .es-tile .sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
 .es-tile.t2 { border-top-color: #f59e0b; } .es-tile.t3 { border-top-color: #2563eb; } .es-tile.t4 { border-top-color: #db2777; } .es-tile.t5 { border-top-color: #7c3aed; }
 .es-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .es-card-link { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #e3e6ee; border-radius: 10px; padding: 12px; background: #fff; cursor: pointer; text-align: left; font: inherit; color: inherit; }

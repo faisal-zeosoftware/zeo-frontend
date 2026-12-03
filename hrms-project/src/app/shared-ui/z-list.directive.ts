@@ -544,6 +544,27 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   private serverCount(): number { return Number(this.table?.getAttribute('data-zl-server') || 0); }
   private serverQ = '';
   private serverMode(): boolean { return this.table?.hasAttribute('data-zl-server') && this.serverCount() > this.rows.length; }
+  /** v1.106.9 Filter, Sort, Group by and Totals worked only on the rows loaded (1,000 of a long list), so totals looked complete when
+   *  they were not: once one of them is used, the screen is asked for every row (zl-server-all; it loads them up to its limit), and
+   *  the footer says what the results cover while it loads or when the list is longer than that limit. */
+  private askedAll = '';
+  private narrowing(): boolean {
+    return !!(this.sort || this.groupBy.length || this.totals || this.chips.some(c => !(c.type === 'search' && c.key === 'all')));
+  }
+  private askAll(): void {
+    if (!this.serverMode() || !this.narrowing()) { return; }
+    const key = this.serverQ + '|' + this.serverCount();
+    if (this.askedAll === key) { return; }
+    this.askedAll = key;
+    this.table.dispatchEvent(new CustomEvent('zl-server-all', { bubbles: true }));
+  }
+  private partialNote(): string {
+    if (!this.serverMode() || !this.narrowing()) { return ''; }
+    const n = this.rows.length.toLocaleString(), m = this.serverCount().toLocaleString();
+    return this.table.hasAttribute('data-zl-loading-all')
+      ? T('Loading every row for the filters and totals… {0} of {1}', [n, m])
+      : T('Filters, sort and totals cover the first {0} of {1} rows – narrow the list with the search or the filters above.', [n, m]);
+  }
 
   private render(): void {
     if (!this.active) { return; }
@@ -555,6 +576,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         this.table.dispatchEvent(new CustomEvent('zl-server-search', { detail: q, bubbles: true }));
       }
     }
+    this.askAll();   // v1.106.9
     const list = this.rows.filter(r => this.passes(r));
     let ordered = list.slice();
     if (this.sort) { const s = this.sort; ordered.sort((a, b) => this.compare(a, b, s.idx) * s.dir || a.seq - b.seq); }
@@ -1335,6 +1357,10 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
 
   private ownImportButton(): HTMLElement | null {
     const sec = this.anchor.closest('.comapny_section, .container, .hr-page') || this.anchor.parentElement!;
+    // v1.106.9 the shared <z-import-button> ("Import ▾") is the screen's own import too: before, its arrow kept it from matching and
+    // the screen showed two Import buttons (its own and the list's)
+    const zib = Array.from(sec.querySelectorAll('z-import-button:not([data-zib-more])')).find(z => !z.closest('[data-zl]') && !z.closest('.modal, .modal-content, mat-dialog-container'));   // several lists: unchanged
+    if (zib) { return (zib.querySelector('button') as HTMLElement) || (zib as HTMLElement); }
     const btns = Array.from(sec.querySelectorAll('button, a')) as HTMLElement[];
     return btns.find(b => !b.closest('[data-zl]') && !b.closest('.modal, .modal-content, mat-dialog-container')
       && /^\s*(\S+\s+)?(import|bulk upload|upload)\s*$/i.test(i18nOriginal(b).replace(/system_update_alt|sync_alt|upload_file|file_upload|cloud_upload/g, '').replace(/\s+/g, ' ').trim())) || null;
@@ -1345,8 +1371,16 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     // lists picked another list on some screens ("This list cannot be imported" on appraisal templates, results, air tickets)
     const own0 = this.table.getAttribute('data-zl-endpoint');
     if (own0) { this.endpoint = own0.endsWith('/') ? own0 : own0 + '/'; }
+    let own = this.ownImportButton();
+    // v1.106.9 the screen's <z-import-button> names its list API: the list's Import uses it (the same template and checked upload),
+    // so the screen has one Import instead of two
+    const zib = own?.closest('z-import-button');
+    if (zib) {
+      const ep = zib.getAttribute('endpoint') || zib.getAttribute('ng-reflect-endpoint') || '';
+      if (ep && !this.endpoint) { this.endpoint = ep.endsWith('/') ? ep : ep + '/'; }
+      if (this.endpoint) { own = null; }
+    }
     if (!this.endpoint) { this.endpoint = this.z.endpointFor(this.rows.map(r => r.raw)); }   // v1.62.0 ui raw
-    const own = this.ownImportButton();
     const parts: string[] = [];
     // v1.62.10 (item 170): <table data-zl-own-import> – only the screen's own upload (e.g. leave balances must go through the leave ledger)
     if (this.endpoint && !this.table.hasAttribute('data-zl-own-import')) {
@@ -1411,7 +1445,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
 
   private loadFields(ep?: string): Promise<any[]> {
     return new Promise((resolve, reject) => {
-      this.z.fields(ep || this.endpoint!).subscribe({
+      this.z.fields((ep || this.endpoint || this.listEndpoint())!).subscribe({
         next: (r: any) => resolve(r.fields || []),
         error: (err: any) => reject(err?.error?.detail || 'Import is not available for this list.'),
       });
@@ -1439,7 +1473,10 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   private openImport(): void {
     // v1.67.17: the list API of this import window, fixed when it opens – a refresh of the list behind the window resets
     // this.endpoint (and an empty list may then guess another list), so the columns did not match or the rows went elsewhere
-    const EP = this.endpoint!;
+    // v1.106.9: a refresh of the rows between opening the menu and choosing Upload set this.endpoint back to null – the window
+    // then asked for the columns of "null" and every file was refused with "This list cannot be imported" (Sales › Orders …)
+    const EP = (this.endpoint || this.listEndpoint())!;
+    if (!EP) { this.toast('This list cannot be imported.', true); return; }
     const modal = document.createElement('div');
     modal.className = 'zl-modal'; modal.dataset['zl'] = 'modal';
     modal.innerHTML = `<div class="zl-dialog" role="dialog" aria-modal="true" aria-label="${T('Import')}">
@@ -1881,7 +1918,8 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     let changed = false;
     this.quiet(() => want.forEach(w => { if (this.activeOf.has(w.id) && w.tr.dataset['zlId'] !== w.id) { w.tr.dataset['zlId'] = w.id; changed = true; } }));
     if (changed) { this.render(); changed = false; }
-    const flags = want.filter(w => !this.activeOf.has(w.id)).map(w => w.id).slice(0, 1000);
+    // v1.106.9 (bulk test gap 43): 300 ids a call – 1,000 ids made the address too long (414) on long lists (Manufacturing › Schedule slots)
+    const flags = want.filter(w => !this.activeOf.has(w.id)).map(w => w.id).slice(0, 300);
     if (flags.length && this.activeField !== '-') {
       const r = await this.req('GET', `/tools/api/usage/?active_only=1&endpoint=${encodeURIComponent(ep)}&ids=${flags.join(',')}`);
       const got = r.ok && r.data ? Object.entries(r.data) : [];
@@ -1960,6 +1998,10 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     (this.foot.querySelector('[data-pg="-1"]') as HTMLButtonElement).disabled = this.page <= 1;
     (this.foot.querySelector('[data-pg="1"]') as HTMLButtonElement).disabled = this.page >= pages;
     (this.foot.querySelector('[data-size]') as HTMLSelectElement).value = String(this.size);
+    let note = this.foot.querySelector('[data-zl-partial]') as HTMLElement | null;   // v1.106.9
+    const txt = this.partialNote();
+    if (txt && !note) { note = document.createElement('div'); note.className = 'zl-muted zl-partial'; note.setAttribute('data-zl-partial', ''); this.foot.appendChild(note); }
+    if (note) { note.textContent = txt; note.classList.toggle('zl-off', !txt); }
     this.paintFootSel();
     const hp = this.headRow()?.querySelector('th.zl-selcell input') as HTMLInputElement | null;
     if (hp) {
@@ -2795,7 +2837,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     }
     // the screen's own Import / Bulk upload button moves into the shared Import menu (still opens its own upload)
     const imp = this.ownImportButton();
-    if (imp) { own.push(imp); }
+    if (imp) { own.push((imp.closest('z-import-button') as HTMLElement) || imp); }   // v1.106.9 the whole shared import button
     own.forEach(el => el.classList.add('zl-hidden'));
     this.hidden = Array.from(new Set([...this.hidden, ...own]));
   }

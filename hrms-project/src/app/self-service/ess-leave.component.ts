@@ -97,7 +97,7 @@ import { zConfirm } from '../shared-ui/z-confirm';   // v1.62.10 (item 180) new-
           <option *ngFor="let u of choice.users" [ngValue]="u.id">{{ u.name }}</option></select>
         <div class="es-muted">You approve requests. When this leave is approved, out of office is set for its days and the requests waiting for you go to this colleague; they come back to you the day after the leave.</div>
       </div>
-      <div class="wide"><label>Reason</label><textarea [(ngModel)]="f.reason"></textarea></div>
+      <div class="wide"><label>Reason<span style="color:#c62828"> *</span></label><textarea [(ngModel)]="f.reason"></textarea></div>
       <div class="wide">
         <label>Supporting document</label>
         <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="pickFile($event)">
@@ -220,8 +220,8 @@ export class EssLeaveComponent implements OnInit {
     return fd;
   }
 
-  openNew(): void { this.chk = null; this.file = null; this.ferr = ''; this.paid = null; this.f = { leave_type: null, start_date: '', end_date: '', reason: '', dis_half_day: false, half_day_period: 'first_half', hours: null, when: '', ooo_delegate: this.choice?.default_id || null }; }   // v1.62.5 (item 19): paid cleared
-  openEdit(r: any): void { this.chk = null; this.file = null; this.ferr = ''; this.paid = null; this.f = { id: r.id, leave_type_id: r.leave_type_id || (typeof r.leave_type === 'number' ? r.leave_type : null), start_date: r.start_date, end_date: r.end_date, reason: r.reason, dis_half_day: r.dis_half_day, half_day_period: r.half_day_period || 'first_half',   // v1.62.5 (item 19): paid cleared
+  openNew(): void { this.ok = ''; this.msg = ''; this.chk = null; this.file = null; this.ferr = ''; this.paid = null; this.f = { leave_type: null, start_date: '', end_date: '', reason: '', dis_half_day: false, half_day_period: 'first_half', hours: null, when: '', ooo_delegate: this.choice?.default_id || null }; }   // v1.62.5 (item 19): paid cleared
+  openEdit(r: any): void { this.ok = ''; this.msg = ''; this.chk = null; this.file = null; this.ferr = ''; this.paid = null; this.f = { id: r.id, leave_type_id: r.leave_type_id || (typeof r.leave_type === 'number' ? r.leave_type : null), start_date: r.start_date, end_date: r.end_date, reason: r.reason, dis_half_day: r.dis_half_day, half_day_period: r.half_day_period || 'first_half',   // v1.62.5 (item 19): paid cleared
     hourly: this.isHourlyName(r.leave_type), hours: r.applied_days || r.number_of_days, when: r.half_day_period || '' }; }
 
   async save(): Promise<void> {
@@ -231,6 +231,7 @@ export class EssLeaveComponent implements OnInit {
     if (hourly) { f.end_date = f.start_date; if (!(Number(f.hours) > 0)) { this.ferr = 'Give the hours of the short leave.'; return; } }
     if (!f.start_date || !f.end_date) { this.ferr = 'Choose the first and last day of the leave.'; return; }
     if (f.end_date < f.start_date) { this.ferr = 'The last day cannot be before the first day.'; return; }
+    if (!String(f.reason || '').trim()) { this.ferr = 'Give the reason for the leave.'; return; }   // v1.106.9 (ESS check): the server refused it as 'reason: This field may not be blank.'
     const body: any = { start_date: f.start_date, end_date: f.end_date, reason: f.reason || '', dis_half_day: !!f.dis_half_day };
     if (f.dis_half_day && !hourly) body.half_day_period = f.half_day_period;
     if (hourly) { body.dis_half_day = false; body.leave_duration = Number(f.hours); if (f.when) body.half_day_period = f.when; }   // v1.62.4 (item 81)
@@ -242,12 +243,19 @@ export class EssLeaveComponent implements OnInit {
       if (f.id) { await this.api.patch(`/calendars/api/emp-leave-request/${f.id}/`, this.body(body)); await this.saveChoice(f.id); this.ok = this.oooErr ? (this.oooErr) : 'Your leave request was changed.'; }
       else {   // v1.62.11 (item 95); v1.67.22 (pending C13): the colleague goes with the request (refused with the request)
         if (f.ooo_delegate && this.oooAsk()) body.ooo_delegate_id = f.ooo_delegate;
-        await this.api.post('/calendars/api/emp-leave-request/', this.body({ ...body, employee: this.empId, leave_type: f.leave_type })); this.ok = 'Your leave request was sent for approval.';
+        const made: any = await this.api.post('/calendars/api/emp-leave-request/', this.body({ ...body, employee: this.empId, leave_type: f.leave_type }));
+        // v1.106.11 (ESS retest): in a company with no approval set up the leave is approved at once – it said "sent for approval"
+        this.ok = String(made?.status || '').toLowerCase() === 'approved' ? 'Your leave was approved – no approval is needed for it.' : 'Your leave request was sent for approval.';
       }
       this.f = null; this.file = null; await this.load();
     } catch (e: any) {
       if (e?.status === 409 && e?.error?.code === 'period_paid') { this.paid = { title: e.error.title || '', detail: e.error.detail || '' }; }   // v1.62.5 (item 19)
-      else { this.ferr = EssApiService.error(e, 'The leave request could not be saved.'); }
+      else {
+        this.ferr = EssApiService.error(e, 'The leave request could not be saved.');
+        // v1.106.10: the same rule shown twice (in red in the check above and again here) – once is enough
+        const shown: string[] = (this.chk?.errors || []).map((x: any) => String(x).trim());
+        if (shown.length && this.ferr.split('\n').every(l => shown.includes(l.trim()))) { this.ferr = 'Not sent – see the points in red above.'; }
+      }
     }
     this.busy = false; this.cd.detectChanges();
   }
@@ -257,7 +265,7 @@ export class EssLeaveComponent implements OnInit {
   private typeId(): number | null { return this.f?.leave_type || this.f?.leave_type_id || null; }
   birthRule(): any { const id = this.typeId(); return id ? this.rules[id] : null; }
   birthAsk(): boolean { const r = this.birthRule(); return !!r && (r.birth_required || r.birth_optional) && !this.hourly(); }
-  statusText(r: any): string { const s = String(r.status || '').toLowerCase(); return s === 'cancelled' ? 'Cancelled' : r.status; }
+  statusText(r: any): string { const s = String(r.status || '').replace(/_/g, ' ').toLowerCase(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }   // v1.106.9 one casing (was "pending")
   canExtend(r: any): boolean { return String(r.status || '').toLowerCase() === 'approved' && !this.isHourlyName(r.leave_type) && (r.end_date || '') >= zLocalIso(); }
   ext: any = null;
   openExtend(r: any): void { this.ext = { r, end_date: '', reason: '', err: '' }; }

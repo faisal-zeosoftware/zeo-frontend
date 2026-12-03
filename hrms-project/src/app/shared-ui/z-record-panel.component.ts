@@ -82,7 +82,7 @@ const ACT_TYPES = [
     </div>
 
     <!-- v1.38.0 workflow: approvals of this record, send for approval, rules that watch it -->
-    <div class="zr-flow" *ngIf="id && flow && (flow.approvals.length || flow.flows.length || flow.rules.length || flow.runs.length)">
+    <div class="zr-flow" *ngIf="id && flow && (flow.approvals.length || flow.flows.length || flow.rules.length || flow.runs.length || flow.scripts?.length)">
       <div class="zr-flow-head"><mat-icon>account_tree</mat-icon><span>Workflow</span>
         <span class="zr-muted" *ngIf="flow.rules.length"> · {{ flow.rules.length }} rule{{ flow.rules.length === 1 ? '' : 's' }} watch this record type</span>
         <span class="zr-grow"></span>
@@ -116,6 +116,12 @@ const ACT_TYPES = [
         </select>
         <button type="button" class="zr-btn sm primary" [disabled]="!sendFlow || busy" (click)="submitFlow()">Send</button>
       </div>
+      <!-- v1.106.9 ZEO Developer: buttons of scripts on this record type ("A button on a record of an app") -->
+      <div class="zr-row zr-scripts" *ngIf="flow.scripts?.length" data-zr-scripts>
+        <button type="button" class="zr-btn sm" *ngFor="let b of flow.scripts" [disabled]="busy" (click)="runScript(b)" [attr.data-zr-script]="b.script"><mat-icon>bolt</mat-icon>{{ b.label }}</button>
+      </div>
+      <div class="zr-muted" *ngIf="scriptRes" role="status" data-zr-script-msg><b>{{ scriptRes.label }}</b>: <span>Done.</span> {{ scriptRes.last }}
+        <span *ngIf="scriptRes.approval">Some changes wait for an administrator's approval.</span></div>
       <div class="zr-runs" *ngIf="flow.runs.length">
         <span class="zr-muted">Automation: </span>
         <span class="zr-run" *ngFor="let r of flow.runs.slice(0, 4)" [class]="'zr-run ' + r.status" [title]="r.error || ''">{{ r.workflow }} · {{ r.status }} · {{ r.started_at | date:'dd/MM/yyyy HH:mm' }}</span>
@@ -467,7 +473,21 @@ export class ZRecordPanelComponent implements OnInit, OnDestroy {
   }
 
   // ---------- v1.38.0 workflow strip
-  flow: { model: string; approvals: any[]; flows: any[]; rules: any[]; runs: any[]; can_manage?: boolean } | null = null;
+  flow: { model: string; approvals: any[]; flows: any[]; rules: any[]; runs: any[]; scripts?: any[]; can_manage?: boolean } | null = null;
+  scriptRes: { label: string; last: string; approval: boolean } | null = null;
+  async runScript(b: any): Promise<void> {   // v1.106.9 a script button on a record of an app
+    this.busy = true; this.scriptRes = null; this.error = '';
+    try {
+      const r: any = await firstValueFrom(this.http.post(`${environment.apiBaseUrl}/developer/api/scripts/${b.script}/run/`, { record_id: this.id }, { params: this.flowParams() }));
+      const last = String(r?.output || '').trim().split('\n').filter((x: string) => x).pop() || '';
+      this.scriptRes = { label: b.label, last, approval: (r?.changes || []).some((c: any) => c.approval) };
+      await this.flowLoad(this.flowModel); this.load();
+    } catch (e: any) {
+      const d = e?.error || {};
+      this.error = `${b.label}: ` + (d.error ? (d.line ? `line ${d.line}: ` : '') + d.error : (d.detail || 'the script could not run.'));
+    }
+    this.busy = false; this.cd.detectChanges();
+  }
   flowModel: string | null = null;
   sendFlow: number | null = null;
   decideFor: number | null = null;

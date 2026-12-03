@@ -21,7 +21,7 @@ import { visibleGroups, suiteForUrl, appLanding } from '../shared-ui/z-module-me
 import { AppSuite, ZSuiteService } from '../shared-ui/z-suite.service';   // v1.20.0
 import { SUITES, MAIN_GROUPS } from '../shared-ui/menu-config';   // v1.67.3 (apps) MAIN_GROUPS
 import { startSingleBranchFilters } from '../shared-ui/z-single-branch';   // v1.67.9 (screens)
-import { appForUrl, dashKeep, isReportUrl, menuPicked, preferApp, takeMenuPicked, urlSuites } from '../shared-ui/menu-config';
+import { appForUrl, dashKeep, isReportUrl, menuPicked, preferApp, setMenuAccess, takeMenuPicked, urlSuites } from '../shared-ui/menu-config';
 import { APP_VERSION } from '../shared-ui/version';
 import { ZRecordService } from '../shared-ui/z-record.service';
 import { ElementRef, ViewChild } from '@angular/core';
@@ -390,7 +390,7 @@ export class MainSidebarComponent implements OnDestroy {
   ngOnInit(): void {
     setTimeout(() => sendSignInLocation(this.zHttp, environment.apiBaseUrl), 3000);   // v1.67.6 (setup) item 13: only with the person's consent
     this.restoreFold();   // v1.15.1: per-user fold / unfold choice
-    this.zlist.permissions().subscribe(a => { this.menuAccess = a; this.buildMenu(); });
+    this.zlist.permissions().subscribe(a => { this.menuAccess = a; setMenuAccess(a as any); this.markApp(); this.buildMenu(); });   // v1.106.9 gap 40: the app of a shared page by the user's rights
     this.selectedBranchIds = JSON.parse(
       localStorage.getItem('selectedBranchIds') || '[]'
     );

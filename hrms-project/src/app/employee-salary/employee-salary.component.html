@@ -78,7 +78,7 @@
               [ngModelOptions]="{standalone: true}"  [ngClass]="{'error-field': registerButtonClicked && !component}" >
               <option value="" disabled selected hidden>Select component</option>
               <option *ngFor="let component of Salarycomponent" [value]="component.id">
-                {{ component.name }}
+                {{ component.name }}{{ component.branch_name ? ' – ' + component.branch_name : '' }}  <!-- v1.106.9 gap 9: which branch's Basic -->
               </option>
             </select>
           </div>
@@ -188,7 +188,7 @@ placeholder="Enter amount"
                             <select class="form-control" id="component" name="component" [(ngModel)]="editAsset.component"
                               [ngModelOptions]="{standalone: true}" (change)="onComponentChange()">
                               <option *ngFor="let component of Salarycomponent" [value]="component.id">
-                                {{ component.name }}
+                                {{ component.name }}{{ component.branch_name ? ' – ' + component.branch_name : '' }}  <!-- v1.106.9 gap 9 -->
                               </option>
                             </select>
                           </div>

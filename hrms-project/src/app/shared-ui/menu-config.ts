@@ -102,10 +102,12 @@ const JC = '/main-sidebar/zeo-job-costing/';   // v1.94.0 Job Costing app
 const JC_ALL = ['jc_manager', 'jc_estimator', 'jc_site', 'jc_accounts', 'jc_viewer'];
 const JC_MGR = ['jc_manager'];
 const JC_ACC = ['jc_manager', 'jc_accounts'];
-const GL_ALL = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_ap', 'gl_viewer'];
-const GL_ACC = ['gl_manager', 'gl_accountant'];
-const GL_AR = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_viewer'];
-const GL_AP = ['gl_manager', 'gl_accountant', 'gl_ap', 'gl_viewer'];
+// v1.106.9 (bulk test gap 39): the Auditor ("reads everything") was refused every Accounting screen and report – it reads them now
+// (the server still refuses every change to an auditor)
+const GL_ALL = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_ap', 'gl_viewer', 'gl_auditor'];
+const GL_ACC = ['gl_manager', 'gl_accountant', 'gl_auditor'];
+const GL_AR = ['gl_manager', 'gl_accountant', 'gl_ar', 'gl_viewer', 'gl_auditor'];
+const GL_AP = ['gl_manager', 'gl_accountant', 'gl_ap', 'gl_viewer', 'gl_auditor'];
 const AST_ALL = ['ast_manager', 'ast_coordinator', 'ast_finance', 'ast_auditor', 'ast_viewer'];
 const PP = '/main-sidebar/zeo-people/';        // v1.36.0 People app
 const HO = '/main-sidebar/zeo-hr/';            // v1.48.0 HR operations
@@ -227,6 +229,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
             { label: 'Company policy', link: M + 'settings/company-policy', icon: 'policy', perms: ['view_companypolicy'] },
             { label: 'Profile change requests', link: M + 'self-service/hr-requests', icon: 'fact_check', perms: ['change_emp_master', 'change_profilechangerequest'] },   // v1.13.0
             { label: 'HR letters', link: M + 'self-service/hr-letters', icon: 'history_edu', perms: ['change_emp_master', 'change_letterrequest', 'change_documentrequest'] },   // v1.13.0
+            { label: 'Mail merge', hint: 'One letter to many employees', link: M + 'self-service/mail-merge', icon: 'forward_to_inbox', perms: ['change_emp_master', 'change_letterrequest', 'change_documentrequest'] },   // v1.106.9 (ESS check): an employee could open the page (only the server refused)
             { country: 'feat:hrms.complaints', label: 'Complaints / grievances', link: M + 'self-service/hr-complaints', icon: 'gavel', perms: ['handle_grievance'] },   // v1.13.0
             { country: 'feat:hrms.complaints', label: 'Announcement read receipts', link: M + 'self-service/announcements', icon: 'mark_email_read', perms: ['view_announcement', 'view_announcementview'] },   // v1.13.0
             { label: 'Self-service settings', hint: 'What employees may change, letter templates, complaint rules', link: M + 'self-service/settings', icon: 'tune', perms: ['change_emp_master', 'change_essfieldpolicy'] },   // v1.13.0
@@ -1844,7 +1847,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
           { label: 'Delivered, not invoiced', link: RC + 'sal-to-invoice', icon: 'receipt_long', perms: SL_ALL },
           { label: 'Quotation conversion', link: RC + 'sal-conversion', icon: 'trending_up', perms: SL_ALL },
           { label: 'Commissions', link: RC + 'sal-commissions', icon: 'paid', perms: SL_MGR, country: 'feat:sales.commissions' },
-          { label: 'Commission statements', link: SL + 'r/comm_statement', icon: 'request_quote', perms: SL_MGR, country: 'feat:sales.commission_plans' },   // v1.83.3.4; v1.101.2 the statements (was a report that does not exist)
+          { label: 'Commission statements', link: SL + 'r/comm_statement', icon: 'request_quote', perms: SL_MGR, country: 'feat:sales.commissions' },   // v1.83.3.4; v1.101.2 the statements (was a report that does not exist); v1.106.11 the feature is "commissions" – "commission_plans" does not exist, so the option showed with the feature off and the page said "You have no access"
           { label: 'Warranties', link: RC + 'sal-warranties', icon: 'verified', perms: SL_ALL, country: 'feat:sales.warranty' },   // v1.83.3.4
           { label: 'Sales KPIs', link: RC + 'sal-kpis', icon: 'speed', perms: SL_ALL, country: 'feat:sales.kpis' },   // v1.83.3.4
           { label: 'Billing milestones', link: RC + 'sal-milestones', icon: 'flag', perms: SL_ALL, country: 'feat:sales.milestones' },   // v1.83.3.3
@@ -2414,13 +2417,22 @@ let dashKeepKey: string | null = null;
 let menuPickedFlag = false;
 export function dashKeep(key: string | null): void { dashKeepKey = key; }
 export function dashKept(): string | null { return dashKeepKey; }
-export function menuPicked(): void { menuPickedFlag = true; dashKeepKey = null; }
-export function takeMenuPicked(): boolean { const f = menuPickedFlag; menuPickedFlag = false; return f; }
+// v1.106.9 the pick counts only for the navigation it starts: the left-bar link starts its navigation before its (click) marks the
+// pick, so the mark stayed and was taken by the NEXT click – Accounting › Customers › Customers then opened in Projects › Customers & AMC
+let menuPickedAt = 0;
+export function menuPicked(): void { menuPickedFlag = true; menuPickedAt = Date.now(); dashKeepKey = null; }
+export function takeMenuPicked(): boolean { const f = menuPickedFlag && Date.now() - menuPickedAt < 800; menuPickedFlag = false; return f; }
 export function isReportUrl(url: string): boolean { return /\/report-options\//.test(clean(url) + '/'); }
 /** v1.40.1 (bug: Leave → "My leave" switched the menu to Self service): a page listed in several apps stays in the app
  *  the user is in. The main sidebar sets the current app before resolving a new address. */
-let preferKey = '';
-export function preferApp(key: string | null | undefined): void { preferKey = key || ''; }
+// v1.106.9 kept for the browser tab (sessionStorage): a refresh (F5) of a page listed in several apps – Sales › Customers, Purchase ›
+// Suppliers (Business partners), Items – stays in the app the user was in; before, the reload put it in the first app listing the page
+// (Projects › Customers & AMC) with another option highlighted
+let preferKey = (() => { try { return sessionStorage.getItem('zeo:app') || ''; } catch { return ''; } })();
+export function preferApp(key: string | null | undefined): void {
+  preferKey = key || '';
+  try { if (preferKey) { sessionStorage.setItem('zeo:app', preferKey); } } catch { /* storage off */ }
+}
 
 /** The app a URL belongs to: exact menu item first, then longest item prefix, then the module part of the URL. */
 /** v1.67.3 (apps): is the app's suite active (Settings and the shared apps always)? A page listed in an inactive app and in an
@@ -2459,10 +2471,42 @@ export function urlSuites(url: string): string[] {
 let ownerAsk = false;
 /** v1.105.4 the app a report belongs to by the menus (not the app the user is in) – for an app's Reports home */
 export function reportApp(url: string): MenuApp | null { ownerAsk = true; try { return appForUrl(url); } finally { ownerAsk = false; } }
+/** v1.106.9 (bulk test gap 40): the user's rights as the menus last read them, so a page listed in several apps (Business partners is in
+ *  Sales, Purchase, Accounting, Projects …) opens in an app where the user sees that entry – not in Projects with
+ *  "No pages available for your rights" for an accountant, a salesperson or a buyer */
+let menuAccessNow: { admin: boolean; codes: Set<string> } | null = null;
+export function setMenuAccess(a: { admin: boolean; codes: Set<string> } | null): void { menuAccessNow = a && !(a as any).failed ? a : null; }
+/** v1.106.9 the address with its query in a fixed order (kind=outbox&x=1), for menu links that carry a query */
+function withQuery(url: string): string {
+  const raw = (url || '').split('#')[0]; const i = raw.indexOf('?');
+  if (i < 0) { return clean(raw); }
+  const q = Array.from(new URLSearchParams(raw.slice(i + 1)).entries()).sort((a, b) => (a[0] + '=' + a[1]).localeCompare(b[0] + '=' + b[1]));
+  return clean(raw.slice(0, i)) + (q.length ? '?' + q.map(([k, v]) => k + '=' + v).join('&') : '');
+}
 export function appForUrl(url: string): MenuApp | null {
   const u = clean(url);
+  // v1.106.9 a menu link with a query (Accounting › Books › Journals from other apps = r/journal?kind=outbox) belongs to its own app:
+  // the query was dropped first, so the page matched "Journals and bank accounts" (r/journal) of Setup – a click on Books › Journals
+  // from other apps moved the user into the Setup menu with another option highlighted
+  const uq = withQuery(url);
+  if (uq.includes('?') && !(dashKeepKey && isReportUrl(u) && !ownerAsk)) {
+    const hit = ALL_APPS.filter(a => (a.sections || []).some(x => x.items.some(i => !i.alias && (i.link || '').includes('?') && withQuery(i.link) === uq && flagsOk(i.country))));
+    if (hit.length) { return hit.find(a => a.key === preferKey) || (ZEO_FLAGS.apps ? hit.find(a => suiteOn(a)) : null) || hit[0]; }
+  }
   // v1.40.1; v1.105.4 an app's Reports home (and the app of a report asked by that home) is never kept in Home
   if (dashKeepKey && isReportUrl(u) && !/\/report-options\/home\/./.test(u) && !ownerAsk) { const k = ALL_APPS.find(a => a.key === dashKeepKey); if (k) { return k; } }
+  // v1.106.9 (gap 40): every app that lists this exact address; with the rights known, only those where the user sees the entry
+  const exact: { app: MenuApp; it: MenuItem }[] = [];
+  for (const app of ALL_APPS) { for (const s of app.sections || []) { for (const it of s.items) { if (!it.alias && it.link === u) { exact.push({ app, it }); } } } }
+  if (exact.length > 1 && menuAccessNow && !menuAccessNow.admin) {
+    const vis = exact.filter(x => itemVisible(x.it.perms, menuAccessNow, x.it.link));
+    if (vis.length && vis.length < exact.length) {
+      const mine = vis.find(x => x.app.key === preferKey);
+      if (mine) { return mine.app; }
+      if (ZEO_FLAGS.apps) { const on = vis.find(x => suiteOn(x.app) && flagsOk(x.it.country)); if (on) { return on.app; } }
+      return vis[0].app;
+    }
+  }
   if (ZEO_FLAGS.apps) {   // v1.67.3 (apps)
     const on = ALL_APPS.find(a => suiteOn(a) && (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === u && flagsOk(i.country))));
     const off = ALL_APPS.find(a => !suiteOn(a) && (a.sections || []).some(x => x.items.some(i => !i.alias && i.link === u)));

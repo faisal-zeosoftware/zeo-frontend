@@ -89,7 +89,13 @@ export class ZListService {
       const score = hit / sample.length + Math.min(c.items.length, rowTexts.length) / Math.max(c.items.length, rowTexts.length, 1) * 0.2;
       if (score > bestScore) { bestScore = score; best = c; }
     }
-    return best && bestScore >= 0.45 ? best.path : null;
+    if (best && bestScore >= 0.45) { return best.path; }
+    // v1.106.9 cells shown in another form than the API sends them (dates, amounts, names of linked records) scored below the bar and
+    // the list had no Import: the list API named like the screen that answered with as many records as the table shows
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const seg = norm(route.split('/').filter(Boolean).pop() || '');
+    const same = seg ? cands.filter(c => norm(c.path).includes(seg) && c.items.length === rowTexts.length) : [];
+    return same.length ? same[same.length - 1].path : null;
   }
 
   // ---------- employee directory ----------

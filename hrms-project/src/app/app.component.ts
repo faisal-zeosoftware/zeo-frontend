@@ -1,7 +1,22 @@
 import { Capacitor } from '@capacitor/core';   // v1.25.0
 import { Component, NgZone } from '@angular/core';
 import { installNativeMultiAll } from './shared-ui/z-multi-all.directive';   // v1.73.20
-import { NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, NavigationExtras, Router } from '@angular/router';
+
+/** v1.106.9 a page that changes its own address (router.navigate([], { relativeTo: route })) after a slow load – Dashboards (?d=),
+ *  Leave types (?type=), Home (?tab=) – did so after the user had already opened another option, and took them back. An in-place
+ *  address change of a page that is no longer on screen is now ignored. */
+function routeOnScreen(node: ActivatedRoute | null, r: ActivatedRoute): boolean {
+  if (!node) { return false; }
+  if (node === r) { return true; }
+  return node.children.some(c => routeOnScreen(c, r));
+}
+const _navigate = Router.prototype.navigate;
+Router.prototype.navigate = function (this: Router, commands: any[], extras?: NavigationExtras): Promise<boolean> {
+  const rt = extras?.relativeTo;
+  if (rt && Array.isArray(commands) && commands.length === 0 && !routeOnScreen(this.routerState.root, rt)) { return Promise.resolve(false); }
+  return _navigate.call(this, commands, extras);
+};
 import { filter } from 'rxjs/operators';
 import { AuthenticationService } from './login/authentication.service';
 import { FormSettingsService } from './shared-ui/form-settings.service';

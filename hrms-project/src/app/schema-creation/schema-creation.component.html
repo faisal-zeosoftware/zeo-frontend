@@ -263,7 +263,7 @@
         </div>
         <ng-container *ngIf="demoLevel !== 'none'">
             <div class="sc-apps-grid sc-start-grid" role="radiogroup">
-                <label class="sc-app" [class.on]="demoScope === 'all'" data-demo-scope="all">
+                <label class="sc-app" [class.on]="demoScope === 'all'" data-demo-scope="all" *ngIf="demo?.server_admin !== false">   <!-- v1.106.9 system administrators only -->
                     <input type="radio" name="sc-demo-scope" value="all" [(ngModel)]="demoScope" [ngModelOptions]="{standalone: true}">
                     <span><b>All industries</b><small>14 demo companies in the 7 countries (UAE, Saudi Arabia, Qatar, Oman, Bahrain, Kuwait, India).</small>
                         <small class="sc-demo-time">⏱ {{ 'About {0} minutes' | t: [demoMinutes(demoLevel, 'all')] }}</small></span>

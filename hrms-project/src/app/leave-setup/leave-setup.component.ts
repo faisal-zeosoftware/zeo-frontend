@@ -7,7 +7,7 @@
  * One Save writes all three. "Check my setup" lists what looks wrong for every leave type (leave-policy/api/setup/).
  */
 import { ZChangePreviewComponent, previewOf } from '../shared-ui/z-change-preview.component';   // v1.80.4 (#210)
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -291,7 +291,10 @@ type Tab = 'basics' | 'entitlement' | 'who' | 'special';
   </div>
 </div>`,
 })
-export class LeaveSetupComponent implements OnInit {
+export class LeaveSetupComponent implements OnInit, OnDestroy {
+  // v1.106.9 the page was left while a leave type was still loading: its address change took the user back to Leave types
+  private gone = false;
+  ngOnDestroy(): void { this.gone = true; }
   types: any[] = []; cats: any[] = []; cur: any = null; line: any = null; tab: Tab = 'basics';
   tabs: { k: Tab; l: string }[] = [{ k: 'basics', l: 'Basics' }, { k: 'entitlement', l: 'Entitlement by policy' }, { k: 'who', l: 'Who & when' }, { k: 'special', l: 'Special rules' }];
   msg = ''; bad = false; busy = false; checked = false; allProblems: { id: number; name: string; text: string }[] = [];
@@ -336,7 +339,7 @@ export class LeaveSetupComponent implements OnInit {
       this.line = d.lines.find((l: any) => l.policy_id === keep) || d.lines.find((l: any) => l.on) || d.lines[0] || null;
       this.rhText = (this.line?.more?.rh_dates || []).join(', ');
       this.slabText = this.slabsToText(this.line?.pay_slabs);
-      this.router.navigate([], { relativeTo: this.route, queryParams: { type: id }, replaceUrl: true });
+      if (!this.gone) { this.router.navigate([], { relativeTo: this.route, queryParams: { type: id }, replaceUrl: true }); }
     } catch (e) { this.msg = httpErrorText(e); this.bad = true; }
     this.cd.markForCheck();
   }

@@ -1,5 +1,5 @@
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
-import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
+import { zAsk, zConfirm } from '../shared-ui/z-confirm';   // v1.67.24; v1.106.9 zConfirm (Issue anyway)
 // v1.62.0 ui: dates dd/MM/yyyy
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
@@ -151,25 +151,41 @@ export class EssLettersComponent implements OnInit {
     this.cd.detectChanges();
   }
 
-  async save(): Promise<void> {
+  async save(force = false): Promise<void> {
     this.busy = true; this.ferr = '';
-    const body = { ...this.f };
+    const body: any = { ...this.f };
     Object.keys(body).forEach(k => { if (body[k] === '' || body[k] === null) delete body[k]; });
+    if (force) { body.force = true; }
     try {
       const r: any = this.hr ? await this.api.post('letters/issue/', body) : await this.api.post('letters/mine/', body);
       this.ok = this.hr ? `${r.letter_label} issued (${r.reference_no}).` : `Your request ${r.number} was sent to HR.`;
       this.f = null; await this.load();
-    } catch (e: any) { this.ferr = EssApiService.error(e, 'The letter could not be sent.'); }
+    } catch (e: any) {
+      // v1.106.9 (ESS check): details the letter would print blank (passport number …) – HR decides
+      if (this.hr && !force && e?.error?.code === 'missing_values') {
+        this.busy = false;
+        if (await zConfirm(e.error.missing_values, { title: 'Details missing', ok: 'Issue anyway' } as any)) { return this.save(true); }
+        this.ferr = e.error.missing_values; this.cd.detectChanges(); return;
+      }
+      this.ferr = EssApiService.error(e, 'The letter could not be sent.');
+    }
     this.busy = false; this.cd.detectChanges();
   }
 
-  async act(l: any, a: string, note = ''): Promise<void> {
+  async act(l: any, a: string, note = '', force = false): Promise<void> {
     this.busy = true;
     try {
-      const r: any = await this.api.post(`letters/${l.id}/${a}/`, { note });
+      const r: any = await this.api.post(`letters/${l.id}/${a}/`, force ? { note, force: true } : { note });
       this.ok = a === 'approve' ? `Letter ${r.reference_no} created – the employee can download it now.` : a === 'reject' ? 'Request rejected.' : 'Request withdrawn.';
       this.msg = ''; await this.load();
-    } catch (e: any) { this.msg = EssApiService.error(e); }
+    } catch (e: any) {
+      if (a === 'approve' && !force && e?.error?.code === 'missing_values') {   // v1.106.9 (ESS check)
+        this.busy = false;
+        if (await zConfirm(e.error.missing_values, { title: 'Details missing', ok: 'Issue anyway' } as any)) { return this.act(l, a, note, true); }
+        this.msg = e.error.missing_values; this.cd.detectChanges(); return;
+      }
+      this.msg = EssApiService.error(e);
+    }
     this.busy = false; this.cd.detectChanges();
   }
 

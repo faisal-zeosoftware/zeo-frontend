@@ -61,7 +61,7 @@ import { AiProvider, AiSettings, AiSettingsApi, AiSettingsPatch, AiTestResult } 
           <label class="ai-mode" [class.on]="f.mode === 'external'" [class.off]="!s.server_external_allowed">
             <input type="radio" name="ai-mode" value="external" [(ngModel)]="f.mode" [disabled]="!s.server_external_allowed">
             <span><b>External AI</b>
-              <small *ngIf="s.server_external_allowed">Connect your own account with an AI provider: Claude, ChatGPT (or an OpenAI-compatible service), Gemini or Azure OpenAI. The provider may charge for each call.</small>
+              <small *ngIf="s.server_external_allowed">Connect your own account with an AI provider: Anthropic, ChatGPT (or an OpenAI-compatible service), Gemini or Azure OpenAI. The provider may charge for each call.</small>
               <small *ngIf="!s.server_external_allowed"><span class="os-tag warn">Unavailable</span> Switched off by the server administrator. External AI can only be used when the server allows it (setting ZEO_AI_EXTERNAL on the server).</small></span>
           </label>
         </div>

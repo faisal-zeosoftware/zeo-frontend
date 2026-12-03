@@ -27,7 +27,7 @@ import { TPipe } from '../shared-ui/i18n.service';   // v1.62.11 (item 230)
       <p class="es-msg err" *ngIf="msg">{{ msg }}</p>
       <p class="es-desc" *ngIf="d?.password_hint" data-pp-hint><span class="material-icons" style="font-size:16px;vertical-align:-3px">lock</span> {{ 'Your payslip PDFs are password-protected.' | t }} {{ d.password_hint }}</p>   <!-- v1.62.11 (item 230) -->
       <div class="es-tiles" *ngIf="d">
-        <div class="es-tile"><div class="lbl">Gross {{ d.ytd?.year }} so far</div><div class="num" style="font-size:19px">{{ m(d.ytd?.gross) }}</div><div class="sub">{{ d.ytd?.payslips }} payslip(s)</div></div>
+        <div class="es-tile"><div class="lbl">Gross {{ d.ytd?.year }} so far</div><div class="num" style="font-size:19px">{{ m(d.ytd?.gross) }}</div><div class="sub">{{ d.ytd?.payslips }}&nbsp;<span>payslip(s)</span></div></div>
         <div class="es-tile t2"><div class="lbl">Deductions {{ d.ytd?.year }}</div><div class="num" style="font-size:19px">{{ m(d.ytd?.deductions) }}</div></div>
         <div class="es-tile t3"><div class="lbl">Net paid {{ d.ytd?.year }}</div><div class="num" style="font-size:19px">{{ m(d.ytd?.net) }}</div></div>
         <div class="es-tile t5"><div class="lbl">Next payslip</div><div class="num" style="font-size:17px">{{ d.next?.period }}</div><div class="sub">{{ d.next?.state === 'being prepared' ? 'Payroll is being prepared' : 'Not started yet' }}</div></div>

@@ -26,7 +26,7 @@
       <p class="at-msg err" *ngIf="lnMsg">{{ lnMsg }}</p>
       <p class="at-muted" *ngIf="lnLoading">{{ ln.t('Loading…') }}</p>
       <div class="ln-wrap" *ngIf="!lnLoading && lnShown.length">
-      <table class="table at-table ln-table" zPlain data-ln-list>
+      <table class="table at-table ln-table" data-ln-list data-zl-v="1.106.9">
         <thead><tr><th>{{ ln.t('Request') }}</th><th>{{ ln.t('Employee') }}</th><th>{{ ln.t('Asset type') }} · {{ ln.t('Reason') }}</th><th>{{ ln.t('Stage') }}</th><th>{{ ln.t('Asset given') }}</th><th class="at-acts">{{ ln.t('Actions') }}</th></tr></thead>
         <tbody>
           <tr *ngFor="let r of lnShown" [attr.data-ln-row]="r.id">

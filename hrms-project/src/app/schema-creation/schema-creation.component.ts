@@ -158,7 +158,8 @@ export class SchemaCreationComponent {
   demoJob = '';
   loadDemoChoices(): void {
     this.http.get<any>(`${environment.apiBaseUrl}/users/api/demo-data/`).subscribe({
-      next: r => { this.demo = r; if (!this.demoIndustry && r?.industries?.length) { this.demoIndustry = r.industries[0].key; } },
+      next: r => { this.demo = r; if (!this.demoIndustry && r?.industries?.length) { this.demoIndustry = r.industries[0].key; }
+                   if (r?.server_admin === false) { this.demoScope = 'one'; } },   // v1.106.9 all 14: system administrators only
       error: () => { this.demo = null; },
     });
   }

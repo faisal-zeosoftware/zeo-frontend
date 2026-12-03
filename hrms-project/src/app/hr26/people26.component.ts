@@ -114,17 +114,17 @@ export class KbComponent implements OnInit {
         <a class="ex-btn" [href]="d.webcal" data-cal-webcal>Open in my calendar app</a>
         <button type="button" class="ex-btn" (click)="renew()" data-cal-renew>New link</button>
         <button type="button" class="ex-btn danger" (click)="off()" data-cal-off>Turn off</button></div>
-      <p class="hs-muted">Keep the link to yourself – anyone with it sees what it shows. "New link" stops the old one at once.{{ d.last_used ? ' Last read by a calendar ' + (d.last_used | date:'dd/MM/yyyy HH:mm') + '.' : '' }}</p>
+      <p class="hs-muted"><span>Keep the link to yourself – anyone with it sees what it shows. "New link" stops the old one at once.</span><ng-container *ngIf="d.last_used"> <span>Last read by a calendar</span> {{ d.last_used | date:'dd/MM/yyyy HH:mm' }}.</ng-container></p>   <!-- v1.106.10 (Arabic check): parts translated on their own -->
       <h3 style="margin-top:14px">What it shows</h3>
       <label class="ck"><input type="checkbox" [(ngModel)]="d.team" (change)="save({ team: d.team })" data-cal-team> My team's approved leave (people who report to me)</label><br>
       <label class="ck"><input type="checkbox" [(ngModel)]="d.holidays" (change)="save({ holidays: d.holidays })" data-cal-hol> Public holidays</label><br>
       <label class="ck"><input type="checkbox" [(ngModel)]="d.interviews" (change)="save({ interviews: d.interviews })" data-cal-iv> Interviews I sit on</label>
       <p class="hs-muted" style="margin-top:8px">My own leave is always shown (waiting requests marked "(waiting)").</p>
       <h3 style="margin-top:14px">How to add it</h3>
-      <ol class="z26-steps"><li><b>Google Calendar</b> (computer): Other calendars › + › From URL › paste the link › Add calendar.</li>
-        <li><b>Outlook</b>: Add calendar › Subscribe from web › paste the link › Import.</li>
-        <li><b>iPhone</b>: Settings › Calendar › Accounts › Add account › Other › Add subscribed calendar › paste the link.</li>
-        <li><b>Android</b>: add it in Google Calendar on a computer – it appears on the phone.</li></ol>
+      <ol class="z26-steps"><li><b>Google Calendar</b> <span>(computer): Other calendars › + › From URL › paste the link › Add calendar.</span></li>
+        <li><b>Outlook</b>: <span>Add calendar › Subscribe from web › paste the link › Import.</span></li>
+        <li><b>iPhone</b>: <span>Settings › Calendar › Accounts › Add account › Other › Add subscribed calendar › paste the link.</span></li>
+        <li><b>Android</b>: <span>add it in Google Calendar on a computer – it appears on the phone.</span></li></ol>
     </div>
   </div>
 </div></div>`,

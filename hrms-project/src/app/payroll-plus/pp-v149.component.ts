@@ -214,9 +214,11 @@ export class LoansComponent implements OnInit {
     if (l.status === 'Closed' || (+l.balance <= 0 && +l.paid > 0)) { return 'Closed'; }
     if (l.status === 'Rejected') { return 'Rejected'; }
     if (l.status === 'Pending') { return 'In approval'; }
+    // v1.106.9 (ESS check): a loan the employee withdrew in My requests showed "Approved – not deducted yet"
+    if (/^(cancel|withdraw)/i.test(String(l.status || ''))) { return 'Withdrawn'; }
     return +l.paid > 0 ? 'Repaying' : 'Approved – not deducted yet';
   }
-  stageClass(l: any): string { const s = this.stage(l); return s === 'Closed' ? 'ok' : s === 'Paused' ? 'warn' : s === 'Rejected' ? 'bad' : s === 'Repaying' ? '' : 'info'; }
+  stageClass(l: any): string { const s = this.stage(l); return s === 'Closed' ? 'ok' : s === 'Paused' ? 'warn' : (s === 'Rejected' || s === 'Withdrawn') ? 'bad' : s === 'Repaying' ? '' : 'info'; }
   schedState(s: string): string { return ({ paid: 'Paid in payroll', 'paid outside payroll': 'Paid outside payroll', planned: 'Planned', paused: 'Paused',
     skipped: 'Skipped', 'written off': 'Written off' } as any)[s] || s; }   // v1.67.11 (loans)
   woNote = '';

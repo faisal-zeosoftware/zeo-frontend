@@ -26,7 +26,10 @@ const FIELDS: Record<string, { url?: string; url_hint?: string; database?: strin
   bc: { url: 'API address (…/api/v2.0)', url_hint: 'https://api.businesscentral.dynamics.com/v2.0/<tenant>/Production/api/v2.0', company_ref: 'Company id', username: 'Client id (Microsoft Entra app)',
         secret: 'Client secret', opts: [['tenant', 'Tenant id'], ['journal', 'General journal code'], ['request_vendor', 'Vendor for requests without one'], ['token_url', 'Token address (only if not Microsoft\'s)']] },
   sage300: { url: 'Sage 300 Web API server', url_hint: 'https://sage.mycompany.com', database: 'Company (e.g. SAMLTD)', username: 'User', secret: 'Password',
-             opts: [['vendor_group', 'Vendor group for new vendors'], ['customer_group', 'Customer group for new customers'], ['request_vendor', 'Vendor number for requests']] },
+             opts: [['vendor_group', 'Vendor group for new vendors'], ['customer_group', 'Customer group for new customers'], ['request_vendor', 'Vendor number for requests'],
+                    // v1.106.9 Sage 300 creates the items it does not have (category and account set are needed by Sage 300)
+                    ['create_items', 'Create missing items in Sage 300', 'bool'], ['item_category', 'Item category for new items'], ['item_account_set', 'Account set for new items'],
+                    ['item_unit', 'Stocking unit for new items (default EA)'], ['item_structure', 'Item structure code (optional)'], ['item_price_list', 'Price list code (optional)']] },
   rest: { url: 'Address', url_hint: 'https://erp.example.com/api/zeo', secret: 'Bearer token (optional)', secret2: 'Signing secret (X-ZEO-Signature)',
           opts: [['path', 'Path for documents (default /documents)'], ['test_path', 'Path to test the connection (default /)'], ['auth_header', 'Header of the token (default Authorization)'], ['no_poll', 'Do not read the status (it is sent to ZEO)', 'bool']] },
   // v1.104.0 UAE e-invoicing: posted tax invoices and credit notes to the Adept ASP Connector (it checks them, makes the PINT AE XML and sends it through the company's ASP)

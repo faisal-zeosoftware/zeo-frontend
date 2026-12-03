@@ -24,6 +24,8 @@ function inline(s: string): string {
     return SAFE_LINK.test(u) ? `<a href="${esc(u)}" data-go="${esc(u)}">${txt}</a>` : txt;
   });
   t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>').replace(/`([^`]+)`/g, '<code>$1</code>');
+  // v1.106.9 (Ask ZEO check): notes written _like this_ (the AI fallback note, "Read as: …", the legal note) showed their underscores
+  t = t.replace(/(^|[\s(])_([^_\s][^_]*?)_(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>');
   return t;
 }
 

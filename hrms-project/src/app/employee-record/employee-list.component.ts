@@ -50,7 +50,7 @@ import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';
       <button type="button" class="er-seg-t" [class.on]="mode === 'pivot'" (click)="setMode('pivot')" [attr.aria-pressed]="mode === 'pivot'" title="Pivot"><span aria-hidden="true">⊞</span> Pivot</button>
     </div>
     <button type="button" class="er-btn primary" *ngIf="canAdd" (click)="create()">+ {{ t('New employee') }}</button>
-    <z-import-button *ngIf="canAdd" endpoint="/employee/api/Employee/" title="Employees" [more]="importMore"></z-import-button><!-- v1.67.17 -->
+    <z-import-button data-zib-more *ngIf="canAdd" endpoint="/employee/api/Employee/" title="Employees" [more]="importMore"></z-import-button><!-- v1.67.17 -->
     <div class="er-menu-wrap">
       <button type="button" class="er-btn icon" (click)="menu = menu === 'more' ? '' : 'more'; $event.stopPropagation()" aria-label="More actions">⋯</button>
       <div class="er-menu" *ngIf="menu === 'more'" (click)="$event.stopPropagation()">

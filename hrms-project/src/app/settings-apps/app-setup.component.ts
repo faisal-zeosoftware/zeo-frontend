@@ -46,7 +46,7 @@ import { zConfirm } from '../shared-ui/z-confirm';
   <div class="sa-core" *ngIf="!d.enforced" data-setup-complete><mat-icon aria-hidden="true">check_circle</mat-icon>
     <span>{{ 'This app is not waiting for its setup: it was in use already, or the setup is complete. The steps below stay as a checklist.' | t }}</span></div>
   <div class="sa-core" *ngIf="d.enforced && d.blocked" data-setup-blocked><mat-icon aria-hidden="true">pending_actions</mat-icon>
-    <span>{{ 'Transactions of {0} wait until these steps are done: {1}.' | t:[d.title, d.open.join(', ')] }}</span></div>
+    <span>{{ 'Transactions of {0} wait until these steps are done: {1}.' | t:[d.title, (d.open || []).concat(d.first_titles || []).join(', ')] }}<!-- v1.106.9 gap 35: the linked apps it waits for --></span></div>
   <div class="sa-core" *ngIf="d.enforced && !d.blocked && d.allow"><mat-icon aria-hidden="true">lock_open</mat-icon>
     <span>{{ 'Transactions are allowed before the setup is finished (switched on by an administrator).' | t }}</span></div>
   <!-- v1.102.0 linked apps first -->

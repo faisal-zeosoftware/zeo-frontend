@@ -82,6 +82,12 @@
             <button type="button" [class.on]="!visaPick.length" (click)="visaAll()" data-visa-all>{{ 'All' | t }}</button>
             <button type="button" *ngFor="let b of visaOpts" [class.on]="visaPick.includes(b.id)" (click)="visaToggle(b.id)" [attr.data-visa]="b.id">{{ b.name }}</button>
           </div>
+          <!-- v1.106.9 (test 11) Branch: the top bar's branches, or the records without a branch – with them the branches add up to the company -->
+          <div class="zq-period" *ngIf="noBranchOk" data-no-branch>
+            <span class="zq-plabel">{{ 'Branch' | t }}</span>
+            <button type="button" [class.on]="!noBranch" (click)="setNoBranch(false)" data-branch-topbar>{{ 'As in the top bar' | t }}</button>
+            <button type="button" [class.on]="noBranch" (click)="setNoBranch(true)" data-branch-none>{{ 'No branch' | t }}</button>
+          </div>
           <!-- v1.31.1 location level: the report's locations (defaults to the header switcher; a pick here runs the report for those only) -->
           <div class="zq-period" *ngIf="zloc.enabled && zloc.snapshot.locations.length">
             <span class="zq-plabel">{{ zloc.snapshot.label | t }}</span>

@@ -128,7 +128,7 @@ export class ZpCustomerFormComponent implements OnInit {
         <div><h1 class="page-title">Customers</h1>
           <p class="ex-desc">Customer companies with their contacts, AMC contracts, tickets and projects. Contacts can get a customer portal login.</p></div>
         <div class="ex-actions"><button type="button" class="ex-btn primary" *ngIf="rights.customer_add" (click)="creating = true">+ New customer</button>
-          <z-import-button *ngIf="rights.customer_add" endpoint="/zeo-projects/api/customers/" title="Customers" [more]="[{ endpoint: '/zeo-projects/api/contacts/', title: 'Customer contacts' }]"></z-import-button><!-- v1.67.20 (1.67.17 patch): customers, then the contacts of all customers --></div>
+          <z-import-button data-zib-more *ngIf="rights.customer_add" endpoint="/zeo-projects/api/customers/" title="Customers" [more]="[{ endpoint: '/zeo-projects/api/contacts/', title: 'Customer contacts' }]"></z-import-button><!-- v1.67.20 (1.67.17 patch): customers, then the contacts of all customers --></div>
       </div>
       <div class="zp-filters">
         <input type="search" [(ngModel)]="q" (ngModelChange)="soon()" placeholder="Search name, code, e-mail, contact…" aria-label="Search">

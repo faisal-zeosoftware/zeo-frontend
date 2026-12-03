@@ -42,7 +42,7 @@
           {{ 'Making demo companies – {0} of {1} ready' | t: [demoJob.done || 0, demoJob.total] }}
           <ng-container *ngIf="demoJob.seconds_left"> · {{ 'about {0} min left' | t: [demoMinLeft()] }}</ng-container></span>
         <span *ngIf="demoJob?.state !== 'running' && demoCompanies().length">{{ '{0} demo companies' | t: [demoCompanies().length] }}<ng-container *ngIf="demoStale()"> · <em class="zc-demo-old">{{ 'the data is more than a month old – refresh it' | t }}</em></ng-container></span>
-        <span class="zc-demo-acts" *ngIf="demoJob?.state !== 'running'">
+        <span class="zc-demo-acts" *ngIf="demoJob?.state !== 'running' && demoInfo?.server_admin !== false">   <!-- v1.106.9 Refresh / Remove: system administrators only -->
           <button type="button" class="zc-dbtn" (click)="demoRefresh()" [disabled]="demoBusy" data-demo-refresh>{{ 'Refresh demo data' | t }}</button>
           <button type="button" class="zc-dbtn danger" (click)="demoRemove()" [disabled]="demoBusy" data-demo-remove>{{ 'Remove demo companies' | t }}</button></span>
       </div>

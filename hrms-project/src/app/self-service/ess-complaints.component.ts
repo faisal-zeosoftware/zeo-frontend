@@ -45,7 +45,7 @@ const NEXT_LABEL: Record<string, string> = {
         <div class="es-h">Your anonymous complaint token</div>
         <p class="es-muted">Copy it now and keep it safe. It is the only way to follow your anonymous complaint – it is not shown again and HR cannot see who you are.</p>
         <div class="es-token">{{ token }}</div>
-        <div class="es-actions" style="margin-top:8px"><button type="button" class="es-btn sm" (click)="copy(token)">Copy token</button><button type="button" class="es-btn sm" (click)="token = ''">I have saved IT</button></div>
+        <div class="es-actions" style="margin-top:8px"><button type="button" class="es-btn sm" (click)="copy(token)">Copy token</button><button type="button" class="es-btn sm" (click)="token = ''">I have saved it</button></div>
       </div>
 
       <div class="es-tabs" *ngIf="handler">
@@ -135,8 +135,8 @@ const NEXT_LABEL: Record<string, string> = {
     <p class="es-muted">Describe what happened. Grievance officers will acknowledge it within a few working days.</p>
     <p class="es-msg err" *ngIf="ferr">{{ ferr }}</p>
     <div class="es-form">
-      <div><label>Category</label><select [(ngModel)]="f.category"><option *ngFor="let c of cats" [ngValue]="c.value">{{ c.label }}</option></select></div>
-      <div><label>Date IT happened (optional)</label><z-date-field [(value)]="f.incident_date"></z-date-field></div>
+      <div><label>Category<span style="color:#c62828"> *</span></label><select [(ngModel)]="f.category"><option [ngValue]="null">Choose…</option><option *ngFor="let c of cats" [ngValue]="c.value">{{ c.label }}</option></select></div>
+      <div><label>Date it happened (optional)</label><z-date-field [(value)]="f.incident_date"></z-date-field></div>
       <div class="wide"><label>Subject</label><input [(ngModel)]="f.subject" maxlength="200"></div>
       <div class="wide"><label>What happened</label><textarea [(ngModel)]="f.description" rows="5"></textarea></div>
       <div class="wide"><label>Person or area concerned (optional)</label><input [(ngModel)]="f.against"></div>
@@ -191,9 +191,10 @@ export class EssComplaintsComponent implements OnInit {
   assignedNames(): string { return (this.sel?.assigned || []).map((a: any) => a.name).join(', '); }
   copy(t: string): void { navigator.clipboard?.writeText(t); this.ok = 'Token copied.'; }
 
-  openNew(): void { this.ferr = ''; this.files = null; this.f = { category: this.cats[0]?.value || 'other', subject: '', description: '', against: '', incident_date: '', anonymous: false }; }
+  openNew(): void { this.ferr = ''; this.files = null; this.f = { category: null, subject: '', description: '', against: '', incident_date: '', anonymous: false }; }
 
   async submit(): Promise<void> {
+    if (!this.f.category) { this.ferr = 'Choose the category of the complaint.'; return; }   // v1.106.9 (ESS check): it was Harassment unless changed
     this.busy = true; this.ferr = '';
     const fd = new FormData();
     Object.entries(this.f).forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) fd.append(k, String(v)); });
