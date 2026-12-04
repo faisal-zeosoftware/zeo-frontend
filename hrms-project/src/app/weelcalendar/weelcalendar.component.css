@@ -131,7 +131,7 @@ margin-right: 10px;
 
 .comapny_section p{
   text-align: center;
-  color: grey;
+  color: #636a7e;
 }
 
 .com_list .mat-icon{
@@ -257,7 +257,7 @@ margin-right: 10px;
 
 .search-input::placeholder {
   font-size: 12px; /* Adjust the size as needed */
-  color: gray; /* You can also change the color if needed */
+  color: #636a7e; /* You can also change the color if needed */
 }
 
 .search-input{
@@ -329,7 +329,7 @@ margin-right: 10px;
 
 .search-input::placeholder {
   font-size: 12px; /* Adjust the size as needed */
-  color: gray; /* You can also change the color if needed */
+  color: #636a7e; /* You can also change the color if needed */
 }
 
 .search-input{

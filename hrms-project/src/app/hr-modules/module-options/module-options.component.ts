@@ -2,7 +2,7 @@ import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { flagsVisible } from '../../shared-ui/zeo-flags';   // v1.38.1
 import { ActivatedRoute, NavigationEnd, Router, RouterModule } from '@angular/router';
-import { ALL_APPS, MenuApp, appForUrl } from '../../shared-ui/menu-config';
+import { MenuApp, appForUrl } from '../../shared-ui/menu-config';
 import { ZModuleMenuComponent } from '../../shared-ui/z-module-menu.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
@@ -50,10 +50,11 @@ export class ModuleOptionsComponent implements OnInit {
   }
 
   private whichApp(): void {
-    const seg = (this.base || '').replace(/^.*\/main-sidebar\//, '').split('/')[0];
-    const own = ALL_APPS.find(a => (a.parents || []).includes(seg) || (a.sections || []).some(s => s.items.some(i => i.link.startsWith(this.base + '/'))));
     const cur = appForUrl(this.router.url);
-    this.otherApp = cur && own && cur.key !== own.key && (cur.sections || []).length ? cur : null;
+    // v1.106.13 (QA 2/16) the main menu's app is shown also when it is this module's own app: the module's short list left out
+    // the app's other screens (Attendance: late in / early out, overtime, the approvals and the policies – 14 of its 28 items), so
+    // the menu changed from page to page of the same app
+    this.otherApp = cur && (cur.sections || []).length ? cur : null;
     // v1.62.0 people: a module whose pages are part of a main-menu app (employee master tools → Employees) shows that app's menu
     if (!this.otherApp && cur && (cur.sections || []).length && this.route.snapshot.data?.['appMenu']) { this.otherApp = cur; }
   }

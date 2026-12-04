@@ -13,12 +13,6 @@ export class UserService {
 
   constructor(private http: HttpClient) { }
 
-  // user register
-
-  registerNewUser(userData: any): Observable<any> {
-    return this.http.post(`${environment.apiBaseUrl}/hrms/api/user/` ,userData);
-  }
-
 
 
   // user login

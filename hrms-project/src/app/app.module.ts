@@ -139,6 +139,8 @@ import { ZJobProgressComponent } from './shared-ui/z-job-progress.component';   
 import { I18N_UI, I18nInterceptor, I18nService, startI18n } from './shared-ui/i18n.service';   // v1.15.0 language packs
 import { ZQuickSourceInterceptor, zqcHookFetch } from './shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 zqcHookFetch();
+import { startA11y } from './shared-ui/z-a11y';   // v1.106.13 (QA 2/16) a name for every field and icon button
+startA11y();
 import { ZTranslateComponent } from './shared-ui/z-translate.component';   // v1.15.0 translated master data (Translate button)
 import { ZEmpOrgFieldsComponent } from './org-structure/z-emp-org-fields.component';   // v1.12.0 organisation fields
 import { ZIfOrgDirective } from './org-structure/z-if-org.directive';                     // v1.12.0

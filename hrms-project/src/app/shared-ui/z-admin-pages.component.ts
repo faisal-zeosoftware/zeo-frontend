@@ -655,7 +655,7 @@ export class ZImpBannerComponent implements OnInit {
     <section class="zad-card"><h3><mat-icon>add</mat-icon>New API key</h3>
       <div class="zad-grid"><label>Name<input [(ngModel)]="kf.name" placeholder="Power BI" data-key-name></label>
         <label>Acts as the user (their rights apply)<select [(ngModel)]="kf.user_id" data-key-user><option [ngValue]="null">Choose…</option><option *ngFor="let u of users" [ngValue]="u.id">{{ u.name }} – {{ u.email }}</option></select></label>
-        <label>Only from these IP addresses (comma, empty = any)<input [(ngModel)]="kf.allowed_ips" placeholder="203.0.113.10"></label>
+        <label>Only from these IP addresses or networks (comma, empty = any)<input [(ngModel)]="kf.allowed_ips" placeholder="203.0.113.10, 10.0.0.0/24"></label>
         <label>Expires on (empty = never)<input type="date" [(ngModel)]="kf.expires_at"></label></div>
       <label class="zad-chk"><input type="checkbox" [(ngModel)]="kf.read_only"> Read only (GET) – recommended</label>
       <div class="zad-muted" style="margin-top:8px">API v1 – what the key may use (<code>/api/v1/</code>):</div>

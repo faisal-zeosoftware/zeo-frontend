@@ -299,7 +299,7 @@
     {{ (currentPage - 1) * pageSize + i + 1 }}
   </td>
         <td data-label="Employee Document Type">{{ state.type_name }}</td>
-        <td data-label="Branch">{{ state.branch }}</td>
+        <td data-label="Branch">{{ state.branch?.join ? state.branch.join(', ') : state.branch }}</td>
         <td data-label="Description">{{ state.description }}</td>
         <td data-label="Action">
           <button

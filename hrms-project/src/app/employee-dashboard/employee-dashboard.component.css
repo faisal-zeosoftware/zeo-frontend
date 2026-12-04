@@ -265,7 +265,7 @@ html {
     border-top-left-radius: 5px;
     border-top-right-radius: 5px;
     transition: all 0.3s ease;
-    color: grey;
+    color: #636a7e;
   }
   
   .tab.active {
@@ -649,7 +649,7 @@ html {
 .leave-type-sec h6{
   font-size: 14px;
   text-transform: capitalize;
-  color: gray;
+  color: #636a7e;
 
 }
 

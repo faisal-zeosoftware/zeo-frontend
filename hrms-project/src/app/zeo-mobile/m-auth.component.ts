@@ -191,6 +191,7 @@ export class MLoginComponent implements OnInit {
       catch (e: any) { if (e?.status === 0 || e?.name === 'TimeoutError') { throw e; } throw new Error(T('The e-mail, employee code or password is not correct.')); }
       const r: any = await this.m.post('/users/token/', body, false);
       if (r?.two_factor === 'totp') { this.challenge = r.challenge; this.otp = ''; this.step = 5; return; }   // v1.52.0
+      if (r?.two_factor === 'email') { this.challenge = r.challenge; this.userId = r.user_id; this.otp = ''; this.step = 2; return; }   // v1.106.13 the e-mail code before any token
       this.m.storeLogin({ access: r.access, refresh: r.refresh, user_id: r.user_id });
       const u: any = await this.m.get(`/users/api/user/${r.user_id}/`, false);
       this.m.storeLogin({ access: r.access, refresh: r.refresh, user_id: r.user_id, username: u.username, email: u.email, is_ess: u.is_ess, is_superuser: u.is_superuser });
@@ -200,13 +201,13 @@ export class MLoginComponent implements OnInit {
     });
   }
   sendCode(): Promise<void> {
-    return this.run(async () => { await this.m.post('/users/send-otp/', { user_id: this.userId }, false); this.step = 3; });
+    return this.run(async () => { await this.m.post('/users/send-otp/', { user_id: this.userId, challenge: this.challenge }, false); this.step = 3; });
   }
   verify(): Promise<void> {
     return this.run(async () => {
       if (!this.otp.trim()) { throw new Error(T('Enter the code.')); }
       let r: any;
-      try { r = await this.m.post('/users/verify-otp/', { user_id: this.userId, otp: this.otp.trim() }, false); }
+      try { r = await this.m.post('/users/verify-otp/', { user_id: this.userId, otp: this.otp.trim(), challenge: this.challenge }, false); }
       catch (e: any) { if (e?.status === 400) { throw new Error(T('The code is not correct or has expired.')); } throw e; }
       const u = this.m.user() || {};
       this.m.storeLogin({ ...r, is_ess: u.is_ess, is_superuser: u.is_superuser, email: u.email });

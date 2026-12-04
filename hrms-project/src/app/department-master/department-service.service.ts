@@ -417,7 +417,7 @@ updateEscalationLevelLeave(selectedSchema: string, levelId: number, data: any): 
    
 
   getDesignationsPermission(selectedSchema: string): Observable<any> {
-        const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}`;
+        const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}&own=1`;
 
     // const apiUrl = `http://${selectedSchema}.localhost:8000/organisation/api/permissions/`;
   

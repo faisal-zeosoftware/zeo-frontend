@@ -18,7 +18,7 @@ import { drawKot, printImage } from './pos-print';
 <div class="pos th-night kds" data-kds>
   <header class="pos-top"><b>Kitchen · {{ data?.station || 'choose the station' }}</b><span class="pos-where"></span>
     <select [(ngModel)]="station" (change)="save(); load()" style="width:auto"><option [ngValue]="0">–</option><option *ngFor="let s of stations" [ngValue]="s.id">{{ s.name }}</option></select>
-    <label class="pos-muted" style="display:flex;gap:4px;align-items:center"><button type="button" class="pos-tog" [class.on]="printHere" (click)="printHere = !printHere; save()" data-kds-printhere>{{ printHere ? '✓' : '' }}</button> Print KOTs here</label>
+    <label class="pos-muted" style="display:flex;gap:4px;align-items:center"><button type="button" class="pos-tog" role="checkbox" [attr.aria-checked]="printHere" aria-label="Print KOTs here" [class.on]="printHere" (click)="printHere = !printHere; save()" data-kds-printhere>{{ printHere ? '✓' : '' }}</button> Print KOTs here</label>
     <span class="pos-muted">{{ at }}{{ printed ? ' · ' + printed + ' KOT printed' : '' }}</span></header>
   <p class="pos-err" *ngIf="err">{{ err }}</p>
   <main class="kds-grid">

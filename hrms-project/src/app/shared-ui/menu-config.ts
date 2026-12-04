@@ -151,8 +151,9 @@ export const MAIN_GROUPS: MenuGroup[] = [
       ] },
       { key: 'todo', label: 'My To-do', icon: 'task_alt', link: M + 'todo', parents: ['todo'] },
       // v1.47.0 the manager's team page and the company wall (birthdays, anniversaries, new joiners, announcements)
-      { key: 'myteam', label: 'My team', icon: 'groups', link: M + 'my-team', parents: ['my-team', 'my-one-on-ones'] },
-      { key: 'wall', label: 'Company wall', icon: 'celebration', link: M + 'wall', parents: ['wall'] },
+      // v1.106.13 (user request 3 Dec) only with HR: a company without employees on HR has no team page or company wall to show
+      { key: 'myteam', label: 'My team', icon: 'groups', link: M + 'my-team', parents: ['my-team', 'my-one-on-ones'], country: 'app:hrms' },
+      { key: 'wall', label: 'Company wall', icon: 'celebration', link: M + 'wall', parents: ['wall'], country: 'app:hrms' },
     ],
   },
   {
@@ -2320,6 +2321,7 @@ export const MAIN_GROUPS: MenuGroup[] = [
       { key: 'st-apps', label: 'Apps', icon: 'apps', sections: [
         { title: 'Apps', items: [
             { label: 'Apps', hint: 'Activate HR, Payroll, Projects, CRM, Property, Maintenance, Asset Management and HSE, with the industry of each and what each needs', link: M + 'settings/apps', icon: 'apps', perms: ['*admin', 'manage_apps'] },
+            { label: 'Features', hint: 'Every app starts with its basics; switch on more features of any app here', link: M + 'settings/features', icon: 'toggle_on', perms: ['*admin', 'manage_apps'] },   // v1.106.13 one place for every app
           ] },
       ] },
       // v1.23.0 ZEO Cloud: the account owner's subscription and sign-in rules
@@ -2420,7 +2422,11 @@ export function dashKept(): string | null { return dashKeepKey; }
 // v1.106.9 the pick counts only for the navigation it starts: the left-bar link starts its navigation before its (click) marks the
 // pick, so the mark stayed and was taken by the NEXT click – Accounting › Customers › Customers then opened in Projects › Customers & AMC
 let menuPickedAt = 0;
-export function menuPicked(): void { menuPickedFlag = true; menuPickedAt = Date.now(); dashKeepKey = null; }
+// v1.106.13 (QA 2/16) which app was picked: its landing page can be listed in another app too (Attendance opens on My attendance,
+// which is also in My work) – the pick opened the other app's menu
+let menuPickedKey = '';
+export function menuPicked(key?: string): void { menuPickedFlag = true; menuPickedAt = Date.now(); dashKeepKey = null; menuPickedKey = key || ''; }
+export function pickedAppKey(): string { return menuPickedKey; }
 export function takeMenuPicked(): boolean { const f = menuPickedFlag && Date.now() - menuPickedAt < 800; menuPickedFlag = false; return f; }
 export function isReportUrl(url: string): boolean { return /\/report-options\//.test(clean(url) + '/'); }
 /** v1.40.1 (bug: Leave → "My leave" switched the menu to Self service): a page listed in several apps stays in the app

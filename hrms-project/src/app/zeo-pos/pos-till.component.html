@@ -363,7 +363,7 @@
         <div class="pos-dacts"><button type="button" (click)="modal = ''">{{ t('Back') }}</button></div></ng-container>
 
       <ng-container *ngIf="modal === 'dues'"><h2>{{ t('Customer invoices') }} · {{ bill.customer_name }}</h2>
-        <table class="pos-pays"><tr *ngFor="let d of dues"><td><button type="button" class="pos-tog" [class.on]="duePick[d.id]" (click)="duePick[d.id] = !duePick[d.id]">{{ duePick[d.id] ? '✓' : '' }}</button></td>
+        <table class="pos-pays"><tr *ngFor="let d of dues"><td><button type="button" class="pos-tog" role="checkbox" [attr.aria-checked]="!!duePick[d.id]" [attr.aria-label]="t('Select this row')" [class.on]="duePick[d.id]" (click)="duePick[d.id] = !duePick[d.id]">{{ duePick[d.id] ? '✓' : '' }}</button></td>
           <td>{{ d.number }} <small>{{ d.date }}{{ d.overdue ? ' · ' + t('overdue') : '' }}</small></td><td class="n">{{ money(d.balance) }}</td></tr></table>
         <p class="pos-muted" *ngIf="!dues.length">{{ t('No open invoices') }}</p>
         <div class="pos-methods"><button type="button" *ngFor="let m of methods" [hidden]="m.kind !== 'cash' && m.kind !== 'card'" [class.on]="dueMethod?.id === m.id" (click)="dueMethod = m">{{ name(m) }}</button></div>

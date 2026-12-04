@@ -484,3 +484,8 @@ button.zdo-kpi:disabled { cursor: default; opacity: 1; }
 .zr-rc-wait { color: #8a8f98; }
 .zr-rc-bad { color: #b42318; font-weight: 500; white-space: normal; }
 .zr-rc-bad mat-icon { color: #b42318; }
+/* v1.106.13 (user request 3 Dec: "very user friendly") the language switch in the dark top bar: white like the buttons next to it (it took the
+   dark text colour and was hardly seen) */
+.navbar .zlp-btn, nav .zlp-btn, header .zlp-btn { color: #fff !important; height: 38px; border: 1px solid rgba(255, 255, 255, .15) !important;
+  background: rgba(255, 255, 255, .06) !important; border-radius: 10px !important; padding: 0 10px !important; }
+.navbar .zlp-btn:hover, nav .zlp-btn:hover, header .zlp-btn:hover { background: rgba(255, 255, 255, .14) !important; }

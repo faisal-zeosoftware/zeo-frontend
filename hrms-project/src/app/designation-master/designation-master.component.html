@@ -87,7 +87,7 @@
             </td>
 
             <td data-label="Branch" class="align-middle font-weight-medium">
-              {{ designationsec.branch }}
+              {{ designationsec.branch?.join ? designationsec.branch.join(', ') : designationsec.branch }}
             </td>
 
             <td data-label="Description" class="align-middle text-muted">

@@ -297,7 +297,7 @@
     {{ (currentPage - 1) * pageSize + i + 1 }}
   </td>
                     <td data-label="Asset Type">{{ docs.name }}</td>
-                    <td data-label="Branch">{{ docs.branch }}</td>
+                    <td data-label="Branch">{{ docs.branch?.join ? docs.branch.join(', ') : docs.branch }}</td>
                     <td data-label="Description">{{ docs.description }}</td> 
                 
                     <td data-label="Action">

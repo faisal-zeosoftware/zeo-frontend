@@ -45,7 +45,7 @@ export function visibleGroups(access: Access, hideAdmin = false, suite?: Suite |
         .filter(x => !!x.link),
     }))
     .filter(g => g.apps.length);
-  if (!suite) { out.unshift({ title: 'Overview', apps: common.map(a => ({ app: a, link: appLanding(a, access) as string })) }); }
+  if (!suite) { out.unshift({ title: 'Overview', apps: common.filter(a => flagsVisible(a.country)).map(a => ({ app: a, link: appLanding(a, access) as string })) }); }   // v1.106.13 app: of the shared entries
   return out;
 }
 

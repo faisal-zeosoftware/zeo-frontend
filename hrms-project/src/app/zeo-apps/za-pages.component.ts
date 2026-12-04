@@ -1,4 +1,6 @@
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
+import { ZAppsStartComponent } from '../shared-ui/z-apps-start.component';   // v1.106.13
+import { wizardAppOf } from '../shared-ui/z-app-wizard.component';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -235,7 +237,7 @@ const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opp
 @Component({
   selector: 'app-za-home',
   standalone: true,
-  imports: [ZQuickCreateDirective, CommonModule, ZPeriodBarComponent, MatIconModule],
+  imports: [ZQuickCreateDirective, CommonModule, ZPeriodBarComponent, MatIconModule, ZAppsStartComponent],
   styleUrls: ['../expense/expense.css', './za.css'],
   styles: [ZH_STYLES],
   template: `
@@ -248,6 +250,7 @@ const ZH_ICONS: [RegExp, string][] = [[/lead/i, 'person_search'], [/pipeline|opp
       <button type="button" class="zh2-btn" *ngIf="info?.to_review && info?.can_setup" (click)="go(['setup', 'pack'])"><mat-icon>fact_check</mat-icon>{{ info.to_review }} pack item(s) to review</button>
       <button type="button" class="zh2-btn solid" *ngIf="dashId" (click)="openDash()" data-view-dashboard><mat-icon>insights</mat-icon>View dashboard</button></div>
   </div>
+  <z-apps-start [app]="wizApp"></z-apps-start>   <!-- v1.106.13 Get started: this app's set-up (and the apps it needs first) -->
   <!-- v1.22.0: period presets and branch, like the HRMS dashboards; figures open their records for the same period -->
   <div class="zh2-bar" *ngIf="app"><z-period-bar [name]="app" (changed)="period($event)"></z-period-bar></div>
   <div class="zh2-filt" *ngIf="dash?.filters?.length" data-home-filters>
@@ -300,7 +303,8 @@ export class ZaHomeComponent implements OnInit {
   dashId: number | null = null;   // v1.73.6 the app's default dashboard
   th = ZH_THEMES['aurora'];
   appIcon = 'apps';
-  constructor(private za: ZaApiService, private router: Router, private zlist: ZListService) {}
+  wizApp = '';   // v1.106.13 the app's set-up key (accounting, sales …) for Get started
+  constructor(private za: ZaApiService, private router: Router, private zlist: ZListService) { this.wizApp = wizardAppOf(this.router.url) || 'none'; }
   async ngOnInit(): Promise<void> {
     this.app = appOf(this.router.url);
     this.api = this.za.for(this.app);

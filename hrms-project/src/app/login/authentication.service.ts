@@ -74,25 +74,6 @@ export class AuthenticationService {
     );
   }
 
-  
-  private fetchUserPermissions() {
-    this.http.get<string[]>(`${this.apiUrl}/api/user/7/role_grouping/`).pipe(
-      map((permissions: string[]) => permissions.map(permission => ({ codename: permission } as Permission)))
-    ).subscribe(permissions => {
-      this.userPermissionsSubject.next(permissions);
-    });
-  }
-
-
-  
-  
-
-  getUserPermissions(): Observable<string[]> {
-    // Assuming your backend API endpoint for fetching user permissions is '/api/user/permissions'
-    return this.http.get<string[]>(`${this.apiUrl}/api/user/9/role_grouping/`);
-
-  }
-
 
 
   
@@ -141,7 +122,7 @@ export class AuthenticationService {
 
   getDesignationsPermission(selectedSchema: string): Observable<any> {
 
-    const apiUrl = `${environment.apiBaseUrl}/organisation/api/permissions/?schema=${selectedSchema}`;
+    const apiUrl = `${environment.apiBaseUrl}/organisation/api/permissions/?schema=${selectedSchema}&own=1`;
   
     // Fetch employees from the API
     return this.http.get(apiUrl);

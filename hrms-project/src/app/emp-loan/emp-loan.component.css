@@ -86,7 +86,7 @@ margin-right: 10px;
 
 .comapny_section p{
     text-align: center;
-    color: grey;
+    color: #636a7e;
 }
 
 .com_list .mat-icon{
@@ -123,7 +123,7 @@ margin-right: 10px;
 .emp_det_list h3{
     font-size: 14px;
     font-weight: 500;
-    color: grey;
+    color: #636a7e;
     letter-spacing: 1px;
     text-align: center;
     margin-top: 10px;
@@ -270,7 +270,7 @@ margin-right: 10px;
 
 .comapny_section p{
     text-align: center;
-    color: grey;
+    color: #636a7e;
 }
 
 .com_list .mat-icon{
@@ -307,7 +307,7 @@ margin-right: 10px;
 .emp_det_list h3{
     font-size: 14px;
     font-weight: 500;
-    color: grey;
+    color: #636a7e;
     letter-spacing: 1px;
     text-align: center;
     margin-top: 10px;
@@ -440,7 +440,7 @@ margin-right: 10px;
 
   .emp_additional_details h2{
     font-size: 14px;
-    color: grey;
+    color: #636a7e;
 
   }
 
@@ -462,7 +462,7 @@ margin-right: 10px;
 
   .tab_content h2{
     font-size: 14px;
-    color: grey;
+    color: #636a7e;
 
   }
 
@@ -657,7 +657,7 @@ body {
 
 .skill_Sec .mat-icon{
 
-  color: grey;
+  color: #636a7e;
   font-size: 16px;
   height: 16px;
     width: 20px;
@@ -704,7 +704,7 @@ body {
 .holiday_sec h3{
   font-size: 14px;
   font-weight: 500;
-  color: grey;
+  color: #636a7e;
   text-transform: capitalize;
 } 
 
@@ -753,7 +753,7 @@ body {
 .leave-type-sec h6{
   font-size: 14px;
   text-transform: capitalize;
-  color: gray;
+  color: #636a7e;
 
 }
 

@@ -116,7 +116,16 @@ export class LicenceComponent implements OnInit {
     const names: any = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' };
     return (a || []).map(x => names[x] || x).join(', ') || T('HR and Settings');
   }
-  copy(v: string): void { try { navigator.clipboard.writeText(v); this.copied = true; setTimeout(() => { this.copied = false; this.cd.markForCheck(); }, 2000); } catch { /* no clipboard */ } }
+  copy(v: string): void {
+    const done = () => { this.copied = true; this.cd.markForCheck(); setTimeout(() => { this.copied = false; this.cd.markForCheck(); }, 2000); };
+    const fallback = () => {
+      const t = document.createElement('textarea'); t.value = v; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
+      document.body.removeChild(t); if (ok) done();
+    };
+    try { if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(v).then(done, fallback); } else { fallback(); } } catch { fallback(); }
+  }
   mailto(): string {
     const s = encodeURIComponent(T('ZEO Enterprise licence – {0}', this.st?.installation_id || ''));
     return `mailto:${this.st?.adept_email || ''}?subject=${s}`;

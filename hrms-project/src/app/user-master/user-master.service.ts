@@ -134,24 +134,6 @@ export class UserMasterService {
     return this.http.get(url);
   }
 
-  // getDeptBranch(): Observable<any> {
-  //   const url = `${this.baseUrl}/Branch/`;
-
-  //   return this.http.get(url);
-  // }
-
-  // getcompanies(): Observable<any> {
-  //   const url = `${this.baseUrl}/Company/`;
-
-  //   return this.http.get(url);
-  // }
-
-  getGrouping(): Observable<any> {
-    const url = `${this.baseUrl}/Role-Grouping/`;
-
-    return this.http.get(url);
-  }
-
   getPermission(): Observable<any> {
     const selectedSchema = localStorage.getItem('selectedSchema');
     if (!selectedSchema) {
@@ -161,12 +143,6 @@ export class UserMasterService {
     const url = `${this.apiUrl}/users/api/permissions/?schema=${selectedSchema}`;
 
     return this.http.get(url);
-  }
-
-  
- saveGroup(groupData: any): Observable<any> {
-    const url = `${this.baseUrl}/Role-Grouping/`;
-    return this.http.post(url, groupData);
   }
 
 
@@ -234,7 +210,7 @@ export class UserMasterService {
   
 
   getDesignationsPermission(selectedSchema: string): Observable<any> {
-    const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}`;
+    const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}&own=1`;
   
     // Fetch employees from the API
     return this.http.get(apiUrl);

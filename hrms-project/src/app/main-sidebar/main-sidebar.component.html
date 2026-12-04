@@ -36,8 +36,8 @@
            [attr.aria-current]="a.app.key === currentAppKey ? 'page' : null"
            (mouseenter)="showTip($event, a.app.label)" (mouseleave)="hideTip()"
            (focus)="showTip($event, a.app.label)" (blur)="hideTip()"
-           (mousedown)="a.app.key !== 'home' && modulePicked()"
-           (keydown.enter)="a.app.key !== 'home' && modulePicked()"><!-- v1.106.9 on mouse-down (and Enter): marked before the link starts its navigation – a mark made on click was taken by the next click -->
+           (mousedown)="a.app.key !== 'home' && modulePicked(a.app.key)"
+           (keydown.enter)="a.app.key !== 'home' && modulePicked(a.app.key)"><!-- v1.106.9 on mouse-down (and Enter): marked before the link starts its navigation – a mark made on click was taken by the next click -->
           <mat-icon class="nav-icon" aria-hidden="true">{{ iconOf(a.app) }}</mat-icon>
           <span class="sidenav-opt">{{ a.app.label | t }}</span>
         </a>

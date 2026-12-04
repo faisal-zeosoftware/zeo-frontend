@@ -7,10 +7,13 @@
  * small "Continue the setup" bar), Mark as done, Skip this step (where a step can be skipped). "Skip for now" closes it until the next
  * sign-in; the app's entries still wait (409 setup_required) until the wizard is finished. Users who are not administrators get a
  * notice that the app is being set up.
+ * v1.106.13 (user request 3 Dec: "very user friendly"): the wizard no longer opens by itself over a page. An app whose setup is not finished
+ * shows the small "Continue the setup" bar; the wizard opens from that bar, from Get started (z-apps-start, on Home and the app's home) or
+ * from Settings › Apps › Setup. Before, it waited for What's new to close and then opened over whatever page the user had gone to.
  * API: GET /zeo-apps/api/apps/<app>/wizard/ → {app, title, queue: [{app, title, kind: app|guide, steps, done, total, link, home}], can_manage};
  *      POST /zeo-apps/api/apps/<app>/setup/ {step, status}.
  */
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
@@ -82,7 +85,8 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
   .zaw-pill { position: fixed; z-index: 10030; inset-inline-start: 84px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: #fff;
     border: 1px solid #d9d4ff; border-inline-start: 5px solid #5b4fe0; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 20, 50, .18); padding: 10px 12px;
     font-size: 13px; max-width: calc(100vw - 40px); }
-  .zaw-pill mat-icon { color: #5b4fe0; } .zaw-pill b { color: #1f2433; } .zaw-pill small { color: #5d6670; display: block; }
+  .zaw-pill mat-icon { color: #5b4fe0; }
+  .zaw-pill-x { border: 0; background: none; cursor: pointer; color: #6b7185; font-size: 18px; line-height: 1; padding: 0 2px; } .zaw-pill b { color: #1f2433; } .zaw-pill small { color: #5d6670; display: block; }
   .zaw-note-u { position: fixed; z-index: 10030; inset-inline-end: 20px; bottom: 20px; max-width: 420px; background: #fff8e6; border: 1px solid #f0d28a;
     border-inline-start: 5px solid #b8730f; border-radius: 12px; padding: 10px 14px; color: #5c3d00; font-size: 13px; display: flex; gap: 8px; }
   .zaw-note-u button { border: 0; background: none; cursor: pointer; color: #6b7185; font-size: 18px; line-height: 1; }`],
@@ -100,7 +104,7 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
           <mat-icon class="zaw-arrow" *ngIf="!last" aria-hidden="true">arrow_forward</mat-icon>
         </ng-container>
       </div>
-      <button type="button" class="zaw-x" (click)="later()" [attr.aria-label]="'Skip for now' | t"><mat-icon>close</mat-icon></button>
+      <button type="button" class="zaw-x" (click)="later()" [attr.aria-label]="'Later' | t"><mat-icon>close</mat-icon></button>
     </div>
 
     <!-- an app's own wizard: one step at a time -->
@@ -145,8 +149,8 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
     </div>
 
     <div class="zaw-foot">
-      <span class="grow">{{ 'Skip for now closes the wizard until you sign in again. Entries of {0} wait until the setup is finished.' | t:[d.title] }}</span>
-      <button type="button" class="zaw-btn" (click)="later()" data-wizard-later>{{ 'Skip for now' | t }}</button>
+      <span class="grow">{{ 'Later keeps the set-up in the small bar at the bottom and on Get started. Entries of {0} open when its steps are done.' | t:[d.title] }}</span>
+      <button type="button" class="zaw-btn" (click)="later()" data-wizard-later>{{ 'Later' | t }}</button>
     </div>
   </div>
 </ng-container>
@@ -166,6 +170,7 @@ function stepOk(s: any): boolean { return s?.status === 'done' || (!!s?.can_skip
   <mat-icon aria-hidden="true">pending_actions</mat-icon>
   <div><b>{{ 'Setup of {0}' | t:[d.queue[0].title] }}</b><small>{{ '{0} of {1} done' | t:[d.queue[0].done, d.queue[0].total] }}</small></div>
   <button type="button" class="zaw-btn pri" (click)="reopen()" data-wizard-continue>{{ 'Continue the setup' | t }}</button>
+  <button type="button" class="zaw-pill-x" (click)="hideBar()" [attr.aria-label]="'Hide until the next sign-in' | t" [title]="'Hide until the next sign-in' | t" data-wizard-hide>×</button>
 </div>
 
 <!-- users who are not administrators -->
@@ -182,7 +187,12 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
   get cur(): any { return this.d?.queue?.[0] || null; }
   get step(): any { return this.cur?.steps?.[this.idx] || null; }
 
-  private onStart = () => { this.key = ''; this.mini = false; setTimeout(() => this.onNav(), 400); };
+  private onStart = (e?: Event) => {   // v1.106.13 "Start" / "Continue": open this app's wizard now
+    const app = (e as CustomEvent)?.detail || '';
+    this.mini = false; this.parked = false;
+    if (app) { this.key = app; this.fetch(app, false).then(() => { if (this.d?.queue?.length && this.d.can_manage) { this.first(); this.open = true; } this.cd.markForCheck(); }); return; }
+    this.key = ''; setTimeout(() => this.onNav(), 400);
+  };
   ngOnInit(): void {
     this.sub = this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe(() => this.onNav());
     window.addEventListener('zeo-wizard-start', this.onStart);
@@ -199,10 +209,6 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     // the HR app opens on Home (shared by every user) – Home counts as HR
     const app = WIZARD_APP[suiteForUrl(url) || ''] || (/^\/main-sidebar\/home(\?|$)/.test(url) ? 'hrms' : '');
     if (this.mini && app && app !== this.key && this.parked) { this.mini = false; this.parked = false; }   // v1.106.5 the bar of another app's set-up
-    // v1.106.5 waiting in the bar since a page of the app, then the app's home: the set-up opens (a bar the user made small stays small)
-    if (this.mini && this.parked && app && app === this.key && this.atHome() && !this.skipped(app)) {
-      this.mini = false; this.parked = false; this.first(); this.whenFree(app, 0); this.cd.markForCheck(); return;
-    }
     if (this.mini) { if (Date.now() - this.last > 2500) { this.fetch(this.key, false); } return; }
     if (!app || app === this.key || /\/main-sidebar\/settings\/(app-setup|setup-guide)/.test(url)) { return; }
     this.key = app;
@@ -218,8 +224,10 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     const was = this.d?.queue?.length;
     this.d = d;
     if (!d?.queue?.length) {
-      if (this.mini && was) { this.ready = d?.title || ''; this.open = true; }
-      this.mini = false;
+      // v1.106.13 the "ready" window only after the user worked on the set-up; a set-up finished in the background (steps that tick
+      // themselves) while the bar only waited does not open a window over the page – the bar just goes
+      if (this.mini && was && !this.parked) { this.ready = d?.title || ''; this.open = true; }
+      this.mini = false; this.parked = false;
       this.cd.markForCheck();
       return;
     }
@@ -230,9 +238,8 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     }
     if (ask && !this.skipped(app)) {
       this.first();
-      // v1.106.5 the set-up opens by itself on the app's home page only; on any other page of the app it waits in the small
-      // "Continue the setup" bar – before, it opened over the page and the menu (Manufacturing › To release could not be clicked)
-      if (this.atHome()) { this.whenFree(app, 0); } else { this.mini = true; this.parked = true; }
+      // v1.106.13 never over the page: the small "Continue the setup" bar (the wizard opens from it, or from Get started)
+      this.mini = true; this.parked = true;
     }
     this.cd.markForCheck();
   }
@@ -284,12 +291,23 @@ export class ZAppWizardComponent implements OnInit, OnDestroy {
     this.cd.markForCheck();
   }
   reopen(): void { this.mini = false; this.parked = false; this.open = true; this.load(); }
-  later(): void {
+  later(): void { this.open = false; this.mini = true; this.cd.markForCheck(); }   // v1.106.13 the bar stays
+  hideBar(): void {   // v1.106.13 the bar's ×: hidden until the next sign-in (Get started still shows the set-up)
     try { sessionStorage.setItem(this.skipKey(this.key), '1'); } catch { /* storage blocked */ }
     this.open = false; this.mini = false; this.cd.markForCheck();
   }
   close(): void { this.open = false; this.ready = ''; this.mini = false; this.cd.markForCheck(); }
+  /** v1.106.13 Esc closes the "ready" window */
+  @HostListener('document:keydown.escape') onEsc(): void { if (this.open && this.ready) { this.close(); } }
 }
+
+/** v1.106.13 Get started / "Continue": open this app's wizard now */
+export function openWizard(app: string): void {
+  try { sessionStorage.removeItem(`zeo-wizard-later:${schema()}:${app}`); } catch { /* */ }
+  try { window.dispatchEvent(new CustomEvent('zeo-wizard-start', { detail: app })); } catch { /* */ }
+}
+/** the app (wizard key) of a page – Get started on an app's home page */
+export function wizardAppOf(url: string): string { return WIZARD_APP[suiteForUrl(url) || ''] || ''; }
 
 /** used by Settings › Setup of the apps and "Start the setup": open an app so its wizard asks (a skipped wizard asks again) */
 export function startWizard(app: string): void {

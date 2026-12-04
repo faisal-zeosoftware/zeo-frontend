@@ -257,7 +257,7 @@ export class ZAppLauncherComponent implements OnInit, OnDestroy {
   first(): void { const h = this.hits[0]; if (h) { this.go(h.link, h.suite, h.appKey); } }
 
   go(link: string, suite: AppSuite | null, key: string): void {
-    menuPicked();   // v1.40.1: an app picked here opens its own menu
+    menuPicked(key);   // v1.40.1: an app picked here opens its own menu (v1.106.13 that app's, also when its first page is in another app)
     if (suite) { this.ss.set(suite); }
     this.ss.touch(key);
     this.open = false; this.q = '';

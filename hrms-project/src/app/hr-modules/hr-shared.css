@@ -85,7 +85,7 @@ margin-right: 10px;
 
 .comapny_section p{
     text-align: center;
-    color: grey;
+    color: #636a7e;
 }
 
 .com_list .mat-icon{
@@ -217,7 +217,7 @@ margin-right: 10px;
 .hr-table tbody tr.selected td { background: #ebe8ff; }
 .hr-table.small td, .hr-table.small th { font-size: 12px; padding: 6px 8px; }
 .hr-col-actions { white-space: nowrap; text-align: right; }
-.hr-empty { text-align: center; color: #7b8199; padding: 18px !important; cursor: default; }
+.hr-empty { text-align: center; color: #5f6679; padding: 18px !important; cursor: default; }
 
 .tag { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .tag-green { background: #dff3e6; color: #22703f; } .tag-blue { background: #e5e2ff; color: #4b3fbf; }
@@ -247,7 +247,7 @@ margin-right: 10px;
 .close-btn { cursor: pointer; font-size: 24px; line-height: 1; padding: 0 6px; }
 .hr-field { margin-bottom: 12px; }
 .hr-field label { font-size: 12px; color: #4b5068; margin-bottom: 3px; display: block; }
-.hr-help { color: #7b8199; font-size: 11px; }
+.hr-help { color: #5f6679; font-size: 11px; }
 .hr-multi { height: auto; max-height: 150px; overflow: auto; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .hr-check { display: inline-flex !important; align-items: center; gap: 6px; font-size: 13px !important; color: #1f2433 !important; }
 .hr-chips { display: flex; flex-wrap: wrap; gap: 6px; }

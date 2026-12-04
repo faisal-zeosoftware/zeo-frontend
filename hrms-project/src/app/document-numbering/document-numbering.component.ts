@@ -53,6 +53,26 @@ export class DocumentNumberingComponent {
       this.missingCount = (r.missing || []).length;
     } catch { /* the built-in list stays */ }
   }
+  // v1.106.13 "Restart numbering every financial year" (Accounting, Sales, Purchase, Inventory and the other apps): INV-2026-00001
+  yearly: { on: boolean; example?: string; since?: string } | null = null;
+  async loadYearly(): Promise<void> {
+    try {
+      const sch = localStorage.getItem('selectedSchema') || '';
+      this.yearly = await firstValueFrom(this.http.get<any>(`${environment.apiBaseUrl}/zeo-apps/api/numbering/yearly/?schema=${encodeURIComponent(sch)}`));
+    } catch { this.yearly = null; }
+  }
+  async toggleYearly(on: boolean): Promise<void> {
+    const ask = on
+      ? 'Restart the numbers of Accounting, Sales, Purchase, Inventory and the other apps every financial year? New numbers will carry the year (e.g. INV-2026-00001) and follow the date of each document. Numbers already issued do not change – best switched on at the start of a financial year.'
+      : 'Stop restarting the numbers every financial year? New numbers will run on without the year.';
+    if (!(await zConfirm(ask))) { if (this.yearly) { this.yearly = { ...this.yearly }; } return; }
+    try {
+      const sch = localStorage.getItem('selectedSchema') || '';
+      const r: any = await firstValueFrom(this.http.post(`${environment.apiBaseUrl}/zeo-apps/api/numbering/yearly/?schema=${encodeURIComponent(sch)}`, { on }));
+      this.yearly = r;
+      zToast(r.detail || 'Saved.');
+    } catch (e) { zToast(httpErrorText(e), 'err'); await this.loadYearly(); }
+  }
   async addMissing(): Promise<void> {
     if (!(await zConfirm(`Add the ${this.missingCount} missing numbering series of the active apps? Existing series are not changed; a new series continues after the last number the app gave.`))) { return; }
     try {
@@ -160,6 +180,7 @@ ngOnInit(): void {
 
   // this.loadDeparmentBranch();
   this.loadNumberingTypes();   // v1.67.6 (setup) item 4
+  this.loadYearly();           // v1.106.13
   this.loadCAtegory();
   this.loadUsers();
   // this.loaddocNumers();

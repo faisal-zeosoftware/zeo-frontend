@@ -35,7 +35,7 @@ import { OrgField, OrgSettings, OrgSettingsService } from './org-settings.servic
     .zo-col { padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5); padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5); }
     .zo-col label { font-weight: 600; color: #334155; margin-bottom: 5px; display: block; font-size: 13px; }
     /* details page: same small grey label / dark value as the other employee details (their styles are scoped) */
-    .zo-dv h2 { font-size: 14px; color: grey; font-weight: 500; margin: 8px 0 4px; }
+    .zo-dv h2 { font-size: 14px; color: #636a7e; font-weight: 500; margin: 8px 0 4px; }
     .zo-dv h3 { font-size: 14px; color: black; font-weight: 500; letter-spacing: 1px; margin: 0 0 8px; }
     .zo-col .form-control { margin-bottom: 14px; border-radius: 8px; height: 40px; border: 1px solid #cbd5e1; box-shadow: none; font-size: 13px; }
   `],

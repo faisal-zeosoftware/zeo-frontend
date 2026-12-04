@@ -20,7 +20,7 @@ import { ZSuiteService } from './z-suite.service';
 import { ZRecordService } from './z-record.service';
 import { ZCommandService, typingIn } from './z-command.service';
 
-interface Hit { group: string; title: string; sub?: string; icon: string; link?: string; run?: () => void; photo?: string | null; kind: string; }
+interface Hit { group: string; title: string; sub?: string; icon: string; link?: string; run?: () => void; photo?: string | null; kind: string; appKey?: string; isApp?: boolean; }
 
 const MS = '/main-sidebar/';
 export const SHORTCUTS: { keys: string[]; what: string }[] = [
@@ -265,7 +265,10 @@ export class ZPaletteComponent implements OnInit, OnDestroy {
           sub: x.subtitle, icon: x.icon, link: x.page, photo: x.photo, kind: x.type }));
         const loc = this.local(q);
         const pages = loc.filter(h => h.kind !== 'command');
-        this.hits = [...loc.filter(h => h.kind === 'command'), ...remote.filter(h => h.kind === 'employee'), ...pages, ...remote.filter(h => h.kind !== 'employee')];
+        const ql_ = q.toLowerCase();   // v1.106.13 a screen of exactly that name stays the first hit (before the commands and the people found)
+        const same_ = pages.filter(h => (h.title || '').toLowerCase() === ql_);
+        const exact = (same_.filter(h => !h.isApp).length ? same_.filter(h => !h.isApp) : same_).slice(0, 1);
+        this.hits = [...exact, ...loc.filter(h => h.kind === 'command'), ...remote.filter(h => h.kind === 'employee'), ...pages.filter(h => !exact.includes(h)), ...remote.filter(h => h.kind !== 'employee')];
       } catch { /* the local hits stay */ }
       if (n === this.seq) { this.busy = false; this.cd.markForCheck(); }
     }, 220);
@@ -305,19 +308,28 @@ export class ZPaletteComponent implements OnInit, OnDestroy {
         if (suite && !this.ss.isActive(suite)) { continue; }
         const appLabel = i18nT(this.cp.text(app.label));
         const land = appLanding(app, this.access);
-        if (land && match(appLabel) && !seen.has(land)) { seen.add(land); out.push({ group: 'Pages', title: appLabel, sub: i18nT('App'), icon: app.icon, link: land, kind: 'page' }); }
+        if (land && match(appLabel) && !seen.has(land)) { seen.add(land); out.push({ group: 'Pages', title: appLabel, sub: i18nT('App'), icon: app.icon, link: land, kind: 'page', appKey: app.key, isApp: true }); }
         for (const s of (app.sections ? visibleSections(app, this.access, this.cp) : [])) {
           for (const it of s.items) {
-            if (seen.has(it.link) || it.link.includes('/report-options/r/')) { continue; }
-            if (match(it.label + ' ' + (it.hint || '') + ' ' + appLabel)) { seen.add(it.link); out.push({ group: 'Pages', title: it.label, sub: `${appLabel} · ${s.title}`, icon: it.icon || app.icon, link: it.link, kind: 'page' }); }
+            if (seen.has(it.link) || (it.link.includes('/report-options/r/') && it.label.toLowerCase() !== ql)) { continue; }   // v1.106.13 a menu report of exactly that name
+            if (match(it.label + ' ' + (it.hint || '') + ' ' + appLabel)) { seen.add(it.link); out.push({ group: 'Pages', title: it.label, sub: `${appLabel} · ${s.title}`, icon: it.icon || app.icon, link: it.link, kind: 'page', appKey: app.key }); }
           }
         }
       }
     }
-    const pages = out.filter(h => h.kind === 'page').slice(0, 8);
-    const reps = (this.reports || []).filter(r => match(`${r.title} ${r.section} ${r.description || ''}`)).slice(0, 6)
-      .map(r => ({ group: 'Reports', title: r.title, sub: r.section, icon: 'query_stats', link: `${MS}report-options/r/${r.key}`, kind: 'report' }));
-    return [...out.filter(h => h.kind === 'command'), ...pages, ...reps];
+    // v1.106.13 (QA 2/16) the best match first: a screen typed by its exact name ("Punches") opened another one ("Missing punches")
+    // because the pages came in menu order – exact name, then name starting with the words, then all words in the name, then hint / app
+    // an app named like one of its screens ("Jobs") comes after that screen
+    const rank = (h: Hit) => { const t = (h.title || '').toLowerCase(); return (t === ql ? 0 : t.startsWith(ql) ? 1 : words.every(w => t.includes(w)) ? 2 : 3) + (h.isApp ? 0.5 : 0); };
+    const sorted = (xs: Hit[]) => xs.map((h, i) => ({ h, i, r: rank(h) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.h);
+    const pages = sorted(out.filter(h => h.kind === 'page')).slice(0, 8);
+    // reports ranked before the list is cut (the exact "Profit and loss" was the 9th match and was left out)
+    const reps = sorted((this.reports || []).filter(r => match(`${r.title} ${r.section} ${r.description || ''}`))
+      .map(r => ({ group: 'Reports', title: r.title, sub: r.section, icon: 'query_stats', link: `${MS}report-options/r/${r.key}`, kind: 'report' }))).slice(0, 6);
+    // v1.106.13 (QA 2/16) a screen or report of exactly that name first – before the commands ("Company" opened the company wall)
+    const same = [...pages, ...reps].filter(h => (h.title || '').toLowerCase() === ql);
+    const exact = (same.filter(h => !h.isApp).length ? same.filter(h => !h.isApp) : same).slice(0, 1);   // else an app of that name
+    return [...exact, ...out.filter(h => h.kind === 'command'), ...pages.filter(h => !exact.includes(h)), ...reps.filter(h => !exact.includes(h))];
   }
 
   nav(ev: KeyboardEvent): void {
@@ -327,10 +339,10 @@ export class ZPaletteComponent implements OnInit, OnDestroy {
   }
   private scroll(): void { setTimeout(() => document.getElementById('zp-h' + this.sel)?.scrollIntoView({ block: 'nearest' })); }
 
-  pick(h: Hit): void { if (h.run) { h.run(); } else if (h.link) { this.go(h.link); } }
+  pick(h: Hit): void { if (h.run) { h.run(); } else if (h.link) { this.go(h.link, h.appKey); } }
 
-  go(link: string): void {
-    this.close(); menuPicked();
+  go(link: string, appKey?: string): void {
+    this.close(); menuPicked(appKey);   // v1.106.13 the page opens in the app it was found in
     const [path, qs] = link.split('?');
     const suite = suiteForUrl(path);   // a page of another app opens that app (its menu), like the launcher
     if (suite && this.ss.isActive(suite)) { this.ss.set(suite); }

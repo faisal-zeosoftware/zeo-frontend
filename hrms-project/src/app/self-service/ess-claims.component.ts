@@ -139,7 +139,7 @@ export const ESS_REQUEST_KINDS: Kind[] = [
       </div>
       <div class="es-rows" data-rq-list>
         <div class="es-row" *ngFor="let r of filtered()">
-          <div class="main"><div class="t">{{ r.module_label }}<ng-container *ngIf="r.document_number || r.number"> · {{ r.document_number || r.number }}</ng-container></div><div class="s">{{ r.summary }} · {{ r.date | date:'dd/MM/yyyy' }}</div></div>
+          <div class="main"><div class="t">{{ r.module_label }}<ng-container *ngIf="r.document_number || r.number"> · {{ r.document_number || r.number }}</ng-container></div><div class="s">{{ r.summary }} · {{ r.date | date:'dd/MM/yyyy' }}</div><div class="s" *ngIf="r.why" data-rq-why><b>Reason:</b> {{ r.why }}</div></div>
           <div class="r"><span class="es-tag" [ngClass]="r.status_key">{{ cap(r.status) }}</span>
             <!-- v1.73.1 (ESS test B7) withdraw a request nobody has acted on yet -->
             <button type="button" class="es-btn sm danger" *ngIf="r.can_withdraw" [disabled]="busy" (click)="withdraw(r)" data-rq-withdraw>Withdraw</button></div>

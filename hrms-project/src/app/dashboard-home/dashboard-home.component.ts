@@ -16,7 +16,8 @@ import { EssDashboardComponent } from '../hr-modules/dashboards/ess-dashboard.co
 import { CeoDashboardComponent } from '../ceo-dashboard/ceo-dashboard.component';
 import { ZRecordService } from '../shared-ui/z-record.service';   // v1.45.0 starred / recent records
 import { ZWallComponent } from '../shared-ui/z-wall.component';   // v1.47.0 company wall strip
-import { ZSetupCardComponent } from '../shared-ui/z-setup-card.component';   // v1.56.0 setup guide progress / checklist
+import { ZSetupCardComponent } from '../shared-ui/z-setup-card.component';
+import { ZAppsStartComponent } from '../shared-ui/z-apps-start.component';   // v1.106.13   // v1.56.0 setup guide progress / checklist
 
 type Tab = 'hr' | 'management' | 'team' | 'my';
 
@@ -34,7 +35,7 @@ type Tab = 'hr' | 'management' | 'team' | 'my';
 @Component({
   selector: 'app-dashboard-home',
   standalone: true,
-  imports: [...COUNTRY_PACK_UI, ...I18N_UI, CommonModule, MatIconModule, RouterModule, ZSetupCardComponent, ZDashDesignerComponent, ZDashOverviewComponent, DrillPanelComponent,
+  imports: [...COUNTRY_PACK_UI, ...I18N_UI, CommonModule, MatIconModule, RouterModule, ZSetupCardComponent, ZAppsStartComponent, ZDashDesignerComponent, ZDashOverviewComponent, DrillPanelComponent,
             ManagerDashboardComponent, EssDashboardComponent, CeoDashboardComponent, ZWallComponent],
   template: `
   <div class="zh-page" #page>
@@ -55,6 +56,7 @@ type Tab = 'hr' | 'management' | 'team' | 'my';
       <p class="zh-err" *ngIf="error">{{ error | t }}</p>
 
       <z-setup-card></z-setup-card>
+      <z-apps-start [noHr]="true"></z-apps-start>   <!-- v1.106.13 Get started: the other apps' set-up -->
       <!-- needs your action: only what this user must act on; each item opens its rows -->
       <section class="zh-act" *ngIf="home" [attr.aria-label]="'Needs your action' | t" data-strip="1">
         <h2><mat-icon aria-hidden="true">notification_important</mat-icon>{{ 'Needs your action' | t }}</h2>

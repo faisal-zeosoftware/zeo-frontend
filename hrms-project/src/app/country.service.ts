@@ -75,29 +75,6 @@ export class CountryService {
     return this.http.get(url);
  
   }
-
-  getCompanyNames(): Observable<any> {
-    const url = `${this.baseUrl}/Company/`;
-
-    return this.http.get(url);
-  }
-  getCompanyCity(): Observable<any> {
-    const url = `${this.baseUrl}/Company/`;
-
-    return this.http.get(url);
-  }
-
-  getCompanyEmail(): Observable<any> {
-    const url = `${this.baseUrl}/Company/`;
-
-    return this.http.get(url);
-  }
-
-  getCompanyNumber(): Observable<any> {
-    const url = `${this.baseUrl}/Company/`;
-
-    return this.http.get(url);
-  }
  
 
   updateCompany(company: any): Observable<any> {
@@ -219,18 +196,6 @@ export class CountryService {
     }
     
     return this.http.get(url);
-  }
-  
-
-
-  getDocumentTypes(): Observable<any> {
-    
-
-
-    const url = `${this.baseUrl}/Documents/`;
-    return this.http.get(url);
-
-
   }
 
   
@@ -618,18 +583,6 @@ export class CountryService {
     }
     
     return this.http.get(url);
-  }
-  
-  
-
-    getShiftsEmployee(selectedSchema: string): Observable<any> {
-    // const url = `${this.baseUrl}/Branch/`;
-    // return this.http.get(url);
-
-    const apiUrl = `${this.apiUrl}/calendars/api/shiftemployee/?schema=${selectedSchema}`;
-
-    // Fetch employees from the API
-    return this.http.get(apiUrl);
   }
 
 

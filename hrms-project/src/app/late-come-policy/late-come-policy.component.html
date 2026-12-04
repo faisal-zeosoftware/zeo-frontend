@@ -142,7 +142,7 @@
   <option
     *ngFor="let policy of attendancePolicies"
     [ngValue]="policy.id">
-    {{ policy.name }} {{ policy.branch }}
+    {{ policy.name }} {{ policy.branch?.join ? policy.branch.join(', ') : policy.branch }}
   </option>
 
 </select>
@@ -623,7 +623,7 @@
   <option
     *ngFor="let policy of attendancePolicies"
     [ngValue]="policy.id">
-    {{ policy.name }} {{ policy.branch }}
+    {{ policy.name }} {{ policy.branch?.join ? policy.branch.join(', ') : policy.branch }}
   </option>
 
 </select>

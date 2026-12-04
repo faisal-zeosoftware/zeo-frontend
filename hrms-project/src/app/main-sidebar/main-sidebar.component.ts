@@ -17,9 +17,9 @@ import { environment } from '../../environments/environment';
 import { CompanyRegistrationService } from '../company-registration.service';
 import { ZListService } from '../shared-ui/z-list.service';
 
-import { visibleGroups, suiteForUrl, appLanding } from '../shared-ui/z-module-menu.component';
+import { visibleGroups, suiteForUrl, appLanding, suiteOfApp } from '../shared-ui/z-module-menu.component';
 import { AppSuite, ZSuiteService } from '../shared-ui/z-suite.service';   // v1.20.0
-import { SUITES, MAIN_GROUPS } from '../shared-ui/menu-config';   // v1.67.3 (apps) MAIN_GROUPS
+import { SUITES, MAIN_GROUPS, pickedAppKey } from '../shared-ui/menu-config';   // v1.67.3 (apps) MAIN_GROUPS
 import { startSingleBranchFilters } from '../shared-ui/z-single-branch';   // v1.67.9 (screens)
 import { appForUrl, dashKeep, isReportUrl, menuPicked, preferApp, setMenuAccess, takeMenuPicked, urlSuites } from '../shared-ui/menu-config';
 import { APP_VERSION } from '../shared-ui/version';
@@ -27,6 +27,11 @@ import { ZRecordService } from '../shared-ui/z-record.service';
 import { ElementRef, ViewChild } from '@angular/core';
 import { HostListener } from '@angular/core';
 import { EssApiService } from '../self-service/ess-api.service';
+
+/** v1.106.13 (user request 3 Dec) the app a company opens after signing in: its main business app (a shop POS, a trading company Sales …),
+ *  Accounting after the trading apps; HR and payroll only when nothing of these is active */
+const LAND_ORDER: AppSuite[] = ['pos', 'garage', 'property', 'manufacturing', 'jobcosting', 'sales', 'crm', 'projects', 'purchase', 'inventory', 'accounting',
+                                'maintenance', 'assets', 'hse', 'documents'] as AppSuite[];
 
 @Component({
   selector: 'app-main-sidebar',
@@ -98,7 +103,8 @@ export class MainSidebarComponent implements OnDestroy {
     // v1.20.0: the main menu shows the modules of one app (HRMS, Projects or Settings)
     this.suites.suite$.subscribe(s => { this.suite = s; this.buildMenu(); });
     // v1.21.0: only the apps active in the company (Settings → Apps); an app switched off moves the user to an active one
-    this.suites.active$.subscribe(a => { if (a) { this.buildMenu(); this.keepActiveSuite(); } });
+    this.suites.active$.subscribe(a => { if (a) { this.buildMenu(); this.keepActiveSuite(); this.landOnce(); } });
+    this.router.events.pipe(rxFilter(e => e instanceof NavigationEnd)).subscribe(() => this.landOnce());   // v1.106.13 once Home is reached
     window.addEventListener('zeo-reopen-page', this.reopenListener);   // v1.62.1
     window.addEventListener('zeo-open-url', this.openUrlListener);   // v1.82.0 a list action opens the record it made
     startLegacyHeads();   // v1.62.1 card header with a description on the old registers
@@ -128,7 +134,7 @@ export class MainSidebarComponent implements OnDestroy {
     const onOwner = owners.find(x => x !== 'settings' && x !== 'common' && this.suites.isActive(x as AppSuite));
     if (!pageOff && urlSuite && onOwner) { this.suites.set(onOwner as AppSuite); return; }
     const next = this.suites.isActive(this.suite) && this.suite !== 'settings' ? this.suite
-      : (SUITES.find(x => x.key !== 'settings' && this.suites.isActive(x.key))?.key || 'settings');
+      : (LAND_ORDER.find(k => this.suites.isActive(k)) || SUITES.find(x => x.key !== 'settings' && this.suites.isActive(x.key))?.key || 'settings');   // v1.106.13 the business's main app first
     this.suites.set(next);
     const g = visibleGroups(this.menuAccess, false, next)[0];
     // v1.67.3 (apps): before the rights are loaded the app's own first page (not the shared Calendar) – a company without HR
@@ -137,6 +143,41 @@ export class MainSidebarComponent implements OnDestroy {
     const ownLink = own && !this.menuAccess ? appLanding(own, { admin: true, codes: new Set<string>() }) : null;
     const link = next === 'settings' ? '/main-sidebar/settings/home' : (ownLink || g?.apps[0]?.link || '/main-sidebar/home');
     if (link && suiteForUrl(this.router.url) !== next) { this.router.navigateByUrl(link); }
+  }
+  /** v1.106.13 (user request 3 Dec: "very user friendly") – right after signing in, Home (the HR home) is left for the company's main business
+   *  app when the user may open it: a trading company opens Sales, a shop POS, an Accounting-only company Accounting; HR and payroll only
+   *  when it is the company's (or the user's) only app. Once per sign-in, and only from Home – a page the user asked for is kept. */
+  private landed = false;
+  private landTries = 0;
+  private landOnce(): void {
+    if (this.landed || !this.menuAccess || !this.suites.active$.value) { return; }
+    const url = (this.router.url || '').split('?')[0];
+    // still on the way in (company selection → Home): wait for the next page (the matrix test: Projects, CRM and Property companies
+    // loaded their rights before Home and stayed on it)
+    if (!url.startsWith('/main-sidebar/')) { return; }
+    // a slow or failed rights request answers "no rights" for now (z-list.service, v1.73.2): never decide on that – ask again shortly
+    // (the app matrix: a new company's first sign-in, CRM / Projects / Property, stayed on Home)
+    const acc: any = this.menuAccess;
+    if (acc.failed || (!acc.admin && !(acc.codes?.size))) {
+      if (this.landTries++ < 10) {
+        setTimeout(() => this.zlist.permissions().subscribe(a => { if (!(a as any).failed) { this.menuAccess = a; setMenuAccess(a as any); this.buildMenu(); } this.landOnce(); }), 1500);
+      }
+      return;
+    }
+    // the old start page that sends on to Home is still the way in (the app matrix: Trading, CRM + Projects, Accounting + HR … stayed on
+    // Home when the rights came while it was shown)
+    if (/^\/main-sidebar\/dashboard-contents\/?$/.test(url)) { return; }
+    this.landed = true;
+    let fresh = false;
+    try { fresh = sessionStorage.getItem('zeo-landed') !== '1'; sessionStorage.setItem('zeo-landed', '1'); } catch { fresh = false; }
+    if (!fresh || !/^\/main-sidebar\/home\/?$/.test(url)) { return; }
+    for (const k of LAND_ORDER) {
+      if (!this.suites.isActive(k)) { continue; }
+      // the app's own first page (as the app launcher opens it): Projects, CRM and Property list the shared Calendar / To-do first
+      const own = visibleGroups(this.menuAccess, false, k).flatMap(g => g.apps).find(x => suiteOfApp(x.app.key) === k);
+      const link = own?.link;
+      if (link) { this.suites.set(k); this.router.navigateByUrl(link); return; }
+    }
   }
   suite: AppSuite = 'hrms';
   get suiteName(): string { return SUITES.find(x => x.key === this.suite)?.label || 'HR and payroll'; }
@@ -161,7 +202,7 @@ export class MainSidebarComponent implements OnDestroy {
     const picked = takeMenuPicked();
     if (!isReportUrl(url) || picked) { dashKeep(null); }
     else if (this.currentAppKey === 'home') { dashKeep('home'); }
-    preferApp(picked ? '' : this.currentAppKey);
+    preferApp(picked ? pickedAppKey() : this.currentAppKey);   // v1.106.13 the app picked in the main menu
   }
 
   private markApp(): void {
@@ -203,8 +244,8 @@ export class MainSidebarComponent implements OnDestroy {
 
   /** A module was picked: its own menu opens, so the main menu folds (mobile: the drawer closes).
    *  v1.15.1: folding here is not saved – the user's fold / unfold choice stays for the next visit. */
-  modulePicked(): void {
-    menuPicked();   // v1.40.1
+  modulePicked(key?: string): void {
+    menuPicked(key);   // v1.40.1; v1.106.13 with the app's key
     this.hideTip();
     if (this.isMenuOpen) { this.isMenuOpen = false; this.unlockBodyScroll(); }
   }
@@ -390,7 +431,7 @@ export class MainSidebarComponent implements OnDestroy {
   ngOnInit(): void {
     setTimeout(() => sendSignInLocation(this.zHttp, environment.apiBaseUrl), 3000);   // v1.67.6 (setup) item 13: only with the person's consent
     this.restoreFold();   // v1.15.1: per-user fold / unfold choice
-    this.zlist.permissions().subscribe(a => { this.menuAccess = a; setMenuAccess(a as any); this.markApp(); this.buildMenu(); });   // v1.106.9 gap 40: the app of a shared page by the user's rights
+    this.zlist.permissions().subscribe(a => { this.menuAccess = a; setMenuAccess(a as any); this.markApp(); this.buildMenu(); this.landOnce(); });   // v1.106.9 gap 40: the app of a shared page by the user's rights
     this.selectedBranchIds = JSON.parse(
       localStorage.getItem('selectedBranchIds') || '[]'
     );

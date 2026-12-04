@@ -494,7 +494,7 @@ export class MApprovalsComponent implements OnInit {
   <div class="mmsg" *ngIf="msg">{{ msg }}</div>
   <section class="card"><div class="list">
     <div class="li" *ngFor="let r of list"><span class="ic"><span class="material-icons" aria-hidden="true">assignment</span></span>
-      <span class="tx"><b>{{ r.label }}</b><span>{{ r.summary }}</span></span>
+      <span class="tx"><b>{{ r.label }}</b><span>{{ r.summary }}</span><span *ngIf="r.why" data-m-why>{{ 'Reason' | t }}: {{ r.why }}</span></span>
       <span class="end"><span class="st" [ngClass]="key(r.status_key || r.status)">{{ lbl(r.status) | t }}</span><span>{{ d(r.date) }}</span></span></div>
     <div class="empty" *ngIf="loaded && !list.length"><span class="material-icons">assignment</span>{{ 'No requests yet.' | t }}</div>
     <div class="skel" *ngIf="!loaded"></div>

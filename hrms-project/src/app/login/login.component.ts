@@ -59,6 +59,7 @@ export class LoginComponent implements OnInit {
   cloudSignup = false;   // v1.23.0 ZEO Cloud: "Start a free trial" link
 
   ngOnInit(): void {
+    try { sessionStorage.removeItem('zeo-landed'); } catch { /* storage blocked */ }   // v1.106.13 a new sign-in opens the company's main app
     try {   // v1.23.0: e-mail from the sign-up page, and the sign-up link when this server runs ZEO Cloud
       const qp = new URLSearchParams(window.location.search);
       const u = qp.get('u');
@@ -210,6 +211,14 @@ togglePassword() {
                 this.step = 4;
                 return;
               }
+              if (response?.two_factor === 'email') {   // v1.106.13 the server asks for the e-mail code itself (no tokens before it)
+                this.isLoading = false;
+                this.challenge = response.challenge; this.userId = response.user_id; this.otp = ''; this.error = '';
+                this.otpWhy = Array.isArray(response?.otp_why) ? response.otp_why : this.otpWhy;
+                this.notice = this.otpWhyText();
+                this.step = 2;
+                return;
+              }
               if (response?.first_check) {   // v1.62.0 the company default password: one more check at the first sign-in
                 this.isLoading = false;
                 this.challenge = response.challenge; this.userId = response.user_id; this.eid4 = ''; this.dob = ''; this.error = ''; this.notice = '';
@@ -316,7 +325,7 @@ togglePassword() {
 
     if (!this.userId) return;
   
-    const body = { user_id: this.userId };
+    const body = { user_id: this.userId, challenge: this.challenge };   // v1.106.13 the code is sent only after the password step
   
     this.http.post(`${this.apiUrl}/users/send-otp/`, body)
       .subscribe(
@@ -348,7 +357,8 @@ togglePassword() {
 
     const body = {
       user_id: this.userId,
-      otp: this.otp
+      otp: this.otp,
+      challenge: this.challenge   // v1.106.13
     };
   
     this.http.post(`${this.apiUrl}/users/verify-otp/`, body)

@@ -2025,7 +2025,7 @@ deleteSalarySrt(id: number): Observable<any> {
 
 
   getDesignationsPermission(selectedSchema: string): Observable<any> {
-    const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}`;
+    const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}&own=1`;
 
     // Fetch employees from the API
     return this.http.get(apiUrl);
@@ -2700,25 +2700,6 @@ deleteSalarySrt(id: number): Observable<any> {
   }
 
 
-  getEmpSkills(employeeId: number): Observable<any> {
-    // return this.http.get<any>(`http://localhost:8000/api/Employee/${employeeId}/emp_family/`);
-
-    // const url = `${this.baseUrl}/Employee/${employeeId}/emp_family/`;
-    // return this.http.get(url);
-
-
-    const selectedSchema = localStorage.getItem('selectedSchema');
-    if (!selectedSchema) {
-      console.error('No schema selected.');
-      return throwError('No schema selected.'); // Return an error observable if no schema is selected
-    }
-
-    const apiUrl = `${environment.apiBaseUrl}/employee/api/Employee/${employeeId}/EmployeeSkill/?schema=${selectedSchema}`;
-
-    return this.http.get(apiUrl);
-  }
-
-
   getempLangaugeSkill(employeeId: number): Observable<any> {
 
 
@@ -3042,17 +3023,6 @@ getSalaryRevisions(
     const apiUrl = `${this.apiUrl}/employee/api/Employee/${employeeId}/emp_leave/?schema=${selectedSchema}`;
 
     return this.http.get(apiUrl);
-  }
-
-
-  getProfilePicture(employeeId: number): Observable<Blob> {
-    const selectedSchema = localStorage.getItem('selectedSchema');
-    if (!selectedSchema) {
-      console.error('No schema selected.');
-      return throwError('No schema selected.'); // Return an error observable if no schema is selected
-    }
-    const url = `${this.apiUrl}/employee/api/Employee/${employeeId}/profile-picture/?schema=${selectedSchema}`;
-    return this.http.get(url, { responseType: 'blob' });
   }
 
 
@@ -4302,12 +4272,6 @@ registerEmployeeAttendenceCheckInNew(data: FormData): Observable<any> {
         return throwError(error);
       })
     );
-  }
-
-
-  // employee.service.ts
-  getLoggedInEmployee() {
-    return this.http.get<{ employee_id: number; emp_code: string }>('/api/employee/by_user');
   }
 
 
@@ -7018,12 +6982,6 @@ getDocumentsByFolder(folderId: number): Observable<any> {
       console.error('Error fetching folder documents:', error);
       return throwError(() => error);
     })
-  );
-}
-
-getDelegationDetails(schema: string) {
-  return this.http.get(
-    `${environment.apiBaseUrl}/employee/api/delegations/?schema=${schema}`
   );
 }
 

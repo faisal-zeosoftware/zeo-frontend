@@ -15,11 +15,6 @@ export class ApiService {
   private apiUrls = `${environment.apiBaseUrl}/employee/api/emp-report/select_employee_fields/`;
 
   constructor(private http: HttpClient,private https:HttpClient,private sanitizer: DomSanitizer) { }
-
-  getData(filters: string[]): Observable<any> {
-    const url = `${this.apiUrl}/data?filters=${filters.join(',')}`;
-    return this.http.get<any>(url);
-  }
   downloadExcel(reportId: number): Observable<HttpResponse<Blob>> {
     const url = `${this.baseUrl}generate_excel/`;
     const params = new HttpParams().set('report_id', reportId.toString());

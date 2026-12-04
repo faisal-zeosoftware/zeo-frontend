@@ -73,7 +73,7 @@ getBranchess(selectedSchema: string): Observable<any> {
   }
 
 getDesignationsPermission(selectedSchema: string): Observable<any> {
-  const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}`;
+  const apiUrl = `${this.apiUrl}/organisation/api/permissions/?schema=${selectedSchema}&own=1`;
 
   // Fetch employees from the API
   return this.http.get(apiUrl);

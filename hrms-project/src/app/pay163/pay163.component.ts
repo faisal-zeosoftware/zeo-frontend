@@ -65,6 +65,15 @@ const TABS = [
   { key: 'split-import', label: 'Salary split import', icon: 'upload_file' },
 ];
 
+/** v1.106.13 (QA 2/16) a file of the API downloaded with the user's sign-in (a new tab has none: 401) */
+async function dlBlob(http: HttpClient, url: string, fallback: string): Promise<void> {
+  const r = await firstValueFrom(http.get(url, { responseType: 'blob', observe: 'response' }));
+  const name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || fallback;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(r.body as Blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
 @Component({
   selector: 'app-pay163',
   standalone: true,
@@ -540,7 +549,8 @@ export class Pay163Component implements OnInit {
       : T('Applied: {0} rows saved, {1} rows with errors not saved.', [i.applied, i.errors]);
   }
   pick(ev: any): void { this.file = ev?.target?.files?.[0] || null; this.imp = null; this.cd.detectChanges(); }
-  template(): void { window.open(this.url((this.tab === 'rec-import' ? REC : SPL) + 'import/template/'), '_blank'); }
+  // v1.106.13 (QA 2/16) the template opened in a new tab without the sign-in: "Authentication credentials were not provided" (401)
+  async template(): Promise<void> { await dlBlob(this.http, this.url((this.tab === 'rec-import' ? REC : SPL) + 'import/template/'), 'import-template.xlsx'); }
   async runImport(apply: boolean): Promise<void> {
     if (!this.file) { return; }
     if (apply && !(await zConfirm(T('Save {0} rows?', [this.imp?.ok || 0])))) { return; }

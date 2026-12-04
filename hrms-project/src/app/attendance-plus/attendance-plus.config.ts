@@ -130,10 +130,13 @@ export const DEVICE_PAGE: PageConfig = {
   title: 'Attendance devices', itemName: 'Device', endpoint: AP_API + 'devices/', model: 'attendance',
   intro: 'ZKTeco devices push punches to <server>/iclock/cdata (ADMS / cloud server setting: server address and port only). '
     + 'Other devices post JSON to /attendance-plus/api/device/push/?schema=<company> with the header X-Device-Key. '
-    + 'The device user number (PIN) is matched to the employee through Employee machine mapping, else the employee code. Repeated pushes never duplicate punches.',
+    + 'The device user number (PIN) is matched to the employee through Employee machine mapping, else the employee code. Repeated pushes never duplicate punches. '
+    + 'A punch of a PIN no employee has yet is kept (Waiting) and saved as soon as the mapping or the employee is added.',
   columns: [
     { key: 'name', label: 'Device' }, { key: 'serial_number', label: 'Serial number' }, { key: 'device_type', label: 'Type', type: 'tag', tagColors: { zkteco: 'blue', other: 'grey' } },
-    { key: 'branch_display', label: 'Branch' }, { key: 'last_seen', label: 'Last seen', type: 'datetime' }, { key: 'punches_received', label: 'Punches', type: 'number' }, ACTIVE,
+    { key: 'branch_display', label: 'Branch' }, { key: 'last_seen', label: 'Last seen', type: 'datetime' }, { key: 'punches_received', label: 'Punches', type: 'number' },
+    // v1.106.13 (QA 7/16) punches of a PIN no employee has yet – kept and saved when the employee or the machine mapping is added
+    { key: 'waiting', label: 'Waiting (PIN not known)', type: 'number' }, ACTIVE,
   ],
   fields: [
     { key: 'name', label: 'Name', type: 'text', required: true, width: 6 },

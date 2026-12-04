@@ -85,7 +85,7 @@ margin-right: 10px;
 
 .comapny_section p{
     text-align: center;
-    color: grey;
+    color: #636a7e;
 }
 
 .com_list .mat-icon{
@@ -111,16 +111,16 @@ margin-right: 10px;
 
 .user_list_Sec h2{
     font-size: 12px;
-    color: grey
+    color: #636a7e
 }
 .user_list_Sec .mat-icon{
-    color: grey;
+    color: #636a7e;
     height: 17px;
     
 }
 
 .user_img_sec .mat-icon{
-    color: grey;
+    color: #636a7e;
 
     height: 35px;
     font-size: 35px;
@@ -163,7 +163,7 @@ margin-right: 10px;
 
 .user_lis_name h2 {
     font-size: 12px;
-    color: grey;
+    color: #636a7e;
   
     font-weight: 500;
     text-transform: capitalize;
@@ -221,7 +221,7 @@ margin-right: 10px;
 }
 .user_full_details_sec h2{
     font-size: 13px;
-    color: grey;
+    color: #636a7e;
     margin-bottom: 25px;
     
 

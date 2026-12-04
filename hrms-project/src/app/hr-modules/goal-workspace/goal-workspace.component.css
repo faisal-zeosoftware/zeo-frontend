@@ -8,7 +8,7 @@
 .gw-list { background: #fff; border-radius: 10px; padding: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.07); align-self: start; max-height: 78vh; overflow: auto; }
 .gw-item { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
 .gw-item:hover { background: #f6f5ff; } .gw-item.on { background: #ebe8ff; }
-.muted { color: #7b8199; font-size: 12px; }
+.muted { color: #5f6679; font-size: 12px; }
 .gw-card { background: #fff; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.07); margin-bottom: 12px; }
 .gw-card h4 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
 .gw-card-head { display: flex; justify-content: space-between; align-items: center; }
@@ -21,7 +21,7 @@
 @media (max-width: 900px) { .gw-scores { grid-template-columns: repeat(2, 1fr); } }
 .gw-stat { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); display: flex; flex-direction: column; }
 .gw-stat span { font-size: 11px; color: #6b7185; text-transform: uppercase; } .gw-stat b { font-size: 19px; } .gw-stat b.bad { color: #b3263a; }
-.gw-stat small { color: #7b8199; font-size: 11px; }
+.gw-stat small { color: #5f6679; font-size: 11px; }
 .gw-num { width: 70px; display: inline-block; padding: 2px 6px; height: 28px; }
 .gw-sel { width: auto; display: inline-block; padding: 2px 6px; height: 28px; font-size: 12px; }
 .gw-txt { margin-top: 4px; height: 28px; font-size: 12px; }
