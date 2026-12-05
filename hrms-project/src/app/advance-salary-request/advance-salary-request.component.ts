@@ -871,7 +871,7 @@ this.employeeService.updatepayrolladvSalary(this.editAsset.id, this.editAsset).s
   window.location.reload();
 },
 (error) => {
-  console.error('Error updating Adv Salary Requset:', error);
+  console.error('Error updating advance salary request:', error);
 
   let errorMsg = 'Update failed';
 

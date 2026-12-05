@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { SettingsHomeComponent } from './settings-home.component';
 
 /**
  * v1.15.1 – Settings home. Add `...SETTINGS_HOME_ROUTES` as the FIRST entries of the `settings` route's children
@@ -7,5 +6,5 @@ import { SettingsHomeComponent } from './settings-home.component';
  */
 export const SETTINGS_HOME_ROUTES: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
-  { path: 'home', component: SettingsHomeComponent, data: { title: 'Settings' } },
+  { path: 'home', loadComponent: () => import('./settings-home.component').then(m => m.SettingsHomeComponent), data: { title: 'Settings' } },
 ];

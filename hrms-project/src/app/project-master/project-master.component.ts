@@ -477,7 +477,7 @@ nextPage(): void {
     console.log('schemastore', selectedSchema)
     // Check if selectedSchema is available
     if (selectedSchema) {
-      this.employeeService.getemployees(selectedSchema).subscribe(
+      this.employeeService.getemployees(selectedSchema, true).subscribe(
         (result: any) => {
           // ✅ Filter employees: show only those who are active or not marked inactive
           this.Employees = result.filter(

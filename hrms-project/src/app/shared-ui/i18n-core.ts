@@ -330,7 +330,8 @@ export class DomTranslator {
   private root: HTMLElement | null = null;
   readonly stats: TranslatorStats = { texts: 0, attrs: 0, batches: 0, lastMs: 0, maxMs: 0, totalMs: 0 };
 
-  constructor(private translate: (s: string) => string | null = lookup) {}
+  /** v1.106.16 accept: only texts whose element it accepts (the English Title Case translator: captions only) */
+  constructor(private translate: (s: string) => string | null = lookup, private accept?: (el: Element) => boolean) {}
 
   get running(): boolean { return !!this.obs; }
 
@@ -481,6 +482,7 @@ export class DomTranslator {
   private text(n: Text, force: boolean): void {
     const data = n.data;
     if (!data || data.length > 2000) { return; }
+    if (this.accept && !(n.parentElement && this.accept(n.parentElement))) { return; }
     const rec = this.texts.get(n);
     if (rec && rec.tr === data) {
       if (!force) { return; }               // our own change
@@ -516,6 +518,7 @@ export class DomTranslator {
     }
     const v = el.getAttribute(a);
     if (!v) { return; }
+    if (this.accept && a === 'title' && !this.accept(el)) { return; }   // v1.106.16 a tooltip of data (a long value in full) is left as it is
     let recs = this.attrs.get(el);
     const rec = recs?.[a];
     if (rec && rec.tr === v) {

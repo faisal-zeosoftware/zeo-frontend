@@ -7,6 +7,7 @@
  * keyed by the control's name (`name:leave_type`), else by the label text (`label:Start date`); the designer's extra fields are
  * `extra:<field name>`. The saved layout is re-applied whenever the form is (re)rendered.
  */
+import { i18nOriginal } from './i18n-core';   // v1.106.16
 import { Injectable, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -144,15 +145,17 @@ export class ZFormArrangerService {
     // v1.105.2 a z-form field: its caption only (not the texts of its chips, buttons and hints)
     if (b.matches('.zf-f')) {
       const cap = b.querySelector<HTMLElement>(':scope > .zf-l');
-      const t = (cap?.textContent || '').replace(/\s+/g, ' ').trim();
+      const t = (i18nOriginal(cap) || '').replace(/\s+/g, ' ').trim();   // v1.106.16 the code's words (not the Title Case / translation on screen)
       if (t) { return raw ? t : t.replace(/\*/g, '').trim(); }
     }
     let lab = b.matches('label') ? b : b.querySelector<HTMLElement>('label, .zf-label, mat-label');
     if (lab && lab.closest('.zfa-handle')) { lab = null; }
     if (!lab || !(lab.textContent || '').trim()) { lab = b.querySelector<HTMLElement>('mat-checkbox, mat-radio-group, .ck, .form-check') || lab; }
     if (!lab) { return ''; }
-    let own = ''; lab.childNodes.forEach(n => { if (n.nodeType === 3) { own += n.textContent; } else if ((n as HTMLElement).matches && !(n as HTMLElement).matches(CONTROL + ', .zfa-handle')) { own += (n as HTMLElement).textContent; } });
-    const t = (own.trim() ? own : lab.textContent || '').replace(/\s+/g, ' ').trim();
+    // v1.106.16 (QA 2/16) the label as the code wrote it: the saved layout of a form is keyed by it, and the screen shows it in Title
+    // Case (or translated) – "Date of Birth" would not have found the layout saved for "Date of birth"
+    const own = i18nOriginal(lab, CONTROL + ', .zfa-handle');
+    const t = (own.trim() ? own : i18nOriginal(lab) || lab.textContent || '').replace(/\s+/g, ' ').trim();
     return raw ? t : t.replace(/\*/g, '').trim();
   }
 

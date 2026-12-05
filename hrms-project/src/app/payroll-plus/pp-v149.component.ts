@@ -1,3 +1,4 @@
+import { packLang } from '../shared-ui/i18n-core';   // v1.106.16 month names in the user's language
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zLocalMonth } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 /**
@@ -78,7 +79,7 @@ export class ProvisionsComponent implements OnInit {
   // v1.62.0 talent-ops: the month as "September 2026" (a native month field showed 2026-09)
   monthOpts: string[][] = (() => { const o: string[][] = []; const t = new Date(); t.setDate(1);
     for (let i = 0; i < 18; i++) { const d = new Date(t.getFullYear(), t.getMonth() - i, 1);
-      o.push([`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })]); }
+      o.push([`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, d.toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' })]); }
     return o; })();
   constructor(http: HttpClient, rec: ZRecordService, private cd: ChangeDetectorRef) { this.api = new Api(http, rec); }
   async ngOnInit(): Promise<void> { await this.load(); if (this.runs.length) { await this.open(this.runs[0].id); } }

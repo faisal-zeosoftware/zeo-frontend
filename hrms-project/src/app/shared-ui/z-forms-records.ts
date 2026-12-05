@@ -107,7 +107,7 @@ export const FOLDER_EDIT_FORM: ZFormConfig = {
   toBody: v => ({ name: String(v.name || '').trim() }),
 };
 
-/** v1.62.10 (item 168): a file of a document-library folder (the old "Uplaod file" pop-up) */
+/** v1.62.10 (item 168): a file of a document-library folder (the old "Upload file" pop-up) */
 export function folderFileForm(folderId: number): ZFormConfig {
   return {
     thing: 'file', endpoint: '/organisation/api/documents/', heading: 'Upload a file', action: 'Upload',

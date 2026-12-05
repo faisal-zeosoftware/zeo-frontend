@@ -264,7 +264,7 @@ export class EmployeeAttendanceComponent {
 
 
   LoadEmployee(selectedSchema: string): void {
-    this.leaveService.getEmployee(selectedSchema).subscribe(
+    this.leaveService.getEmployee(selectedSchema, true).subscribe(
       (data: any) => {
         // Filter only approved leave requests
         this.Employees = data;

@@ -74,11 +74,11 @@ export class CatogaryEditComponent {
   //   this.categoryService.getcatogary().subscribe(
   //     (result: any) => {
   //       this.Catogaries = result;
-  //       console.log(' fetching catogeries:');
+  //       console.log(' fetching categories:');
 
   //     },
   //     (error) => {
-  //       console.error('Error fetching catogeries:', error);
+  //       console.error('Error fetching categories:', error);
   //     }
   //   );
   // }

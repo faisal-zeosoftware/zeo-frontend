@@ -698,7 +698,7 @@
                         <div class="col-md-3" *zIfOrg="'employee_categories'"><!-- v1.12.0: hidden when employee categories are off -->
 
                           <div class="d-flex align-items-center mt-2">
-                            <strong>Categary</strong>
+                            <strong>Category</strong>
                           </div>
                           <small class="text-center">{{ employeesec.emp_ctgry_id }}</small>
                         </div>
@@ -1261,7 +1261,7 @@
                     <div class="col-md-3">
                       <div class="d-flex align-items-center">
 
-                        <strong> Total Experiance</strong>
+                        <strong> Total Experience</strong>
                       </div>
                       <small class="text-center">{{ Jobhistory.emp_jh_years_experiance }} </small>
                     </div>
@@ -1992,7 +1992,7 @@
                   
                   <tr class="tbodytext" *ngFor="let assetreq of employeesec.assets_requests; let i = index">
                     <td data-label="No">{{ i + 1 }}</td>
-                    <td data-label="Documnet Number">{{ assetreq.document_number }}</td>
+                    <td data-label="Document Number">{{ assetreq.document_number }}</td>
                     <td data-label="Asset type">{{ assetreq.asset_type }}</td>
                     <td data-label="Reason">{{ assetreq.reason }}</td>
                     <td data-label="Requested Asset">{{ assetreq.requested_asset }}</td>
@@ -2842,8 +2842,8 @@
 
        <div class="white-outer-sec d-flex justify-content-between align-items-center">
        <h3 class="mb-0">Late in early out request</h3>
-      <button class="btn btn-success btn-sm" (click)="toggleLinEoutForm()" title="Add LateIn EarlyOut Request">
-      <i class="fa" [ngClass]="isLinEoutFormOpen ? 'fa-minus' : 'fa-plus'"></i>{{ isLinEoutFormOpen ? ' Close Form' : ' Latein EarlyOut Request' }}
+      <button class="btn btn-success btn-sm" (click)="toggleLinEoutForm()" title="Add Late In / Early Out Request">
+      <i class="fa" [ngClass]="isLinEoutFormOpen ? 'fa-minus' : 'fa-plus'"></i>{{ isLinEoutFormOpen ? ' Close Form' : ' Late In / Early Out Request' }}
     </button>
   </div>
 

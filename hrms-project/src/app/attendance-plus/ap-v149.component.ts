@@ -1,3 +1,4 @@
+import { packLang } from '../shared-ui/i18n-core';   // v1.106.16 month names in the user's language
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
@@ -170,7 +171,7 @@ export class ApPhotosComponent implements OnInit {
 export class OtBreakdownComponent implements OnChanges {
   @Input() year = 0; @Input() month = 0; @Input() employee: number | null = null;
   api: ApApi; d: any = null;
-  get label(): string { return new Date(this.year, this.month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
+  get label(): string { return new Date(this.year, this.month - 1, 1).toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }); }
   constructor(http: HttpClient, rec: ZRecordService, private cd: ChangeDetectorRef) { this.api = new ApApi(http, rec); }
   async ngOnChanges(): Promise<void> {
     if (!this.year || !this.month) { return; }

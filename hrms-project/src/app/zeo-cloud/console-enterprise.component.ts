@@ -17,7 +17,7 @@ const API = () => `${environment.apiBaseUrl}/licence/api/console`;
   imports: [CommonModule, FormsModule, ...I18N_UI],
   styleUrls: ['../leave-policy/leave-policy.css', './cloud.css', './console.css'],
   template: `
-  <div class="zk-head"><h1>{{ 'Enterprise' | t }}</h1></div>
+  <h1 class="cc-h1">{{ 'Enterprise' | t }}</h1>   <!-- v1.106.16 (console QA) the same heading as the other console pages -->
   <p class="zk-note">{{ 'Enterprise runs on the client\\'s own servers. Clients ask for it here (sign-up page or Settings → Subscription); Adept answers and issues a signed licence file for the installation ID shown in the client\\'s Settings → Licence.' | t }}</p>
   <div class="lp-msg" [class.err]="bad" *ngIf="msg" role="status">{{ msg }}</div>
   <div class="lp-msg err" *ngIf="keys && !keys.can_sign" role="alert">{{ 'Licences cannot be signed on this server:' | t }} {{ keys.problem }}</div>
@@ -44,7 +44,7 @@ const API = () => `${environment.apiBaseUrl}/licence/api/console`;
   <div class="zk-card"><h2>{{ 'Licences issued' | t }}</h2><div class="zk-scroll"><table class="zk-table">
     <tr><th>{{ 'Client' | t }}</th><th>{{ 'Installation' | t }}</th><th>{{ 'Valid' | t }}</th><th>{{ 'Limits' | t }}</th><th>{{ 'Apps' | t }}</th><th>{{ 'Issued' | t }}</th><th></th></tr>
     <tr *ngFor="let x of licences"><td>{{ x.client }}<small>{{ x.licence_id }}</small></td><td><code class="cc-id">{{ x.installation_id }}</code></td>
-      <td class="cc-nw">{{ x.valid_from }}<small>– {{ x.valid_until }}</small></td><td>{{ limitsText(x.limits) }}</td><td>{{ appsText(x.apps) }}{{ x.features.includes('group') ? ' · ' + ('group' | t) : '' }}</td>
+      <td class="cc-nw">{{ x.valid_from | date:'dd/MM/yyyy' }}<small>– {{ x.valid_until | date:'dd/MM/yyyy' }}</small></td><td>{{ limitsText(x.limits) }}</td><td>{{ appsText(x.apps) }}{{ x.features.includes('group') ? ' · ' + ('group' | t) : '' }}</td>
       <td>{{ x.issued_at | date:'dd/MM/yyyy' }}<small>{{ x.issued_by }}</small></td>
       <td><button type="button" class="lp-btn" (click)="download(x)">{{ 'Download' | t }}</button> <button type="button" class="lp-btn" (click)="renew(x)">{{ 'Renew' | t }}</button></td></tr>
     <tr *ngIf="!licences.length"><td colspan="7" class="zk-note">{{ 'No licences yet.' | t }}</td></tr>
@@ -56,7 +56,7 @@ const API = () => `${environment.apiBaseUrl}/licence/api/console`;
       <td>{{ r.name }}<small><a [href]="'mailto:' + r.email">{{ r.email }}</a> {{ r.phone }}</small></td>
       <td>{{ r.employees || '–' }} {{ 'employees' | t }}<small>{{ r.companies || '–' }} {{ 'companies' | t }}</small></td>
       <td class="cc-msg">{{ r.message }}</td>
-      <td><select [(ngModel)]="r.state" (ngModelChange)="saveReq(r)"><option value="new">{{ 'New' | t }}</option><option value="contacted">{{ 'Contacted' | t }}</option><option value="licensed">{{ 'Licence issued' | t }}</option><option value="closed">{{ 'Closed' | t }}</option></select></td>
+      <td><select class="zk-in" [(ngModel)]="r.state" (ngModelChange)="saveReq(r)" [attr.aria-label]="'Status' | t"><option value="new">{{ 'New' | t }}</option><option value="contacted">{{ 'Contacted' | t }}</option><option value="licensed">{{ 'Licence issued' | t }}</option><option value="closed">{{ 'Closed' | t }}</option></select></td>
       <td><button type="button" class="lp-btn" (click)="fromRequest(r)">{{ 'Issue licence' | t }}</button></td></tr>
     <tr *ngIf="!requests.length"><td colspan="7" class="zk-note">{{ 'No requests yet.' | t }}</td></tr>
   </table></div></div>`,
@@ -76,7 +76,11 @@ export class ZConsoleEnterpriseComponent implements OnInit {
     this.http.get<any>(`${API()}/licences/`).subscribe({ next: r => { this.keys = r; this.apps = r.apps || []; this.licences = r.licences || []; this.cd.markForCheck(); } });
     this.http.get<any>(`${API()}/requests/`).subscribe({ next: r => { this.requests = r.requests || []; this.cd.markForCheck(); } });
   }
-  appName(a: string): string { return ({ hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' } as any)[a] || a; }
+  appName(a: string): string {   // v1.106.16 (console QA) every licensed app by its name (the newer apps showed their keys)
+    return T(({ hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE', assets: 'Asset Management',
+      inventory: 'Inventory', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', manufacturing: 'Manufacturing', pos: 'POS', garage: 'Garage',
+      jobcosting: 'Job Costing', documents: 'Documents' } as any)[a] || a);
+  }
   appsText(a: string[]): string { return (a || []).map(x => this.appName(x)).join(', '); }
   limitsText(l: any): string {
     const p = ['companies', 'employees', 'users'].filter(k => l?.[k]).map(k => `${l[k]} ${T(k)}`);

@@ -368,7 +368,7 @@ export class CountryService {
       return this.http.post(apiUrl, companyData, { headers }).pipe(
         catchError((error) => {
           // Handle errors here (you can log, show a user-friendly message, etc.)
-          console.error('Error during Document Rquest type registration:', error);
+          console.error('Error during document request type registration:', error);
           return throwError(error);
   
         })
@@ -819,7 +819,7 @@ RegisterLateInEarlyOutApproverLevel(data: any): Observable<any> {
 
   return this.http.post(apiUrl, data).pipe(
     catchError((error) => {
-      console.error('Error during LateIn EarlyOut:', error);
+      console.error('Error during late in / early out:', error);
       return throwError(() => error);
     })
   );

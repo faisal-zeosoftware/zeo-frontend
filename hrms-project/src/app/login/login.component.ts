@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { HttpClient } from '@angular/common/http';
@@ -20,7 +20,20 @@ import { i18nT } from '../shared-ui/i18n-core';
   styleUrl: './login.component.css',
   providers: [UserService]
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, AfterViewChecked {
+  // v1.106.16 (QA 2/16, keyboard) the field of each step gets the focus when the step appears ("Enter the code": the code could be typed
+  // at once). `autofocus` works only when the page loads, not on a field shown later
+  private host = inject(ElementRef);
+  private focusedStep: any = null;
+  ngAfterViewChecked(): void {
+    const st = (this as any).step;
+    if (st === this.focusedStep) { return; }
+    this.focusedStep = st;
+    setTimeout(() => {
+      const el = (this.host.nativeElement as HTMLElement).querySelector('[autofocus]') as HTMLElement | null;
+      if (el && document.activeElement !== el && el.offsetParent !== null) { el.focus(); }
+    });
+  }
 
   domainCompany = '';   // v1.67.26 custom domain
   private apiUrl = `${environment.apiBaseUrl}`; // Use the correct `apiBaseUrl` for live and local

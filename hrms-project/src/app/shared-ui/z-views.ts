@@ -1,4 +1,5 @@
 import { zLocalMonth } from './z-dates';   // v1.70.6 local calendar day (was the UTC day)
+import { i18nT } from './i18n-core';   // v1.106.16 (QA 11) the pivot's lists in the user's language
 /**
  * Kanban, Calendar, Graph and Pivot views for any list (the table stays the List view).
  * They use the rows and columns the list bar already read from the table, after search and filters,
@@ -65,8 +66,8 @@ export function defaults(cols: VCol[], st: ViewState): ViewState {
 }
 
 function colOptions(cols: VCol[], sel: number | undefined, filter: (c: VCol) => boolean, none?: string): string {
-  return (none ? `<option value="-1"${sel === -1 || sel === undefined ? ' selected' : ''}>${esc(none)}</option>` : '') +
-    cols.filter(filter).map(c => `<option value="${c.idx}"${c.idx === sel ? ' selected' : ''}>${esc(c.label)}${c.kind === 'date' ? ' (month)' : ''}</option>`).join('');
+  return (none ? `<option value="-1"${sel === -1 || sel === undefined ? ' selected' : ''}>${esc(i18nT(none))}</option>` : '') +
+    cols.filter(filter).map(c => `<option value="${c.idx}"${c.idx === sel ? ' selected' : ''}>${esc(i18nT(c.label))}${c.kind === 'date' ? ' ' + esc(i18nT('(month)')) : ''}</option>`).join('');
 }
 
 function keyOf(r: VRow, c: VCol | undefined): string {
@@ -187,7 +188,7 @@ export function graphHtml(cols: VCol[], rows: VRow[], st: ViewState): string {
   const y = (v: number) => T + (H - T - B) * (1 - v / max);
   const ticks: number[] = []; for (let t = 0; t <= max + 1e-9; t += step) { ticks.push(t); }
   const label = (k: string) => by?.kind === 'date' ? monthName(k) : k;
-  const what = measure ? `Total ${measure.label}` : 'Number of records';
+  const what = measure ? i18nT('Total {0}', [i18nT(measure.label)]) : i18nT('Number of records');   // v1.106.16 (QA 11)
   let marks = '';
   if (st.graphType === 'line' && data.length > 1) {
     const pts = data.map((d, i) => `${L + bw * i + bw / 2},${y(d[1])}`).join(' ');

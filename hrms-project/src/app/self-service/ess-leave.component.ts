@@ -180,7 +180,7 @@ export class EssLeaveComponent implements OnInit {
     this.loading = true;
     try {
       // v1.62.11 (item 95): a user without the right to list leave requests (403) still gets the balance and the leave types to apply
-      const [list, bal]: any[] = await Promise.all([this.api.get('/calendars/api/emp-leave-request/').catch((e: any) => { if (e?.status === 403) { return []; } throw e; }),
+      const [list, bal]: any[] = await Promise.all([this.api.get('/calendars/api/emp-leave-request/?lite=1').catch((e: any) => { if (e?.status === 403) { return []; } throw e; }),
         this.api.get(`/employee/api/Employee/${this.empId}/leave_balance/`)]);
       const rows = Array.isArray(list) ? list : list.results || [];
       this.rows = rows.filter((r: any) => !this.empCode || r.employee === this.empCode).sort((a: any, b: any) => (b.start_date || '').localeCompare(a.start_date || ''));

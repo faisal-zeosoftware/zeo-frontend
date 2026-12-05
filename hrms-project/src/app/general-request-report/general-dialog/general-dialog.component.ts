@@ -774,7 +774,7 @@ groupData(): void {
  
      // Convert grouped data to Excel-compatible format
      const worksheetData: any[][] = [];
-     const title = 'Genearal Master Custom Report';
+     const title = 'General Master Custom Report';
      worksheetData.push([title]);
  
      // Add headers row

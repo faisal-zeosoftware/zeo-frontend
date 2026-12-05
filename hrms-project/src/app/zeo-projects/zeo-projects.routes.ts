@@ -1,84 +1,69 @@
 import { Routes } from '@angular/router';
-import { ZpShellComponent } from './zp-shell.component';
-import { ZpDashboardComponent } from './zp-dashboard.component';
 import { ZpTicketsComponent } from './zp-tickets.component';
-import { ZpTicketComponent } from './zp-ticket.component';
-import { ZpCustomerComponent, ZpCustomersComponent } from './zp-customers.component';
-import { ZpContractComponent, ZpContractsComponent } from './zp-contracts.component';
-import { ZpCollectionsComponent } from './zp-billing.component';
-import { ZpCollectionPlannerComponent, ZpSupportPlannerComponent } from './zp-planners.component';
 import { ZpServiceKpiComponent, ZpVanStockComponent } from './zp-field.component';   // v1.67.14
-import { ZpDevRequestsComponent, ZpHelpdeskComponent, ZpMyWorkComponent, ZpWorklogsComponent } from './zp-work.component';
-import { ZpProjectComponent, ZpProjectsComponent } from './zp-projects.component';
-import { ZpSetupComponent } from './zp-setup.component';
-import { ZpReportsComponent } from './zp-reports.component';
 import { ZpEquipmentComponent, ZpEquipmentPageComponent, ZpServiceSetupComponent, ZpSitesComponent } from './zp-service.component';   // v1.67.13 (service)
 import { ZpPlansPageComponent } from './zp-plans.component';
-import {
-  PortalAccountComponent, PortalApprovalsComponent, PortalContractsComponent, PortalInvoicesComponent, PortalLoginComponent,
-  PortalProjectsComponent, PortalShellComponent, PortalTicketComponent, PortalTicketsComponent,
-} from './portal/portal.component';
 
 /** v1.14.0 Projects – add `...ZEO_PROJECTS_ROUTES` to HR_MODULE_ROUTES (main-sidebar children): /main-sidebar/zeo-projects/<page>.
  *  The module menu comes from shared-ui/menu-config.ts (app "projects"). */
 export const ZEO_PROJECTS_ROUTES: Routes = [
   {
     path: 'zeo-projects',
-    component: ZpShellComponent,
+    loadComponent: () => import('./zp-shell.component').then(m => m.ZpShellComponent),
     children: [
       { path: '', redirectTo: 'my-work', pathMatch: 'full' },
-      { path: 'my-work', component: ZpMyWorkComponent },
-      { path: 'helpdesk', component: ZpHelpdeskComponent },
-      { path: 'dashboard', component: ZpDashboardComponent },
+      { path: 'my-work', loadComponent: () => import('./zp-work.component').then(m => m.ZpMyWorkComponent) },
+      { path: 'helpdesk', loadComponent: () => import('./zp-work.component').then(m => m.ZpHelpdeskComponent) },
+      { path: 'dashboard', loadComponent: () => import('./zp-dashboard.component').then(m => m.ZpDashboardComponent) },
       { path: 'tickets', component: ZpTicketsComponent },
-      { path: 'tickets/:id', component: ZpTicketComponent },
-      { path: 'dev-requests', component: ZpDevRequestsComponent },
-      { path: 'dev-requests/:id', component: ZpDevRequestsComponent },
-      { path: 'worklogs', component: ZpWorklogsComponent },
-      { path: 'customers', component: ZpCustomersComponent },
-      { path: 'customers/:id', component: ZpCustomerComponent },
+      { path: 'tickets/:id', loadComponent: () => import('./zp-ticket.component').then(m => m.ZpTicketComponent) },
+      { path: 'dev-requests', loadComponent: () => import('./zp-work.component').then(m => m.ZpDevRequestsComponent) },
+      { path: 'dev-requests/:id', loadComponent: () => import('./zp-work.component').then(m => m.ZpDevRequestsComponent) },
+      { path: 'worklogs', loadComponent: () => import('./zp-work.component').then(m => m.ZpWorklogsComponent) },
+      { path: 'customers', loadComponent: () => import('./zp-customers.component').then(m => m.ZpCustomersComponent) },
+      { path: 'customers/:id', loadComponent: () => import('./zp-customers.component').then(m => m.ZpCustomerComponent) },
       { path: 'sites', component: ZpSitesComponent },                 // v1.67.13 (service)
       { path: 'equipment', component: ZpEquipmentComponent },
       { path: 'equipment/:id', component: ZpEquipmentPageComponent },
       { path: 'industry-packs', component: ZpServiceSetupComponent, data: { tab: 'industries' } },
       { path: 'equipment-categories', component: ZpServiceSetupComponent, data: { tab: 'categories' } },
       { path: 'amc-types', component: ZpServiceSetupComponent, data: { tab: 'types' } },
-      { path: 'contracts', component: ZpContractsComponent },
-      { path: 'contracts/:id', component: ZpContractComponent },
-      { path: 'renewals', component: ZpContractsComponent, data: { view: 'renewals' } },
-      { path: 'billing', component: ZpCollectionsComponent },
-      { path: 'collection-planner', component: ZpCollectionPlannerComponent },   // v1.67.13 (collections)
-      { path: 'support-planner', component: ZpSupportPlannerComponent },   // v1.67.13 (support planner)
-      { path: 'my-support-jobs', component: ZpSupportPlannerComponent, data: { mine: true } },   // v1.67.13 (billing) – was ZpBillingComponent
+      { path: 'contracts', loadComponent: () => import('./zp-contracts.component').then(m => m.ZpContractsComponent) },
+      { path: 'contracts/:id', loadComponent: () => import('./zp-contracts.component').then(m => m.ZpContractComponent) },
+      { path: 'renewals', loadComponent: () => import('./zp-contracts.component').then(m => m.ZpContractsComponent), data: { view: 'renewals' } },
+      { path: 'billing', loadComponent: () => import('./zp-billing.component').then(m => m.ZpCollectionsComponent) },
+      { path: 'collection-planner', loadComponent: () => import('./zp-planners.component').then(m => m.ZpCollectionPlannerComponent) },   // v1.67.13 (collections)
+      { path: 'support-planner', loadComponent: () => import('./zp-planners.component').then(m => m.ZpSupportPlannerComponent) },   // v1.67.13 (support planner)
+      { path: 'my-support-jobs', loadComponent: () => import('./zp-planners.component').then(m => m.ZpSupportPlannerComponent), data: { mine: true } },   // v1.67.13 (billing) – was ZpBillingComponent
       { path: 'my-van', component: ZpVanStockComponent },   // v1.67.14 (field service)
       { path: 'van-stock', component: ZpVanStockComponent, data: { all: true } },
       { path: 'service-kpis', component: ZpServiceKpiComponent },
-      { path: 'projects', component: ZpProjectsComponent },
-      { path: 'projects/:id', component: ZpProjectComponent },
-      { path: 'reports', component: ZpReportsComponent },
-      { path: 'reports/:key', component: ZpReportsComponent },
-      { path: 'setup', component: ZpSetupComponent },
+      { path: 'projects', loadComponent: () => import('./zp-projects.component').then(m => m.ZpProjectsComponent) },
+      { path: 'projects/:id', loadComponent: () => import('./zp-projects.component').then(m => m.ZpProjectComponent) },
+      { path: 'reports', loadComponent: () => import('./zp-reports.component').then(m => m.ZpReportsComponent) },
+      { path: 'reports/:key', loadComponent: () => import('./zp-reports.component').then(m => m.ZpReportsComponent) },
+      { path: 'setup', loadComponent: () => import('./zp-setup.component').then(m => m.ZpSetupComponent) },
       { path: 'plan-templates', component: ZpPlansPageComponent },   // v1.15.0
-      { path: 'notifications', component: ZpSetupComponent, data: { tab: 'notifications' } },
+      { path: 'notifications', loadComponent: () => import('./zp-setup.component').then(m => m.ZpSetupComponent), data: { tab: 'notifications' } },
     ],
   },
 ];
 
 /** v1.14.0 customer portal – add `...PORTAL_ROUTES` to the top-level routes in app-routing.module.ts (own login, no staff menu). */
 export const PORTAL_ROUTES: Routes = [
-  { path: 'portal/login', component: PortalLoginComponent },
+  { path: 'portal/login', loadComponent: () => import('./portal/portal.component').then(m => m.PortalLoginComponent) },
   {
     path: 'portal',
-    component: PortalShellComponent,
+    loadComponent: () => import('./portal/portal.component').then(m => m.PortalShellComponent),
     children: [
       { path: '', redirectTo: 'tickets', pathMatch: 'full' },
-      { path: 'tickets', component: PortalTicketsComponent },
-      { path: 'tickets/:id', component: PortalTicketComponent },
-      { path: 'contracts', component: PortalContractsComponent },
-      { path: 'projects', component: PortalProjectsComponent },
-      { path: 'approvals', component: PortalApprovalsComponent },
-      { path: 'invoices', component: PortalInvoicesComponent },
-      { path: 'account', component: PortalAccountComponent },
+      { path: 'tickets', loadComponent: () => import('./portal/portal.component').then(m => m.PortalTicketsComponent) },
+      { path: 'tickets/:id', loadComponent: () => import('./portal/portal.component').then(m => m.PortalTicketComponent) },
+      { path: 'contracts', loadComponent: () => import('./portal/portal.component').then(m => m.PortalContractsComponent) },
+      { path: 'projects', loadComponent: () => import('./portal/portal.component').then(m => m.PortalProjectsComponent) },
+      { path: 'approvals', loadComponent: () => import('./portal/portal.component').then(m => m.PortalApprovalsComponent) },
+      { path: 'invoices', loadComponent: () => import('./portal/portal.component').then(m => m.PortalInvoicesComponent) },
+      { path: 'account', loadComponent: () => import('./portal/portal.component').then(m => m.PortalAccountComponent) },
     ],
   },
 ];

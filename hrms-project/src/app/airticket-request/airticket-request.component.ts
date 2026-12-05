@@ -349,7 +349,7 @@ ngOnInit(): void {
               (response) => {
                  this.isLoading = false;
                 console.log('Registration successful', response);
-                    alert('Request sent successfuly completed');
+                    alert('Request sent successfully');
                     window.location.reload();
                
         

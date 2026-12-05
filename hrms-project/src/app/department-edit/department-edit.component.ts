@@ -100,7 +100,7 @@ ngOnInit(): void {
       (response) => {
         console.log('department updated successfully:', response);
         // Close the dialog when category is updated
-        alert('Deaprtment Updated ');
+        alert('Department updated ');
 
         this.dialogRef.close();
         window.location.reload();

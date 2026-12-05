@@ -1472,13 +1472,13 @@
     
     
             <div class="custom-sel">
-                <label>Select catogory</label>
+                <label>Select category</label>
                 <select class="form-control" id="emp_ctgry_id" name="emp_ctgry_id" required [(ngModel)]="emp_ctgry_id"  [ngModelOptions]="{standalone: true}"
                  [ngClass]="{'error-field': registerButtonClicked && !emp_ctgry_id}" >
                     <option value="" >Select</option>
                     <option *ngFor="let emp_ctgry_id of catogories" [value]="emp_ctgry_id.id">{{ emp_ctgry_id.catogary_title }}</option>
                 </select>
-                <div *ngIf="registerButtonClicked && !emp_ctgry_id" class="error-message">Please Select Your Catogory</div>
+                <div *ngIf="registerButtonClicked && !emp_ctgry_id" class="error-message">Please select your category</div>
             </div>
                         
     

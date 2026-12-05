@@ -736,7 +736,7 @@ async deleteSelectedAssetType() {
     .map(employee => employee.id);
 
   if (selectedEmployeeIds.length === 0) {
-    alert('No Approval Levelselected for deletion.');
+    alert('No approval level selected for deletion.');
     return;
   }
 

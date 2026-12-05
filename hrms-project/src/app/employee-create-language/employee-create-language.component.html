@@ -11,7 +11,7 @@
 
 
                 <div class="custom-sel">
-                    <label>Select employee langauge</label>
+                    <label>Select employee language</label>
                     <select class="form-control" id="language_skill" required [(ngModel)]="language_skill"  [ngModelOptions]="{standalone: true}" [ngClass]="{'error-field': registerButtonClicked && !language_skill}" >
                         <option value="" >Select</option>
                         <option *ngFor="let deparmentsec of LangaguesSkills" [value]="deparmentsec.id">{{ deparmentsec.language     }} </option>

@@ -230,7 +230,7 @@
                 <option value="" >Select</option>
                 <option *ngFor="let country of catogories" [value]="country.id">{{ country.ctgry_title }}</option>
             </select>
-            <div *ngIf="registerButtonClicked && !emp_ctgry_id" class="error-message">Please Select Your Catogory</div>
+            <div *ngIf="registerButtonClicked && !emp_ctgry_id" class="error-message">Please select your category</div>
         </div>
                     
 

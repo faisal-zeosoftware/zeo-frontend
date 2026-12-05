@@ -274,7 +274,7 @@ export class FieldHelpService {
     const pack = cpPack().pack || 'AE';
     const lang = i18nLang() || 'en';
     const tr = (s: string) => (s ? i18nT(s) : s);
-    const ui = (s: string, p?: any[]) => { const v = cat?.ui?.[s] || s; return p ? v.replace(/\{(\d+)\}/g, (_: string, n: string) => String(p[+n] ?? '')) : v; };
+    const ui = (s: string, p?: any[]) => { const v = cat?.ui?.[s] || this.i18n.t(s); return p ? v.replace(/\{(\d+)\}/g, (_: string, n: string) => String(p[+n] ?? '')) : v; };
     let parts: Parts = {}; let source = 'generic'; let key = i.key || (i.nameKey ? 'name:' + i.nameKey : '');
     let ae = false; let native = true;
 
@@ -483,7 +483,7 @@ export class FieldHelpService {
       document.body.appendChild(ic);
       this.icon = ic;
     }
-    ic.setAttribute('aria-label', this.cat?.ui?.['Show help for this field'] || 'Show help for this field');
+    ic.setAttribute('aria-label', this.cat?.ui?.['Show help for this field'] || this.i18n.t('Show help for this field'));   // v1.106.16: the language pack when the help catalogue is not loaded yet
     ic.title = ic.getAttribute('aria-label') || '';
     const rtl = this.i18n.dir === 'rtl';
     ic.style.left = (rtl ? r.left - 9 : r.right - 9) + 'px';

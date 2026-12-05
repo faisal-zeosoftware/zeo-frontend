@@ -994,7 +994,7 @@ rejectApprovalRequestLeave(apiUrl: string, approvalData: { note: string; status:
 
 
   getLeaveRequest(selectedSchema: string): Observable<any> {
-    const apiUrl = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}`;
+    const apiUrl = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}&lite=1`   /* v1.106.17 (QA 10/16) without the approvers' conflict notes */;
   
     // Fetch employees from the API
     return this.http.get(apiUrl);
@@ -1007,7 +1007,7 @@ rejectApprovalRequestLeave(apiUrl: string, approvalData: { note: string; status:
     // Converts [1,3,4] into the string "[1,3,4]" for the URL
     const branchParam = branchIds.length > 0 ? `[${branchIds.join(',')}]` : '';
     
-    let url = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}`;
+    let url = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}&lite=1`   /* v1.106.17 (QA 10/16) without the approvers' conflict notes */;
     if (branchParam) {
       url += `&branch_id=${branchParam}`;
     }
@@ -1020,8 +1020,8 @@ rejectApprovalRequestLeave(apiUrl: string, approvalData: { note: string; status:
   const apiUrl = `${this.apiUrl}/calendars/api/immediate-reject/?schema=${schema}`;
   return this.http.post(apiUrl, payload);
 }
-  getEmployee(selectedSchema: string): Observable<any> {
-    const apiUrl = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}`;
+  getEmployee(selectedSchema: string, lite = false): Observable<any> {   // v1.106.17 lite: without the history lists (pickers)
+    const apiUrl = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}${lite ? '&lite=1' : ''}`;
   
     // Fetch employees from the API
     return this.http.get(apiUrl);
@@ -1903,7 +1903,7 @@ getApprovalslistDocrequest(selectedSchema: string, userId: number): Observable<a
   }
 
     getAllLeaveRequest(selectedSchema: string): Observable<any> {
-    const apiUrl = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}`;
+    const apiUrl = `${this.apiUrl}/calendars/api/emp-leave-request/?schema=${selectedSchema}&lite=1`   /* v1.106.17 (QA 10/16) without the approvers' conflict notes */;
 
     // Fetch employees from the API
     return this.http.get(apiUrl);
@@ -2088,7 +2088,7 @@ CreateLateinEarlyOutRequest(formData: FormData): Observable<any> {
 
   return this.http.post(apiUrl, formData).pipe(
     catchError((error) => {
-      console.error('Error during LateIn EarlyOut Request:', error);
+      console.error('Error during late in / early out request:', error);
       return throwError(error);
     })
   );

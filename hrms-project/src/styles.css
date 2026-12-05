@@ -600,8 +600,11 @@ mat-sidenav-container {
 }
 /* v1.106.13 (user request 3 Dec: "very user friendly") the open side menu shows the whole name of a page on up to two lines
    ("Quotation from an enquiry", "Order from a customer PO") – it was cut after about 20 letters */
-.zm-list .nav-item-link .sidenav-opt { white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.25;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; }
+/* v1.106.16 (QA 2/16) every side menu (the Self service menu too), and up to three lines: the Arabic names are longer
+   ("تغييرات الملف الشخصي (الموارد البشرية)" was cut) */
+.zm-list .nav-item-link .sidenav-opt, .nav-item-link .sidenav-opt { white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: break-word; }
+.nav-item-link { height: auto !important; min-height: 38px; }
 .menu-close .zm-list .nav-item-link .sidenav-opt { display: none !important; }
 .zm-list .nav-item-link { height: auto !important; min-height: 38px; }
 

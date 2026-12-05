@@ -137,7 +137,7 @@ export class LocationControlComponent implements OnInit {
   onCount(): number { return (this.d?.models || []).filter((m: any) => m.on).length; }
   setAll(v: boolean): void { for (const m of this.d.models) { m.on = v; } }
   setDefault(): void { for (const m of this.d.models) { m.on = m.default; } }
-  moduleName(k: string): string { return ({ hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' } as any)[k] || k; }
+  moduleName(k: string): string { return ({ hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE', assets: 'Asset Management', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', inventory: 'Inventory', manufacturing: 'Manufacturing', pos: 'POS', jobcosting: 'Job Costing', garage: 'Garage', documents: 'Documents' }  /* v1.106.15 fix (QA16R-04): every app has its name */ as any)[k] || k; }
   async save(): Promise<void> {
     this.busy = true; this.msg = ''; this.bad = false;
     const models = this.d.models.filter((m: any) => m.on).map((m: any) => m.key);

@@ -1051,7 +1051,7 @@ loadcatg(): void {
       this.catogories = result;
     },
     (error: any) => {
-      console.error('Error fetching catogories:', error);
+      console.error('Error fetching categories:', error);
     }
   );
   }

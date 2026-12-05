@@ -21,6 +21,7 @@
  *       the treatment and the day counts.
  * Permissions: change_employeerejoining / view_employeerejoining (backend checks them too).
  */
+import { i18nT } from '../shared-ui/i18n-core';   // v1.106.16 (QA 2/16)
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { ZDateFieldComponent } from '../shared-ui/z-date-field.component';   // v1.62.0 people: dates dd/mm/yyyy
@@ -233,11 +234,12 @@ export class RejoiningComponent implements OnInit {
   }
   dayCounts(r: any): string {
     const p: string[] = []; const f = (v: any) => Number(v || 0);
-    if (f(r.from_leave)) { p.push(`${f(r.from_leave)} from leave`); }
-    if (f(r.unpaid)) { p.push(`${f(r.unpaid)} unpaid`); }
-    if (f(r.absent)) { p.push(`${f(r.absent)} absent`); }
-    if (f(r.returned)) { p.push(`${f(r.returned)} back to balance`); }
-    if (!p.length && r.kind === 'late' && /excused/i.test(r.treatment || '')) { p.push(`${f(r.days)} excused`); }
+    // v1.106.16 (QA 2/16) in the user's language
+    if (f(r.from_leave)) { p.push(i18nT('{0} from leave', [f(r.from_leave)])); }
+    if (f(r.unpaid)) { p.push(i18nT('{0} unpaid', [f(r.unpaid)])); }
+    if (f(r.absent)) { p.push(i18nT('{0} absent', [f(r.absent)])); }
+    if (f(r.returned)) { p.push(i18nT('{0} back to balance', [f(r.returned)])); }
+    if (!p.length && r.kind === 'late' && /excused/i.test(r.treatment || '')) { p.push(i18nT('{0} excused', [f(r.days)])); }
     return p.join(' · ');
   }
 

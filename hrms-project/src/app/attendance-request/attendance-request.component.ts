@@ -437,7 +437,7 @@ mapEmployeeNameToId() {
              
     
     
-            alert('Latein Early Out Request has been Sent');
+            alert('Late in / early out request has been sent');
     
             window.location.reload();
           },  
@@ -559,11 +559,11 @@ openEditModal(asset: any) {
       .map(employee => employee.id);
   
     if (selectedEmployeeIds.length === 0) {
-      alert('No LateIn EarlyOut Request selected for deletion.');
+      alert('No late in / early out request selected for deletion.');
       return;
     }
   
-    if ((await zConfirm('Are you sure you want to delete the selected LateIn EarlyOut Request ?'))) {
+    if ((await zConfirm('Are you sure you want to delete the selected late in / early out request?'))) {
   
       let total = selectedEmployeeIds.length;
       let completed = 0;
@@ -582,8 +582,8 @@ openEditModal(asset: any) {
   
           },
           (error) => {
-            console.error('Error deleting LateIn EarlyOut Request:', error);
-              alert('Error deleting LateIn EarlyOut Request:' + error.statusText);
+            console.error('Error deleting late in / early out request:', error);
+              alert('Error deleting late in / early out request:' + error.statusText);
   
           }
         );

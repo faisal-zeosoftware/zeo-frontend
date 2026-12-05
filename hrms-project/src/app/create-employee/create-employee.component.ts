@@ -2025,7 +2025,7 @@ formData.append(
           this.catogories = (result || []).filter((c: any) => c.ctgry_is_active !== false);
         },
         (error: any) => {
-          console.error('Error fetching catogories:', error);
+          console.error('Error fetching categories:', error);
         }
       );
     }

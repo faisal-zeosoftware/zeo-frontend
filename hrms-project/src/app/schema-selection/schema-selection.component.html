@@ -7,6 +7,7 @@
       <span class="zc-avatar" aria-hidden="true">{{ initials(me.name || me.username) }}</span>
       <span class="zc-who"><b>{{ me.name || me.username }}</b><small *ngIf="me.email">{{ me.email }}</small></span>
       <a class="zc-out zc-console" *ngIf="platformAdmin" routerLink="/control">{{ 'Control console' | t }}</a>
+      <a class="zc-out zc-console" *ngIf="partner" routerLink="/partner" data-partner-portal>{{ 'Partner portal' | t }}</a><!-- v1.107.0 -->
       <button type="button" class="zc-out" (click)="logout()">{{ 'Sign out' | t }}</button>
     </div>
   </header>
@@ -94,11 +95,12 @@
     <ng-container *ngIf="!loading">
       <section class="zc-group" *ngFor="let g of groups(); trackBy: trackG">
         <div class="zc-acc" *ngIf="g.acc as a">
-          <div class="zc-acc-t"><b>{{ a.name }}</b>
+          <div class="zc-acc-t"><b data-no-translate>{{ a.name }}</b>
             <span class="zc-role" [class.own]="a.role === 'owner'">{{ (a.role === 'owner' ? 'Your account · Owner' : 'Member') | t }}</span>
             <span class="zc-plan" data-no-translate *ngIf="a.role === 'owner'">{{ a.plan }}</span>
             <span class="zc-st" *ngIf="a.status !== 'active'" [ngClass]="a.status">{{ statusLabel(a) }}</span></div>
           <button type="button" class="zc-create small" *ngIf="a.can_create" (click)="askCreate(a)">{{ 'Create company' | t }}</button>
+          <button type="button" class="zc-create small" *ngIf="a.role === 'owner'" (click)="dbAcc = a" data-create-db>{{ 'Create database' | t }}</button><!-- v1.106.16 -->
         </div>
         <!-- v1.105.6: why the owner cannot add a company (trial: one company; waiting for approval) -->
         <p class="zc-acc-note" *ngIf="g.acc && g.acc.role === 'owner' && !g.acc.can_create && g.acc.create_note" data-create-note>{{ g.acc.create_note | t }}</p>
@@ -124,7 +126,7 @@
         <div class="zc-row zc-row-off" *ngIf="c.state === 'inactive'" data-inactive-row>
           <span class="zc-mark" [ngClass]="'t' + tint(c.name)">{{ initials(c.name) }}</span>
           <span class="zc-info">
-            <span class="zc-name">{{ c.name }}<em class="zc-inactive" data-inactive-mark>{{ 'Inactive' | t }}</em></span>
+            <span class="zc-name"><span data-no-translate>{{ c.name }}</span><em class="zc-inactive" data-inactive-mark>{{ 'Inactive' | t }}</em></span>
             <span class="zc-meta">{{ c.inactive_db ? ('Its database was made inactive – nobody can open it.' | t)
               : ('Nobody can open it until it is made active again.' | t) }}<ng-container *ngIf="c.inactive_by"> {{ 'Made inactive by {0} on {1}.' | t:c.inactive_by:(c.inactive_at | date:'dd/MM/yyyy HH:mm') }}</ng-container></span>
           </span>
@@ -135,7 +137,7 @@
         <div class="zc-row zc-row-off" *ngIf="c.state === 'creating'" data-creating-row>
           <span class="zc-mark" [ngClass]="'t' + tint(c.name)">{{ initials(c.name) }}</span>
           <span class="zc-info">
-            <span class="zc-name">{{ c.name }}<em class="zc-mv" data-creating-mark>{{ 'Being created' | t }}{{ c.creating?.percent != null ? ' – ' + c.creating.percent + ' %' : '' }}</em></span>
+            <span class="zc-name"><span data-no-translate>{{ c.name }}</span><em class="zc-mv" data-creating-mark>{{ 'Being created' | t }}{{ c.creating?.percent != null ? ' – ' + c.creating.percent + ' %' : '' }}</em></span>
             <span class="zc-meta">{{ (c.creating?.step || 'Creating the company') | t }} · {{ 'It can be opened when it is ready – this list refreshes by itself.' | t }}</span>
           </span>
         </div>
@@ -145,7 +147,7 @@
             <ng-container *ngIf="!c.logo">{{ initials(c.name) }}</ng-container>
           </span>
           <span class="zc-info">
-            <span class="zc-name">{{ c.name }}<em class="zc-last" *ngIf="c.schema_name === last">{{ 'Last opened' | t }}</em>
+            <span class="zc-name"><span data-no-translate>{{ c.name }}</span><em class="zc-last" *ngIf="c.schema_name === last">{{ 'Last opened' | t }}</em>
               <em class="zc-ro" *ngIf="c.read_only">{{ 'Read-only' | t }}</em>
               <em class="zc-mv" *ngIf="c.moving">{{ 'Being moved – back in a few minutes' | t }}</em>
               <em class="zc-mv" *ngIf="c.sample?.state === 'running'" data-sample-state>{{ 'Sample data being added' | t }}</em><!-- v1.106.5 -->
@@ -195,6 +197,15 @@
     </div>
   </main>
 
+  <!-- v1.106.16 Create database: the account's own databases (Premium; any plan during the free trial) -->
+  <div class="zc-veil" *ngIf="dbAcc" (click)="closeDb()"></div>
+  <div class="zc-dialog zc-dbdialog" *ngIf="dbAcc" role="dialog" aria-modal="true" aria-labelledby="zc-db-title" style="max-width:860px;width:92vw;max-height:88vh;overflow:auto">
+    <h2 id="zc-db-title">{{ 'Create database' | t }}</h2>
+    <p class="zc-dsub">{{ dbAcc.name }}</p>
+    <z-cloud-databases [accountId]="dbAcc.id"></z-cloud-databases>
+    <div class="zc-dact"><button type="button" class="zc-dbtn ghost" (click)="closeDb()">{{ 'Close' | t }}</button></div>
+  </div>
+
   <!-- v1.23.0 ZEO Cloud: create a company in an account (plan check, licensed apps) -->
   <div class="zc-veil" *ngIf="mk" (click)="mk.state === 'ask' && (mk = null)"></div>
   <div class="zc-dialog" *ngIf="mk" role="dialog" aria-modal="true" aria-labelledby="zc-mk-title">
@@ -211,7 +222,7 @@
         <div class="zc-apps-pick">
           <label *ngFor="let a of mk.apps" [class.off]="!a.ok"><input type="checkbox" [(ngModel)]="a.on" [disabled]="!a.ok"> {{ a.title | t }}<small *ngIf="a.note">{{ a.note | t }}</small></label>
         </div>
-        <small class="zc-dnote">{{ 'HR and Settings (employee master) come with any app.' | t }}</small></div>
+        <small class="zc-dnote">{{ 'Settings (employee master) come with any app. Apps not in your plan are greyed out.' | t }}</small></div>
       <label class="zc-dfield" data-sample><span>{{ 'Sample data' | t }}</span><!-- v1.106.5 sample data in the new company: none / simple / heavy -->
         <select [(ngModel)]="mk.sample" data-sample-level>
           <option value="none">{{ 'No sample data' | t }}</option>

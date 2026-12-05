@@ -996,7 +996,7 @@ if (this.userId !== null) {
   
   empJobFromDatenameFieldName: string = 'Employee job History From date';
   empJobendDatenameFieldName: string = 'Employee job History to date';
-  empComapanyameFieldName: string = 'Comapany Name';
+  empComapanyameFieldName: string = 'Company Name';
   empJobDesignationFieldName: string = 'Employee Designation';
   empSalarypermonthFieldName: string = 'Employee salary per month';
   empLeavingReasonFieldName: string = 'Leaving reason';

@@ -257,6 +257,12 @@ export class ZaFieldComponent implements OnChanges {
       if (this.kind === 'fk' && !opt.startsWith('link:')) { this.qcOpt = opt; this.qcTried = false; this.qc = null; }
       const parent = this.ctx && this.kindOf ? `${this.kindOf}:${this.ctx.id}` : '';
       this.opts = await (parent && t.startsWith('opt') ? this.api.get(`options/${opt}/`, { parent }) : this.api.options(opt)).catch(() => []);
+      // v1.106.16 (QA 2/16) the lists offer active records only: a value the record already holds that is now inactive is still named
+      const cur = (Array.isArray(this.value) ? this.value : [this.value]).filter((x: any) => x !== null && x !== undefined && x !== '' && !this.opts.some(o => o.id === x));
+      if (cur.length && !opt.startsWith('link:')) {
+        const got: any[] = await this.api.get(`options/${opt}/`, { ids: cur.join(',') }).catch(() => []);
+        if (got.length) { this.opts = [...this.opts, ...got.map(o => ({ ...o, label: o.label + ' (' + i18nT('inactive') + ')' }))]; }
+      }
     }
   }
 
@@ -380,6 +386,8 @@ export class ZaFieldComponent implements OnChanges {
     <div class="body">
       <p class="hs-note info" *ngIf="reg.help && !id">{{ reg.help }}</p>
       <p class="hs-note err" *ngIf="err">{{ err }}</p>
+      <div class="hs-acts" *ngIf="changed"><button type="button" class="ex-btn sm primary" (click)="reload()">Reload</button>   <!-- v1.106.16 changed in another tab -->
+        <button type="button" class="ex-btn sm" (click)="overwrite = true; save()">Save mine anyway</button></div>
       <div class="hs-acts" *ngIf="dup"><button type="button" class="ex-btn sm primary" *ngIf="dup.partner && hasPartnerField()" (click)="usePartner()">Use {{ dup.number }}</button>   <!-- v1.41.0 -->
         <button type="button" class="ex-btn sm" (click)="force = true; save()">{{ dup.partner ? 'Save as a new partner' : 'Save anyway' }}</button>
         <button type="button" class="ex-btn sm" (click)="openDup.emit(dup)">Open {{ dup.number }}</button></div>
@@ -425,6 +433,8 @@ export class ZaFormComponent implements OnInit {
   force = false;
   credit: any = null;   // v1.44.0
   forceCredit = false;
+  changed = false;      // v1.106.16 (QA 2/16) the record was changed in another tab / by another user after this form was opened
+  overwrite = false;
   private nav = inject(Router);
   statement(id: number): void { this.closed.emit(); this.nav.navigate(['/main-sidebar/zeo-masters/r/partner', id, 'statement']); }
 
@@ -479,7 +489,8 @@ export class ZaFormComponent implements OnInit {
   usePartner(): void { if (!this.dup) { return; } this.v['partner'] = this.dup.id; this.dup = null; this.save(); }
 
   async save(): Promise<void> {
-    this.err = ''; this.dup = null; this.credit = null;
+    if (this.busy) { return; }   // v1.106.16 a second click (or Enter) while the first save is on its way
+    this.err = ''; this.dup = null; this.credit = null; this.changed = false;
     // v1.41.0: with a business partner chosen, the master fields come from the partner (the server fills them)
     const fromPartner = !this.id && this.hasPartnerField() && !!this.v['partner'];
     const miss = this.fields.filter(f => f.required && !(fromPartner && f.type !== 'fk' && f.type !== 'choice') && (this.v[f.name] === '' || this.v[f.name] === null || this.v[f.name] === undefined));
@@ -488,12 +499,25 @@ export class ZaFormComponent implements OnInit {
     const body: any = { ...this.v, ...this.preset };
     if (this.force) body.force_duplicate = true;
     if (this.forceCredit) body.force_credit = true;
+    if (this.id && this.values?._stamp) body._stamp = this.values._stamp;   // v1.106.16 what the form was opened with
+    if (this.overwrite) body.force_overwrite = true;
     try {
       const r = this.id ? await this.api.patch(`r/${this.reg.kind}/${this.id}/`, body)
         : await this.api.post(`r/${this.reg.kind}/`, this.files.length ? ZaApiService.form(body, this.files) : body);
       this.saved.emit(r);
-    } catch (e: any) { this.err = ZaApiService.error(e); this.dup = e?.error?.duplicate || null; this.credit = e?.error?.credit || null; if (this.credit) this.err = ''; }
+    } catch (e: any) { this.err = ZaApiService.error(e); this.dup = e?.error?.duplicate || null; this.credit = e?.error?.credit || null; if (this.credit) this.err = '';
+      this.changed = e?.status === 409 && e?.error?.code === 'changed'; }
+    this.overwrite = false;
     this.busy = false;
+  }
+
+  /** v1.106.16 the latest values of the record in the form (what was typed here is replaced) */
+  async reload(): Promise<void> {
+    if (!this.id) { return; }
+    try {
+      this.values = await this.api.get(`r/${this.reg.kind}/${this.id}/`);
+      this.v = {}; this.ngOnInit(); this.changed = false; this.err = '';
+    } catch (e: any) { this.err = ZaApiService.error(e); }
   }
 }
 
@@ -952,7 +976,13 @@ export class ZaRegisterComponent implements OnInit, OnDestroy {
     } catch (e) { this.msg = ZaApiService.error(e); }
   }
 
-  isMoney(c: any): boolean { if (c?.dyn) { return !!c.money; } return c?.type === 'decimal' && !/(hour|day|qty|quantity|rate|%|percent|score|\bkm\b|point|weight|size|area|sq|level|age)/i.test(c?.label || ''); }   // v1.62.0 ui
+  isMoney(c: any): boolean {   // v1.62.0 ui
+    if (c?.dyn) { return !!c.money; }
+    // v1.106.13 (QA 11) the field name too: in Arabic the label never matched, so every number column was marked as money; minutes, cycles,
+    // units and factors were "(AED)" in English as well
+    const t = `${c?.name || ''} ${c?.label || ''}`;
+    return c?.type === 'decimal' && !/(hour|day|qty|quantity|rate|%|percent|score|\bkm\b|point|weight|size|area|sq|level|age|minute|_min\b|\bmin\b|cycle|\bunits\b|_units\b|factor|ratio|count|lead_time|duration|capacity|efficiency|yield|_pct\b|_hours?\b|_days?\b)/i.test(t);
+  }
   lowerWords(s: string): string { return (s || '').split(' ').map(w => /^[A-Z0-9]{2,}$/.test(w) ? w : w.toLowerCase()).join(' '); }   // v1.62.0 ui
   term(label: string): string {
     const t = this.info?.terms || {};

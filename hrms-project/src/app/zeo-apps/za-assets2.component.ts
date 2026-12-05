@@ -1,3 +1,4 @@
+import { packLang } from '../shared-ui/i18n-core';   // v1.106.16 month names in the user's language
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 import { Component, OnDestroy, OnInit } from '@angular/core';
@@ -59,7 +60,7 @@ export class ZaMaintCalendarComponent implements OnInit {
     const first = new Date(this.month.getFullYear(), this.month.getMonth(), 1);
     const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
     const end = new Date(start); end.setDate(start.getDate() + 41);
-    this.title = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    this.title = first.toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
     this.msg = '';
     let items: any[] = [];
     try { items = (await this.api.get('calendar/', { from: this.iso(start), to: this.iso(end) })).items; } catch (e) { this.msg = ZaApiService.error(e); }

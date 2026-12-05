@@ -67,6 +67,9 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
   private creatingTimer: any = null;   // v1.73.4
   // v1.23.0 ZEO Cloud
   accounts: CloudAcc[] = [];
+  partner = false;   // v1.107.0 an approved partner sees the partner portal
+  dbAcc: CloudAcc | null = null;   // v1.106.16 Create database
+  closeDb(): void { this.dbAcc = null; this.load(true); }   // a new database shows in the account and in Create company
   notices: { id: number; text: string }[] = [];
   groupKeys: Record<string, boolean> = {};   // v1.27.0 group views this person may open
   platformAdmin = false;
@@ -157,6 +160,13 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
         this.me = r.user || null;
         this.canCreate = !!r.can_create;
         this.accounts = r.accounts || [];
+        this.partner = !!r.partner;   // v1.107.0
+        // v1.106.16: "Create company" in the top-bar company menu opens the list with the form open (also when the app opens the last company itself)
+        if (!this.mk && new URLSearchParams(location.search).has('create')) {
+          const own = this.accounts.find(a => a.role === 'owner' && a.can_create);
+          if (own) { this.askCreate(own); } else if (this.canCreate) { this.openPopuss(); }
+          try { history.replaceState(null, '', '/schema-selection?choose=1'); } catch { /* */ }
+        }
         this.http.get<any>(`${environment.apiBaseUrl}/group/api/`).subscribe({   // v1.27.0
           next: g => { this.groupKeys = {}; (g.groups || []).filter((x: any) => x.features).forEach((x: any) => this.groupKeys[x.key] = true); },
           error: () => { this.groupKeys = {}; } });
@@ -364,8 +374,17 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
     this.http.post(`${environment.apiBaseUrl}/cloud/api/notices/seen/`, {}).subscribe({ error: () => undefined });
   }
 
-  askCreate(a: CloudAcc): void {
-    const titles: Record<string, string> = { payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' };
+  askCreate(a: CloudAcc): void {   // v1.106.16: the full form (country, currency, timezone, apps by business, setup, sample data, address, logo)
+    const db = (a.databases || []).find(d => d.default)?.key || '';
+    const ref = this.dialog.open(SchemaCreationComponent, { width: '80%', height: '700px', data: { account: a, db } });
+    ref.afterClosed().subscribe(() => this.load(true));
+  }
+
+  askCreateShort(a: CloudAcc): void {   // the short form of v1.23.0 (kept)
+    // v1.106.16: every app the server accepts (HR, Documents and the ERP apps too) – an account licensed for HR only could tick nothing
+    const titles: Record<string, string> = { hrms: 'HR', payroll: 'Payroll', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase',
+      inventory: 'Inventory', manufacturing: 'Manufacturing', pos: 'POS', garage: 'Garage', jobcosting: 'Job Costing', projects: 'Projects', crm: 'CRM',
+      property: 'Property', maintenance: 'Maintenance', assets: 'Asset Management', hse: 'HSE', documents: 'Documents' };
     const db = (a.databases || []).find(d => d.default)?.key || '';
     this.mk = { acc: a, name: '', industry: 'OTH', apps: [], state: 'ask', error: '', job: '', schema: '', stepNo: 1, companyId: null, db, sample: 'none' };
     if (!this.industries.length) {
@@ -375,12 +394,12 @@ export class SchemaSelectionComponent implements OnInit, OnDestroy {
       next: r => {
         if (!this.mk) { return; }
         this.mk.apps = Object.keys(titles).map(k => {
-          const l = r.apps?.[k] || { state: 'none' };
+          const l = k === 'documents' ? { state: 'included' } : (r.apps?.[k] || { state: 'none' });   // Documents is free, like HR
           const full = l.companies && (l.used ?? 0) >= l.companies;
-          const ok = (l.state === 'licensed' || l.state === 'trial') && !full;
+          const ok = (l.state === 'licensed' || l.state === 'trial' || l.state === 'included') && !full;
           const note = l.state === 'none' ? 'not in plan' : l.state === 'expired' ? 'licence ended' : full ? 'all places used' : l.state === 'trial' ? 'trial' : '';
-          return { key: k, title: titles[k], ok, on: false, note };
-        });
+          return { key: k, title: titles[k], ok, on: k === 'hrms' && ok, note };   // HR ticked when it is in the plan
+        }).filter(x => x.ok || x.key !== 'documents');
       },
       error: (e: HttpErrorResponse) => { if (this.mk) { this.mk.error = e.error?.detail || i18nT('The plan could not be loaded.'); } },
     });

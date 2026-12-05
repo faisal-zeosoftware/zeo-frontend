@@ -8,7 +8,15 @@
     </span>
   </div> 
 
-        <h1>Create company</h1><hr>
+        <h1>{{ 'Create company' | t }}</h1><p class="sc-apps-hint" *ngIf="acc" data-sc-account>{{ acc.name }} · {{ acc.plan }}</p>
+        <div class="custom-sel" *ngIf="accDbs.length > 1" data-sc-db><!-- v1.106.16 the database this company is made in -->
+          <label for="sc-db">{{ 'Database' | t }} *</label>
+          <select class="form-control" id="sc-db" [(ngModel)]="dbKey" [ngModelOptions]="{standalone: true}">
+            <option *ngFor="let d of accDbs" [value]="d.key">{{ d.label }}{{ d.default ? ' – ' + ('default' | t) : '' }}</option>
+          </select>
+          <small class="sc-apps-hint">{{ 'The company is created in the database you choose.' | t }}</small>
+        </div><hr>
+        <p class="sc-apps-hint" *ngIf="accNote" role="status" data-sc-pending>{{ accNote }}</p>
 
         <form >
         <div class="row">
@@ -153,9 +161,10 @@
         <div class="sc-apps-grid">
             <ng-container *ngFor="let a of appChoices; let i = index">
             <h4 class="sc-grp" *ngIf="i === 0 || grp(appChoices[i - 1].key) !== grp(a.key)">{{ grp(a.key) | t }}</h4>   <!-- v1.105.6 -->
-            <label class="sc-app" [class.on]="a.on">
-                <input type="checkbox" [(ngModel)]="a.on" [ngModelOptions]="{standalone: true}">
+            <label class="sc-app" [class.on]="a.on" [class.off]="!!blocked[a.key]" [style.opacity]="blocked[a.key] ? 0.5 : null" [attr.data-app]="a.key">
+                <input type="checkbox" [(ngModel)]="a.on" [ngModelOptions]="{standalone: true}" [disabled]="!!blocked[a.key]">
                 <span><b>{{ a.label }}</b><small>{{ a.hint }}</small>
+                    <small class="sc-needs" *ngIf="blocked[a.key]" data-app-blocked>{{ blocked[a.key] | t }}</small>
                     <small class="sc-needs" *ngIf="needsOf(a.key).length" data-app-needs>{{ 'Needs {0} – comes with it' | t:[needsOf(a.key).join(', ')] }}</small></span>
             </label>
             </ng-container>

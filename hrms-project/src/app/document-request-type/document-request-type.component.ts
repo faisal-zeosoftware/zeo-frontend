@@ -550,7 +550,7 @@ selectedEmployeeIds.forEach(categoryId => {
 updateDocumentReqType(): void {
 const selectedSchema = localStorage.getItem('selectedSchema');
 if (!selectedSchema || !this.editDocReqtype.id) {
-alert('Missing schema or Documnet Request Type ID');
+alert('Missing schema or document request type ID');
 return;
 }
 

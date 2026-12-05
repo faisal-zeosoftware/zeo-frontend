@@ -29,6 +29,7 @@ import { AskZeoApi } from './ask-zeo.service';
           <div><span>Questions this month</span><b>{{ u.questions }}</b><small>{{ u.ai_questions }} <span>answered with the AI</span></small></div>
           <div><span>AI calls this month</span><b>{{ u.ai_calls }}</b><small>Every step of an answer counts</small></div>
           <div><span>Tokens</span><b>{{ u.tokens_in | number }} / {{ u.tokens_out | number }}</b><small>in / out</small></div>
+          <div data-az-avg><span>Average answer time</span><b>{{ (u.avg_ms || 0) / 1000 | number:'1.1-1' }} s</b><small><span>With the AI</span> {{ (u.avg_ms_ai || 0) / 1000 | number:'1.1-1' }} s · <span>without</span> {{ (u.avg_ms_builtin || 0) / 1000 | number:'1.1-1' }} s · <span>cost per AI question</span> USD {{ u.cost_per_ai_question_usd || '0' }}</small></div>
           <div><span>Estimated AI cost</span><b>USD {{ u.cost_usd }}</b><small><ng-container *ngIf="+u.budget_usd > 0"><span>Budget</span> USD {{ u.budget_usd }}</ng-container><span *ngIf="!(+u.budget_usd > 0)">No budget set</span></small><!-- v1.73.3: texts the page translator finds --></div>
         </div>
 
@@ -184,9 +185,11 @@ import { AskZeoApi } from './ask-zeo.service';
         <div class="os-sec">Who asked what</div>
         <p class="lp-muted" *ngIf="!h?.questions?.length">No questions yet.</p>
         <div class="table-responsive" *ngIf="h?.questions?.length"><table class="table">
-          <thead><tr><th>When</th><th>Who</th><th>Question</th><th>Answered from</th></tr></thead>
-          <tbody><tr *ngFor="let r of h.questions"><td>{{ r.at | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ r.user }}</td><td dir="auto">{{ r.question }}</td>
-            <td>{{ src(r.source) }}{{ r.mode === 'ai' ? ' · AI' : '' }}</td></tr></tbody></table></div>
+          <thead><tr><th>When</th><th>Who</th><th>Question</th><th>Answered from</th><th>Time</th><th>AI cost (USD)</th></tr></thead>
+          <tbody><tr *ngFor="let r of h.questions"><td>{{ r.at | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ r.user }}</td><td dir="auto">{{ r.question }}<small class="lp-muted" *ngIf="r.note" style="display:block">{{ r.note }}</small></td>
+            <td>{{ src(r.source) }}{{ r.mode === 'ai' ? ' · AI' : '' }}</td>
+            <td data-az-ms>{{ !r.ms ? '–' : r.ms < 1000 ? r.ms + ' ms' : (r.ms / 1000 | number:'1.1-1') + ' s' }}</td>
+            <td data-az-cost>{{ r.ai_calls ? (+r.cost_usd | number:'1.4-5') : '–' }}<small class="lp-muted" *ngIf="r.ai_calls" style="display:block">{{ r.ai_calls }} × · {{ r.tokens_in | number }} / {{ r.tokens_out | number }}</small></td></tr></tbody></table></div>
       </ng-container>
     </div>
   </div>

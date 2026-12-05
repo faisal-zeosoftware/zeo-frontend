@@ -326,7 +326,7 @@ export class AirticketApprovalsComponent {
     
     
     LoadEmployee(selectedSchema: string) {
-      this.leaveService.getEmployee(selectedSchema).subscribe(
+      this.leaveService.getEmployee(selectedSchema, true).subscribe(
         (data: any) => {
           this.Employees = data;
     

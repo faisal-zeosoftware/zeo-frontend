@@ -457,7 +457,7 @@ const DASH_STYLES = `
         </ng-container>
       </ng-container>
       <ng-template #loading><div class="zd-skel"><i></i><i></i><i></i></div></ng-template>
-      <button type="button" class="zd-drillbtn" *ngIf="data[c.id] && !data[c.id].error && c.view !== 'number' && !noData(data[c.id])" (click)="drill(c, '*')">View records <mat-icon>chevron_right</mat-icon></button>
+      <button type="button" class="zd-drillbtn" *ngIf="data[c.id] && !data[c.id].error && c.view !== 'number' && !noData(data[c.id])" (click)="drill(c, '*')">{{ tt('View records') }} <mat-icon>chevron_right</mat-icon></button>
     </div>
     <p class="zad-muted" *ngIf="!cur.cards.length">No cards yet – press Customize and add one, or use "Add to a dashboard" on any report.</p>
   </div>

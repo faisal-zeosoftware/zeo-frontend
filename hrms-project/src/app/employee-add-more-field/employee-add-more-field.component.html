@@ -7,13 +7,12 @@
             <div class="row">
                 <div class="col-md-6">
 
-                    <label> Feild name</label>
+                    <label> Field name</label>
                     <input type="text" class="form-control" required [(ngModel)]="field_name"
                         placeholder="Enter Field Name" [ngModelOptions]="{standalone: true}"
                         [ngClass]="{'error-field': registerButtonClicked && !field_name}">
 
-                    <div *ngIf="registerButtonClicked && !field_name" class="error-message">Feild
-                        Name is required.</div>
+                    <div *ngIf="registerButtonClicked && !field_name" class="error-message">Field name is required.</div>
                 </div>
 
            

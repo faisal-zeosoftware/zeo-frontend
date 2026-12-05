@@ -1,10 +1,6 @@
 import { Routes } from '@angular/router';
 import { ModuleOptionsComponent, ModuleMenuItem } from '../hr-modules/module-options/module-options.component';
 import { CrudPageComponent } from '../hr-modules/crud-page/crud-page.component';
-import { ExpenseHomeComponent } from './expense-home.component';
-import { ExpenseListComponent } from './expense-list.component';
-import { ExpenseReportsComponent } from './expense-reports.component';
-import { ExpenseAnalyticsComponent } from './expense-analytics.component';
 import { ADVANCE_PAGE, COST_CENTER_PAGE, EXPENSE_CATEGORY_PAGE, EXPENSE_POLICY_PAGE, TRIP_PAGE } from './expense.config';
 
 export const EXPENSE_MENU: ModuleMenuItem[] = [
@@ -29,12 +25,12 @@ export const EXPENSE_ROUTES: Routes = [
     data: { title: 'Expense options', base: '/main-sidebar/expense-options', menu: EXPENSE_MENU },
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', component: ExpenseHomeComponent },
-      { path: 'expenses', component: ExpenseListComponent },
-      { path: 'reports', component: ExpenseReportsComponent },
+      { path: 'home', loadComponent: () => import('./expense-home.component').then(m => m.ExpenseHomeComponent) },
+      { path: 'expenses', loadComponent: () => import('./expense-list.component').then(m => m.ExpenseListComponent) },
+      { path: 'reports', loadComponent: () => import('./expense-reports.component').then(m => m.ExpenseReportsComponent) },
       page('trips', TRIP_PAGE),
       page('advances', ADVANCE_PAGE),
-      { path: 'analytics', component: ExpenseAnalyticsComponent },
+      { path: 'analytics', loadComponent: () => import('./expense-analytics.component').then(m => m.ExpenseAnalyticsComponent) },
       page('categories', EXPENSE_CATEGORY_PAGE),
       page('policies', EXPENSE_POLICY_PAGE),
       page('cost-centers', COST_CENTER_PAGE),

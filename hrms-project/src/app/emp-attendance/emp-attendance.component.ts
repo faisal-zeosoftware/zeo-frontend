@@ -111,7 +111,7 @@ export class EmpAttendanceComponent {
 
 
   LoadEmployee(selectedSchema: string) {
-    this.leaveService.getEmployee(selectedSchema).subscribe(
+    this.leaveService.getEmployee(selectedSchema, true).subscribe(
       (data: any) => {
         this.Employees = data;
         
@@ -132,7 +132,7 @@ export class EmpAttendanceComponent {
  
 
   fetchDesignations(selectedSchema: string) {
-    this.EmployeeService.getemployees(selectedSchema).subscribe(
+    this.EmployeeService.getemployees(selectedSchema, true).subscribe(
       (data: any) => {
         this.employees = data;
        console.log('employeeDet:', this.employees);

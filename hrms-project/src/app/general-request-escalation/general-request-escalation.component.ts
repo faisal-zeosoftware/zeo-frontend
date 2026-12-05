@@ -591,7 +591,7 @@ updateAssetType(): void {
 
                       if (error.status === 401) {
                         // Unauthorized error, typically used for wrong credentials
-                        alert('Enter all fileds correctly.');
+                        alert('Enter all fields correctly.');
                       } else {
                         // General error message
                         const errorMessage = error.error?.detail || 'Enter all fields';
@@ -644,7 +644,7 @@ updateAssetType(): void {
 
           registerGeneralreq() {
             if (!this.selectedLevel) {
-              alert("Enter All feilds");
+              alert("Enter all fields");
               return;
             }
           

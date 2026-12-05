@@ -405,8 +405,9 @@ export class EmployeeTransferComponent implements OnInit {
   isRequest(r: any): boolean { return /^Requested/.test(r.status || ''); }   // v1.45.0
   others(r: any): string {
     const org = Object.keys(r.org || {}).length;   // v1.12.0
-    return [r.to_designation && 'Designation: ' + r.to_designation, r.to_category && 'Category: ' + r.to_category, r.to_manager && 'Manager: ' + r.to_manager,
-      org && `Organisation: ${org} field${org > 1 ? 's' : ''}`]
+    // v1.106.16 (QA 2/16) in the user's language (the Arabic screen showed "Designation: … · Category: …")
+    return [r.to_designation && i18nT('Designation: {0}', [r.to_designation]), r.to_category && i18nT('Category: {0}', [r.to_category]),
+      r.to_manager && i18nT('Manager: {0}', [r.to_manager]), org && i18nT(org > 1 ? 'Organisation: {0} fields' : 'Organisation: 1 field', [org])]
       .filter(Boolean).join(' · ');
   }
   openEmp(r: any): void { if (r.employee_id) { this.router.navigateByUrl(employeeUrl(r.employee_id)); } }

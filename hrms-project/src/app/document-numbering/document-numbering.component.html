@@ -83,7 +83,7 @@
           <div class="row">
             <div class="col-md-3">
 
-              <label>Preffix
+              <label>Prefix
                    <span class="required-star">*</span>
               </label>
               <input type="text" class="form-control" required [(ngModel)]="prefix" placeholder="Enter prefix
@@ -91,7 +91,7 @@
                    " [ngModelOptions]="{standalone: true}"
                 [ngClass]="{'error-field': registerButtonClicked && !prefix}">
 
-              <div *ngIf="registerButtonClicked && !prefix" class="error-message">Preffix is required.</div>
+              <div *ngIf="registerButtonClicked && !prefix" class="error-message">Prefix is required.</div>
             </div>
 
 
@@ -264,13 +264,13 @@
           <div class="row">
             <div class="col-md-3">
 
-              <label>Preffix</label>
+              <label>Prefix</label>
               <input type="text" class="form-control" required [(ngModel)]="editAsset.prefix" placeholder="Enter prefix
                    
                    " [ngModelOptions]="{standalone: true}"
                 [ngClass]="{'error-field': registerButtonClicked && !prefix}">
 
-              <div *ngIf="registerButtonClicked && !prefix" class="error-message">Preffix is required.</div>
+              <div *ngIf="registerButtonClicked && !prefix" class="error-message">Prefix is required.</div>
             </div>
 
 
@@ -496,7 +496,7 @@
 
 
             <div class="col-md-4">
-              <label>Preffix</label>
+              <label>Prefix</label>
               <input type="text" class="form-control" [(ngModel)]="selectedDoc.prefix" name="prefix" required>
             </div>
             <div class="col-md-4">

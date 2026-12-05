@@ -772,7 +772,7 @@ loadExpiredDoc(): void {
 
      fetchDesignations(selectedSchema: string) {
 
-      this.EmployeeService.getemployees(selectedSchema).subscribe(
+      this.EmployeeService.getemployees(selectedSchema, false, true).subscribe(   // v1.106.17 (QA 10/16) only the user's own record, in full
         (data: any[]) => {
     
           console.log("All Employees", data);
@@ -2830,7 +2830,7 @@ fetchResignation(schema: string, branchIds: number[]): void {
              
     
     
-            alert('Latein Early Out Request has been Sent');
+            alert('Late in / early out request has been sent');
     
             // window.location.reload();
           },  
@@ -2866,7 +2866,7 @@ toggleLinEoutForm(): void {
 }
 
 async deleteLinEoutRequest(requestId: number): Promise<void> {
-  if (!(await zConfirm('Are you sure you want to delete this Late In Ealry Out request?'))) {
+  if (!(await zConfirm('Are you sure you want to delete this late in / early out request?'))) {
     return;
   }
 
@@ -2875,14 +2875,14 @@ async deleteLinEoutRequest(requestId: number): Promise<void> {
 
   this.http.delete(apiUrl).subscribe(
     (response) => {
-      alert('✅ Late In Ealry Out request deleted successfully!');
+      alert('✅ Late In Early Out request deleted successfully!');
       if (selectedSchema) {
         this.fetchDesignations(selectedSchema);
       }
     },
     (error) => {
-      console.error('Error deleting Late In Ealry Out request:', error);
-      alert('Failed to delete Late In Ealry Out request. Please try again.');
+      console.error('Error deleting late in / early out request:', error);
+      alert('Failed to delete late in / early out request. Please try again.');
     }
   );
 }
@@ -3018,7 +3018,7 @@ async deleteLinEoutRequest(requestId: number): Promise<void> {
             this.employeeService.registerAirTicketRequest(companyData).subscribe(
               (response) => {
                 console.log('Registration successful', response);
-                    alert('Request sent successfuly completed');
+                    alert('Request sent successfully');
                     window.location.reload();
          const selectedSchema = this.authService.getSelectedSchema();
      if (selectedSchema) {

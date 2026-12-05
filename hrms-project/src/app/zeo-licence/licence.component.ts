@@ -113,7 +113,7 @@ export class LicenceComponent implements OnInit {
   label(k: string): string { return T(({ companies: 'Companies', employees: 'Employees', users: 'Users' } as any)[k]); }
   pct(k: string): number { const l = this.st?.limits?.[k]; const u = this.st?.usage?.[k] || 0; return l ? Math.min(100, Math.round(100 * u / l)) : 0; }
   appsText(a: string[]): string {
-    const names: any = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE' };
+    const names: any = { hrms: 'HR', payroll: 'Payroll', projects: 'Projects', crm: 'CRM', property: 'Property', maintenance: 'Maintenance', hse: 'HSE', assets: 'Asset Management', accounting: 'Accounting', sales: 'Sales', purchase: 'Purchase', inventory: 'Inventory', manufacturing: 'Manufacturing', pos: 'POS', jobcosting: 'Job Costing', garage: 'Garage', documents: 'Documents' }  /* v1.106.15 fix (QA16R-04): every app has its name */;
     return (a || []).map(x => names[x] || x).join(', ') || T('HR and Settings');
   }
   copy(v: string): void {

@@ -284,11 +284,11 @@ if (this.userId !== null) {
       this.CatogaryService.getcatogary().subscribe(
         (result: any) => {
           this.Catogaries = result;
-          console.log(' fetching catogeries:');
+          console.log(' fetching categories:');
   
         },
         (error) => {
-          console.error('Error fetching catogeries:', error);
+          console.error('Error fetching categories:', error);
         }
       );
     }
@@ -297,11 +297,11 @@ if (this.userId !== null) {
       this.UserMasterService.getUsers().subscribe(
         (result: any) => {
           this.Catogaries = result;
-          console.log(' fetching catogeries:');
+          console.log(' fetching categories:');
   
         },
         (error) => {
-          console.error('Error fetching catogeries:', error);
+          console.error('Error fetching categories:', error);
         }
       );
     }
@@ -310,11 +310,11 @@ if (this.userId !== null) {
       this.UserMasterService.getPermission().subscribe(
         (result: any) => {
           this.user_permissions = result;
-          console.log(' fetching catogeries:');
+          console.log(' fetching categories:');
   
         },
         (error) => {
-          console.error('Error fetching catogeries:', error);
+          console.error('Error fetching categories:', error);
         }
       );
     }
@@ -512,7 +512,7 @@ closeUploadForm(): void {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'Categary_template.xlsx';
+        a.download = 'Category_template.xlsx';
         a.click();
         window.URL.revokeObjectURL(url);
       });

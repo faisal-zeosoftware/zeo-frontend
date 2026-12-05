@@ -268,7 +268,7 @@
         >
           <div class="cmp_drop">
             <mat-icon class="cmp-icon">business</mat-icon>
-            <h1 [title]="selectedSchemaNameDisplay || ''">{{ selectedSchemaNameDisplay || ("Select Company" | t) }}</h1>
+            <h1 [title]="selectedSchemaNameDisplay || ''" [attr.data-no-translate]="selectedSchemaNameDisplay ? '' : null">{{ selectedSchemaNameDisplay || ("Select Company" | t) }}</h1>   <!-- v1.107.1 a company name is never re-cased or translated -->
             <mat-icon
               class="chevron-arrow"
               [style.transform]="isCompanyDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)'"
@@ -658,7 +658,7 @@
           <div class="schema-info d-flex align-items-center gap-2">
             <div class="avatar">{{ data.name | slice : 0 : 1 }}</div>
             <div class="zcm-text">
-              <span class="company-name">{{ data.name }}</span>
+              <span class="company-name" data-no-translate>{{ data.name }}</span>
               <small class="zcm-sub">{{ companySub(data) }}</small>
             </div>
           </div>
@@ -691,8 +691,11 @@
   </div>
   <!-- v1.106.3 straight to the company and database list, or to a Group view -->
   <div class="zcm-foot" data-zcm-foot>
-    <a class="zcm-link" routerLink="/schema-selection" (click)="closeCompanyMenus()" data-zcm-companies>
+    <!-- v1.106.16: ?choose=1 – the list stays open even with "open this company next time" on (before, it opened the company again at once) -->
+    <a class="zcm-link" routerLink="/schema-selection" [queryParams]="{ choose: 1 }" (click)="closeCompanyMenus()" data-zcm-companies>
       <mat-icon aria-hidden="true">apartment</mat-icon><span>{{ 'All companies and databases' | t }}</span></a>
+    <a class="zcm-link" routerLink="/schema-selection" [queryParams]="{ choose: 1, create: 1 }" (click)="closeCompanyMenus()" data-zcm-create>
+      <mat-icon aria-hidden="true">add_business</mat-icon><span>{{ 'Create company' | t }}</span></a>
     <a class="zcm-link" *ngFor="let g of groupLinks" [routerLink]="['/group', g.key]" (click)="closeCompanyMenus()" [attr.data-zcm-group]="g.key">
       <mat-icon aria-hidden="true">dashboard</mat-icon><span>{{ 'Group view' | t }}<small *ngIf="groupLinks.length > 1"> · {{ g.name }}</small></span></a>
   </div>

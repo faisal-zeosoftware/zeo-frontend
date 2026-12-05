@@ -1,18 +1,5 @@
 import { Routes } from '@angular/router';
 import { ModuleOptionsComponent, ModuleMenuItem } from '../hr-modules/module-options/module-options.component';
-import { EssHomeComponent } from './ess-home.component';
-import { EssProfileComponent } from './ess-profile.component';
-import { EssRequestsComponent } from './ess-requests.component';
-import { EssLettersComponent } from './ess-letters.component';
-import { EssComplaintsComponent } from './ess-complaints.component';
-import { EssAnnouncementsComponent } from './ess-announcements.component';
-import { EssPayslipsComponent } from './ess-payslips.component';
-import { EssDocumentsComponent } from './ess-documents.component';
-import { EssLeaveComponent } from './ess-leave.component';
-import { EssClaimsComponent } from './ess-claims.component';
-import { MyAirTicketComponent } from '../air-ticket-ui/my-air-ticket.component';   // v1.62.0 air ticket
-import { EssSettingsComponent } from './ess-settings.component';
-import { EssHrHelpComponent } from './ess-hr-help.component';   // v1.51.0
 import { LeaveStatementComponent } from '../hr169/leave-statement.component';   // v1.69.0
 import { CrudPageComponent } from '../hr-modules/crud-page/crud-page.component';
 import { LATE_EARLY_MY_PAGE } from '../people62/people62.config';   // v1.67.16 (bug list item 2)
@@ -58,29 +45,29 @@ export const SELF_SERVICE_ROUTES: Routes = [
     data: { title: 'Self service', base: '/main-sidebar/self-service', menu: SELF_SERVICE_MENU },
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', component: EssHomeComponent },
-      { path: 'profile', component: EssProfileComponent },
-      { path: 'my-requests', component: EssRequestsComponent, data: { hr: false } },
-      { path: 'leave', component: EssLeaveComponent },
+      { path: 'home', loadComponent: () => import('./ess-home.component').then(m => m.EssHomeComponent) },
+      { path: 'profile', loadComponent: () => import('./ess-profile.component').then(m => m.EssProfileComponent) },
+      { path: 'my-requests', loadComponent: () => import('./ess-requests.component').then(m => m.EssRequestsComponent), data: { hr: false } },
+      { path: 'leave', loadComponent: () => import('./ess-leave.component').then(m => m.EssLeaveComponent) },
       { path: 'leave-statement', component: LeaveStatementComponent, data: { mine: true } },   // v1.69.0
-      { path: 'payslips', component: EssPayslipsComponent },
-      { path: 'documents', component: EssDocumentsComponent },
-      { path: 'requests', component: EssClaimsComponent },   // v1.67.16 (bug list item 12)
+      { path: 'payslips', loadComponent: () => import('./ess-payslips.component').then(m => m.EssPayslipsComponent) },
+      { path: 'documents', loadComponent: () => import('./ess-documents.component').then(m => m.EssDocumentsComponent) },
+      { path: 'requests', loadComponent: () => import('./ess-claims.component').then(m => m.EssClaimsComponent) },   // v1.67.16 (bug list item 12)
       { path: 'claims', redirectTo: 'requests', pathMatch: 'full' },
-      { path: 'air-ticket', component: MyAirTicketComponent },   // v1.62.0 air ticket
+      { path: 'air-ticket', loadComponent: () => import('../air-ticket-ui/my-air-ticket.component').then(m => m.MyAirTicketComponent) },   // v1.62.0 air ticket
       { path: 'late-early', component: CrudPageComponent, data: { config: LATE_EARLY_MY_PAGE } },   // v1.67.16 (bug list item 2)
-      { path: 'letters', component: EssLettersComponent, data: { hr: false } },
-      { path: 'complaints', component: EssComplaintsComponent, data: { handler: false } },
-      { path: 'hr-help', component: EssHrHelpComponent },   // v1.51.0
+      { path: 'letters', loadComponent: () => import('./ess-letters.component').then(m => m.EssLettersComponent), data: { hr: false } },
+      { path: 'complaints', loadComponent: () => import('./ess-complaints.component').then(m => m.EssComplaintsComponent), data: { handler: false } },
+      { path: 'hr-help', loadComponent: () => import('./ess-hr-help.component').then(m => m.EssHrHelpComponent) },   // v1.51.0
       { path: 'knowledge-base', loadComponent: () => import('../hr26/people26.component').then(m => m.KbComponent) },   // v1.67.26
       { path: 'knowledge-base/:id', loadComponent: () => import('../hr26/people26.component').then(m => m.KbComponent) },
       { path: 'calendar-sync', loadComponent: () => import('../hr26/people26.component').then(m => m.CalendarSyncComponent) },
       { path: 'mail-merge', loadComponent: () => import('../hr26/comp26.component').then(m => m.MailMergeComponent) },
-      { path: 'announcements', component: EssAnnouncementsComponent },
-      { path: 'hr-requests', component: EssRequestsComponent, data: { hr: true } },
-      { path: 'hr-letters', component: EssLettersComponent, data: { hr: true } },
-      { path: 'hr-complaints', component: EssComplaintsComponent, data: { handler: true } },
-      { path: 'settings', component: EssSettingsComponent },
+      { path: 'announcements', loadComponent: () => import('./ess-announcements.component').then(m => m.EssAnnouncementsComponent) },
+      { path: 'hr-requests', loadComponent: () => import('./ess-requests.component').then(m => m.EssRequestsComponent), data: { hr: true } },
+      { path: 'hr-letters', loadComponent: () => import('./ess-letters.component').then(m => m.EssLettersComponent), data: { hr: true } },
+      { path: 'hr-complaints', loadComponent: () => import('./ess-complaints.component').then(m => m.EssComplaintsComponent), data: { handler: true } },
+      { path: 'settings', loadComponent: () => import('./ess-settings.component').then(m => m.EssSettingsComponent) },
     ],
   },
 ];

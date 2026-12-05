@@ -66,11 +66,15 @@ export class Sheet {
     let left = this.pad; const usable = this.width - this.pad * 2;
     for (const c of cells) {
       const w = usable * c.w; let t = String(c.t ?? '');
-      while (t.length > 1 && this.x.measureText(t).width > w - 4) t = t.slice(0, -1);
+      // v1.106.16 (QA 8/16): what does not fit is printed smaller, not cut – on 58 mm paper 10998.00 printed as "10998.0" and the
+      // time as "13:4"; only text still too long at 60 % is shortened, with "…"
+      let fs = size; this.font(fs, !!o.bold);
+      while (fs > Math.round(size * 0.6) && this.x.measureText(t).width > w - 4) { fs--; this.font(fs, !!o.bold); }
+      if (this.x.measureText(t).width > w - 4) { while (t.length > 1 && this.x.measureText(t + '…').width > w - 4) t = t.slice(0, -1); t += '…'; }
       const rtl = AR.test(t); this.x.direction = rtl ? 'rtl' : 'ltr';
       const a = c.a || (rtl ? 'right' : 'left'); this.x.textAlign = a;
-      this.x.fillText(t, a === 'right' ? left + w : a === 'center' ? left + w / 2 : left, this.y + Math.round(size * 0.12));
-      left += w;
+      this.x.fillText(t, a === 'right' ? left + w : a === 'center' ? left + w / 2 : left, this.y + Math.round(size * 0.12) + Math.round((size - fs) * 0.7));
+      left += w; this.font(size, !!o.bold);
     }
     this.x.direction = 'ltr'; this.y += lh; return this;
   }
@@ -388,7 +392,7 @@ export function drawLabel(l: any, wmm: number, hmm: number, dpmm: number, curren
   const pad = Math.round(dpmm * 1.2); let y = pad; const fs = (k: number) => Math.max(10, Math.round(h * k));
   const fit = (s: string, size: number, bold = false, align: CanvasTextAlign = 'left', maxW = w - pad * 2) => {
     x.font = `${bold ? 'bold ' : ''}${size}px Arial, sans-serif`; let t = s || '';
-    while (t.length > 1 && x.measureText(t).width > maxW) t = t.slice(0, -1);
+    if (x.measureText(t).width > maxW) { while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); t += '…'; }   // v1.106.16: shortened with "…"
     const rtl = AR.test(t); x.direction = rtl ? 'rtl' : 'ltr'; const a = rtl ? 'right' : align; x.textAlign = a;
     x.fillText(t, a === 'right' ? w - pad : a === 'center' ? w / 2 : pad, y); x.direction = 'ltr'; y += Math.round(size * 1.15);
   };
@@ -396,9 +400,18 @@ export function drawLabel(l: any, wmm: number, hmm: number, dpmm: number, curren
   fit(l.name, fs(small ? 0.15 : 0.12), true);
   if (l.name_ar) fit(l.name_ar, fs(small ? 0.13 : 0.11));
   if (l.price !== undefined && l.price !== null) {
-    const ps = fs(small ? 0.2 : 0.18); x.font = `bold ${ps}px Arial, sans-serif`; x.textAlign = 'left'; x.fillText(`${currency} ${(+l.price).toFixed(2)}`, pad, y);
+    // v1.106.16 (QA 8/16): the price is made smaller until it and "incl. VAT" fit side by side; on a narrow label "incl. VAT" goes under
+    // the price – AED 48750.00 ran into "incl. VAT 5%" on a 38 mm label
+    const vt = `incl. VAT ${l.vat ?? 5}%${l.unit ? ' · ' + l.unit : ''}`, pt = `${currency} ${(+l.price).toFixed(2)}`;
+    x.font = `${fs(0.075)}px Arial, sans-serif`; const vw = x.measureText(vt).width;
+    let ps = fs(small ? 0.2 : 0.18); const p0 = ps; x.font = `bold ${ps}px Arial, sans-serif`;
+    while (ps > Math.round(p0 * 0.6) && x.measureText(pt).width + vw + 6 > w - pad * 2) { ps--; x.font = `bold ${ps}px Arial, sans-serif`; }
+    const below = x.measureText(pt).width + vw + 6 > w - pad * 2;
+    if (below) { ps = p0; x.font = `bold ${ps}px Arial, sans-serif`; while (ps > 10 && x.measureText(pt).width > w - pad * 2) { ps--; x.font = `bold ${ps}px Arial, sans-serif`; } }
+    x.textAlign = 'left'; x.fillText(pt, pad, y);
     x.font = `${fs(0.075)}px Arial, sans-serif`; x.textAlign = 'right';
-    x.fillText(`incl. VAT ${l.vat ?? 5}%${l.unit ? ' · ' + l.unit : ''}`, w - pad, y + Math.round(ps * 0.35)); y += Math.round(ps * 1.1);
+    if (below) { y += Math.round(ps * 1.05); x.fillText(vt, w - pad, y); y += Math.round(fs(0.075) * 1.2); }
+    else { x.fillText(vt, w - pad, y + Math.round(ps * 0.35)); y += Math.round(ps * 1.1); }
   }
   if (l.lot || l.expiry) fit(`${l.lot ? 'Lot ' + l.lot : ''}${l.lot && l.expiry ? ' · ' : ''}${l.expiry ? 'Exp ' + l.expiry : ''}`, fs(0.085), true);
   const code = l.barcode || l.code;

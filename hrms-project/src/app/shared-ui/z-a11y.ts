@@ -54,7 +54,7 @@ function nearLabel(el: Element): string {
   for (let up = 0; up < 3 && node; up++) {
     let prev = node.previousElementSibling;
     for (let k = 0; k < 3 && prev; k++) {
-      if (prev.matches('label, .label, .form-label, .field-label, .zf-label, .lbl, span.k, dt, legend, h4, h5, h6')) {
+      if (prev.matches('label, .label, .form-label, .field-label, .zf-label, .lbl, span.k, dt, legend, h4, h5, h6, [class$="plabel"], [class*="-label"]')) {   // v1.106.16 report bars ("Columns by")
         const t = labelText(prev);
         if (t) { return t; }
       }
@@ -101,6 +101,10 @@ function fieldName(el: Element): string {
       return words(ft.replace(/^[\s—–\-:.]+|[\s—–\-:.]+$/g, ''));   // dashes only: \W would also strip Arabic letters
     }
     if (el.hasAttribute('data-size')) { return i18nT('Rows per page'); }
+    // v1.106.16 (QA 2/16) a filter of a list bar without a label (Projects › Work logs, Automation › Notifications): "Filter"
+    if (el.closest('[class*="filters"], [data-zqc-why="filter"]') || el.getAttribute('data-zqc-why') === 'filter') {
+      return i18nT('Filter');   // the reader reads the chosen value itself
+    }
   }
   const t2 = (el as HTMLInputElement).type;
   if (t2 === 'search') { return i18nT('Search'); }
@@ -147,10 +151,24 @@ function fix(root: ParentNode): void {
     if (n) { el.setAttribute('aria-label', n); el.setAttribute('data-za11y', ''); }
   });
   root.querySelectorAll(BTN_SEL).forEach(el => {
-    if (el.hasAttribute('data-za11y') || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) { return; }
+    if (el.hasAttribute('data-za11y') || el.getAttribute('title')) { return; }
     if (visibleText(el)) { return; }
-    const n = buttonName(el);
-    if (n) { el.setAttribute('aria-label', n); el.setAttribute('data-za11y', ''); }
+    // v1.106.16 (QA 2/16) an icon-only button: a name for screen readers and a tooltip (title) for the mouse
+    const n = el.getAttribute('aria-label') || buttonName(el);
+    if (n) {
+      if (!el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby')) { el.setAttribute('aria-label', n); }
+      if (!el.closest('[title]')) { el.setAttribute('title', n); }
+      el.setAttribute('data-za11y', '');
+    }
+  });
+  // v1.106.16 (QA 2/16) every image has alt text: its title / aria-label, the name of its file (a logo, a photo), or empty when it is
+  // only decoration (a background, a spacer) – screen readers then skip it
+  root.querySelectorAll('img:not([alt])').forEach(el => {
+    const src = (el.getAttribute('src') || '').split(/[?#]/)[0];
+    const file = /^(data|blob):/.test(src) ? '' : decodeURIComponent(src.split('/').pop() || '').replace(/\.[a-z0-9]+$/i, '');
+    const n = el.getAttribute('title') || el.getAttribute('aria-label') || (el.closest('[class*="logo"]') || /logo/i.test(file) ? i18nT('Logo') : '') ||
+      (file && !/^[0-9a-f-]{16,}$/i.test(file) ? humanize(file) : '');
+    el.setAttribute('alt', n);
   });
 }
 
@@ -169,6 +187,19 @@ export function startA11y(): void {
   const go = () => {
     later();
     new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    // v1.106.16 (QA 2/16) a text shortened with "…" (a long leave type in a narrow column, a calendar chip) shows in full as a tooltip
+    // when pointed at or reached with the keyboard – checked at that moment only, so nothing runs while the page is idle
+    const full = (ev: Event) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t || !(t instanceof HTMLElement) || t.hasAttribute('title') || t.closest('[title]') || t.childElementCount > 1) { return; }
+      const txt = (t.innerText || '').trim();
+      if (txt.length < 4 || txt.length > 400) { return; }
+      if (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 2 && getComputedStyle(t).overflow !== 'visible') {
+        t.setAttribute('title', txt);
+      }
+    };
+    document.addEventListener('mouseover', full, { passive: true, capture: true });
+    document.addEventListener('focusin', full, { passive: true, capture: true });
   };
   document.body ? go() : document.addEventListener('DOMContentLoaded', go, { once: true });
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpErrorResponse, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, from, throwError } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { rememberHttpError } from './z-toast';
 import { isSetupRequired, showSetupGate } from './z-setup-gate';   // v1.62.1
 
@@ -28,7 +28,22 @@ export function httpErrorText(e: any): string {
 @Injectable()
 export class ZHttpErrorInterceptor implements HttpInterceptor {
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    return next.handle(req).pipe(catchError((e: HttpErrorResponse) => {
+    return next.handle(req).pipe(catchError((e0: HttpErrorResponse) => {
+      // v1.106.16 (QA 2/16) a download (responseType blob) that failed has the server's JSON reason inside a Blob: the screens showed
+      // "not found on the server" instead of it – the reason is read and the error goes on with it as a normal JSON error
+      if (e0?.error instanceof Blob && /json/i.test(e0.error.type || e0.headers?.get?.('Content-Type') || '')) {
+        return from((e0.error as Blob).text()).pipe(switchMap(t => {
+          let b: any = null; try { b = JSON.parse(t); } catch { b = null; }
+          const e1 = b ? new HttpErrorResponse({ error: b, headers: e0.headers, status: e0.status, statusText: e0.statusText, url: e0.url || undefined }) : e0;
+          return this.handle(req, e1);
+        }));
+      }
+      return this.handle(req, e0);
+    }));
+  }
+
+  private handle(req: HttpRequest<any>, e: HttpErrorResponse): Observable<never> {
+    {
       // every failed save / delete; a failed read only when the server gave a reason of its own (not a bare 404 / HTML page)
       const b = e?.error, said = b && typeof b === 'object' && (typeof b.detail === 'string' || typeof b.error === 'string');
       // v1.62.1 a new company that has not finished the required setup steps: the notice with "Continue the setup"
@@ -44,6 +59,6 @@ export class ZHttpErrorInterceptor implements HttpInterceptor {
       }
       if (req.method !== 'GET' || said) { rememberHttpError(httpErrorText(e), e?.status || 0); }
       return throwError(() => e);
-    }));
+    }
   }
 }

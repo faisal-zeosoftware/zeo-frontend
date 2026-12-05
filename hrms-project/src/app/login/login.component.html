@@ -172,6 +172,7 @@
       </form>
 
       <p class="zl-signup" *ngIf="cloudSignup && step === 1">{{ 'New to ZEO Books?' | t }} <a routerLink="/signup">{{ 'Start a free trial' | t }}</a></p>   <!-- v1.23.0 -->
+      <p class="zl-signup zl-programs" *ngIf="cloudSignup && step === 1"><a routerLink="/refer" data-refer-link>{{ 'Refer & Earn' | t }}</a> · <a routerLink="/partners/apply" data-partner-link>{{ 'Become a partner' | t }}</a></p>   <!-- v1.107.0 -->
       <div class="zl-foot">
         <z-lang-picker class="zl-lang" variant="select" [reload]="false" [showAlways]="true"></z-lang-picker>
         <span>{{ 'Version' | t }} {{ version }}</span>

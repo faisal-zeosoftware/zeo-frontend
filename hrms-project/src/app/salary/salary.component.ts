@@ -823,7 +823,7 @@ mapBranchNameToId() {
           // Filter out the deleted payroll from the list
           this.Salarycomponent = this.Salarycomponent.filter(p => p.id !== payrollId);
           console.log('Payroll deleted successfully');
-          alert('salary Component deleted succesfull');
+          alert('Salary component deleted successfully');
         },
         (error) => {
           console.error('Failed to delete payroll', error);

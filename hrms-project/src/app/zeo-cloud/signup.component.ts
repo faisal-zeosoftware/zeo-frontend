@@ -46,6 +46,9 @@ const T = (t: string, ...a: any[]) => i18nT(t, a.length ? a : null);
         <select [(ngModel)]="f.country" (change)="checkPhone()" [attr.aria-invalid]="!!fieldErr.country"><option *ngFor="let c of countries" [ngValue]="c.id">{{ c.name | t }}</option></select>
         <small class="su-muted">{{ 'The company country sets the currency and the country rules (leave, gratuity, holidays).' | t }}</small>
         <small class="su-ferr" *ngIf="fieldErr.country" role="alert">{{ fieldErr.country }}</small></label>
+      <label class="su-f"><span>{{ 'Referral or partner code (optional)' | t }}</span>   <!-- v1.107.0 Refer & Earn / Partner Program -->
+        <input type="text" dir="ltr" [(ngModel)]="f.ref" maxlength="30" autocomplete="off" data-ref-code>
+        <small class="su-muted">{{ 'Someone recommended ZEO Books? Their code gives you a discount on your first year.' | t }}</small></label>
       <div class="su-act"><button type="button" class="su-btn" (click)="next1()" [disabled]="f.company.trim().length < 2 || f.contact_name.trim().length < 2 || !f.contact_phone.trim()">{{ 'Continue' | t }}</button></div>
     </section>
 
@@ -153,7 +156,7 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
   countries: any[] = []; support = { email: '', phone: '' }; expected: number | null = null;   // v1.67.2 (signup)
   fieldErr: any = {}; jobId = ''; retryErr = ''; offlineSince = 0;
   f = { company: '', industry: 'OTH', plan: 'advance', apps: ['hrms'] as string[], name: '', email: '', password: '',   // v1.67.3 (apps) HR ticked to start with, can be left out
-        contact_name: '', contact_phone: '', country: null as number | null, sample_data: 'none' };   // v1.106.5 sample data
+        contact_name: '', contact_phone: '', country: null as number | null, sample_data: 'none', ref: '' };   // v1.106.5 sample data, v1.107.0 code
   state = 'running'; stepNo = 1; private poll: any = null;
   ent: any = null;   // v1.28.0 Enterprise request
   constructor(private http: HttpClient, private router: Router) {}
@@ -169,6 +172,12 @@ export class CloudSignupComponent implements OnInit, OnDestroy {
     e.busy = false;
   }
   async ngOnInit(): Promise<void> {
+    try {   // v1.107.0 the referral / partner link: /signup?ref=CODE (kept for 90 days in this browser)
+      const q = new URLSearchParams(location.search).get('ref');
+      if (q) { localStorage.setItem('zeo_ref', JSON.stringify({ code: q.slice(0, 30), at: Date.now() })); }
+      const k = JSON.parse(localStorage.getItem('zeo_ref') || 'null');
+      if (k && Date.now() - k.at < 90 * 864e5) { this.f.ref = k.code; }
+    } catch { /* private window: the code can still be typed */ }
     try {
       const r: any = await firstValueFrom(this.http.get(`${environment.apiBaseUrl}/cloud/api/signup/plans/`));
       this.plans = r.plans || []; this.apps = r.apps || []; this.industries = r.industries || []; this.cloud = !!r.cloud;

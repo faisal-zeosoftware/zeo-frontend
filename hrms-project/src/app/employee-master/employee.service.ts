@@ -86,16 +86,18 @@ updateSchemaAndBranches(schema: string, branchIds: number[]) {
   //   return this.http.get(apiUrl);
   // }
 
-  getEmployees(selectedSchema: string): Observable<any> {
+  // v1.106.17 (QA 10/16): lite – the employees without their history lists (leave, payslips, documents …), for screens that only pick or
+  // list employees (25 KB instead of 945 KB for 15 employees)
+  getEmployees(selectedSchema: string, lite = false): Observable<any> {
     // Construct the API URL with the selected schema
-    const Url = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}`;
+    const Url = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}${lite ? '&lite=1' : ''}`;
 
     // Fetch employees from the API
     return this.http.get(Url);
   }
 
-  getemployees(selectedSchema: string): Observable<any> {
-    const url = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}`;
+  getemployees(selectedSchema: string, lite = false, mine = false): Observable<any> {   // v1.106.17 lite (above); mine – the user's own record
+    const url = `${this.apiUrl}/employee/api/Employee/?schema=${selectedSchema}${lite ? '&lite=1' : ''}${mine ? '&mine=1' : ''}`;
     return this.http.get(url);
   }
 
@@ -6592,7 +6594,7 @@ registerLateInEarlyOutApproverLevel(formData: FormData): Observable<any> {
 
   return this.http.post(apiUrl, formData).pipe(
     catchError((error) => {
-      console.error('Error during LateIn EarlyOut:', error);
+      console.error('Error during late in / early out:', error);
       return throwError(error);
     })
   );

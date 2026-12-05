@@ -39,7 +39,7 @@ const schema = () => localStorage.getItem('selectedSchema') || '';
       <div class="hr-head-t"><h1>{{ 'Payments' | t }}<span *ngIf="d"> – {{ d.run.name }}</span></h1>
         <p class="hr-head-d">{{ 'The net pay of the payroll run by payment method (held salaries left out), the file or list of each method and what is paid.' | t }}</p></div>
       <div class="hr-head-a hr-head-b">
-        <select [(ngModel)]="runId" (change)="go()" data-rp-run style="height:34px;border:1px solid #dcdfea;border-radius:8px;padding:0 8px;max-width:100%">
+        <select [(ngModel)]="runId" (change)="go()" data-rp-run [attr.aria-label]="'Payroll run' | t" [title]="'Payroll run' | t" style="height:34px;border:1px solid #dcdfea;border-radius:8px;padding:0 8px;max-width:100%">
           <option *ngFor="let r of d?.runs || []" [ngValue]="r.id">{{ r.name }} · {{ r.month < 10 ? '0' + r.month : r.month }}/{{ r.year }} · {{ r.status | t }}</option>
         </select>
         <a class="hr-tbtn" routerLink="/main-sidebar/salary-options/payment-layouts" data-rp-layouts>{{ 'File layouts' | t }}</a>

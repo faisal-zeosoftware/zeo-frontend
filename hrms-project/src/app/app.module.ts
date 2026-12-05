@@ -99,6 +99,7 @@ import { DocumentExpiredComponent } from './document-expired/document-expired.co
 import { DocumentEditComponent } from './document-edit/document-edit.component';
 import {MatProgressBarModule} from '@angular/material/progress-bar';
 import { SchemaSelectionComponent } from './schema-selection/schema-selection.component';
+import { ZCloudDatabasesComponent } from './zeo-cloud/databases.component';   // v1.106.16 Create database on Choose a company
 import {MatMenuModule} from '@angular/material/menu';
 import { SchemaCreationComponent } from './schema-creation/schema-creation.component';
 
@@ -547,6 +548,7 @@ import { LeaveEncashmentComponent } from './leave-encashment/leave-encashment.co
 
   ],
   imports: [
+    ZCloudDatabasesComponent,
     ZFormulaAskComponent,   // v1.80.1 (#211)
     ZCompanyEmailComponent,   // v1.79.5
     ZImportCheckComponent,   // v1.79.2 the Test result on the older upload screens

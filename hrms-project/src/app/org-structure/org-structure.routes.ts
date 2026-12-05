@@ -11,14 +11,6 @@ import { CrudPageComponent } from '../hr-modules/crud-page/crud-page.component';
 import { HrPermissionService } from '../hr-modules/hr-permission.service';
 import { ActivatedRoute } from '@angular/router';
 import { OrgKey, OrgSettingsService } from './org-settings.service';
-import { OrgSettingsComponent } from './org-settings.component';
-import { OrgAssignComponent } from './org-assign.component';
-import { OrgHierarchyComponent } from './org-hierarchy.component';
-import { PolicyAckComponent } from './policy-ack.component';
-import { MyPoliciesComponent } from './my-policies.component';
-import { CountryPoliciesComponent } from './country-policies.component';
-import { OrgOverviewComponent } from '../people62/org-overview.component';   // v1.62.0 people
-import { LocationAccessComponent, LocationControlComponent, LocationNumberingComponent } from './location-level.component';   // v1.30.0
 import { COST_CENTER_ORG_PAGE, DIVISION_PAGE, EMPLOYMENT_TYPE_PAGE, GRADE_PAGE, LOCATION_PAGE, POSITION_PAGE, SECTION_PAGE } from './org-structure.config';
 
 /** menu item that only shows while its organisation setting is on */
@@ -89,24 +81,24 @@ export const ORG_STRUCTURE_ROUTES: Routes = [
     data: { title: 'Organisation', base: '/main-sidebar/org-structure', menu: ORG_STRUCTURE_MENU.map(m => ({ ...m })) },
     children: [
       { path: '', redirectTo: 'overview', pathMatch: 'full' },   // v1.62.0 people (was settings)
-      { path: 'overview', component: OrgOverviewComponent },
-      { path: 'settings', component: OrgSettingsComponent },
-      { path: 'employees', component: OrgAssignComponent },
+      { path: 'overview', loadComponent: () => import('../people62/org-overview.component').then(m => m.OrgOverviewComponent) },
+      { path: 'settings', loadComponent: () => import('./org-settings.component').then(m => m.OrgSettingsComponent) },
+      { path: 'employees', loadComponent: () => import('./org-assign.component').then(m => m.OrgAssignComponent) },
       page('locations', LOCATION_PAGE),
-      { path: 'location-level', component: LocationControlComponent },      // v1.30.0
-      { path: 'location-access', component: LocationAccessComponent },
-      { path: 'location-numbering', component: LocationNumberingComponent },
+      { path: 'location-level', loadComponent: () => import('./location-level.component').then(m => m.LocationControlComponent) },      // v1.30.0
+      { path: 'location-access', loadComponent: () => import('./location-level.component').then(m => m.LocationAccessComponent) },
+      { path: 'location-numbering', loadComponent: () => import('./location-level.component').then(m => m.LocationNumberingComponent) },
       page('divisions', DIVISION_PAGE),
       page('sections', SECTION_PAGE),
       page('cost-centers', COST_CENTER_ORG_PAGE),
       page('grades', GRADE_PAGE),
       page('positions', POSITION_PAGE),
       page('employment-types', EMPLOYMENT_TYPE_PAGE),
-      { path: 'hierarchy', component: OrgHierarchyComponent },
-      { path: 'policy-acknowledgements', component: PolicyAckComponent },
-      { path: 'country-policies', component: CountryPoliciesComponent },
-      { path: 'my-policies', component: MyPoliciesComponent },
+      { path: 'hierarchy', loadComponent: () => import('./org-hierarchy.component').then(m => m.OrgHierarchyComponent) },
+      { path: 'policy-acknowledgements', loadComponent: () => import('./policy-ack.component').then(m => m.PolicyAckComponent) },
+      { path: 'country-policies', loadComponent: () => import('./country-policies.component').then(m => m.CountryPoliciesComponent) },
+      { path: 'my-policies', loadComponent: () => import('./my-policies.component').then(m => m.MyPoliciesComponent) },
     ],
   },
-  { path: 'my-policies', component: MyPoliciesComponent, data: { ownPage: true } },   // no sub-menu around it: the page keeps clear of the top bar
+  { path: 'my-policies', loadComponent: () => import('./my-policies.component').then(m => m.MyPoliciesComponent), data: { ownPage: true } },   // no sub-menu around it: the page keeps clear of the top bar
 ];

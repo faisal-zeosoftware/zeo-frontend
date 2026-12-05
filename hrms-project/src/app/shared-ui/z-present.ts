@@ -174,17 +174,27 @@ export interface PCol { idx: number; label: string; kind: 'text' | 'number' | 'd
 /** Classes and formats per column: money / numbers right-aligned, short values never wrap, long texts end with … */
 export function paintColumns(heads: HTMLElement[], cols: PCol[], trs: HTMLTableRowElement[], cellsOf: (tr: HTMLTableRowElement) => HTMLElement[], empIdx: number): void {
   const cur = cpPack().currency;
+  // v1.106.17 (QA 10/16): every column is read before any column is written. Reading a column after the previous one was written made
+  // the browser lay out the whole table again – once per column (a 1,000-row list of 20 columns: 2.2 s of a 5.5 s freeze).
+  const rowCells = trs.map(tr => cellsOf(tr));
+  const read = new Map<number, { tds: HTMLElement[]; all: string[] }>();
+  for (const c of cols) {
+    if (!heads[c.idx]) { continue; }
+    const tds = rowCells.map(cs => cs[c.idx]).filter(Boolean) as HTMLElement[];
+    read.set(c.idx, { tds, all: tds.map(td => (td.innerText || '').replace(/\s+/g, ' ').trim()) });
+  }
   for (const c of cols) {
     const th = heads[c.idx];
     if (!th) { continue; }
-    const tds = trs.map(tr => cellsOf(tr)[c.idx]).filter(Boolean) as HTMLElement[];
-    const all = tds.map(td => (td.innerText || '').replace(/\s+/g, ' ').trim());   // v1.79.2 read once, before any write (no layout per cell)
+    const { tds, all } = read.get(c.idx)!;   // v1.79.2 read once, before any write (no layout per cell)
     const texts = all.filter(Boolean);
     const lens = texts.map(x => x.length);
     const max = lens.length ? Math.max(...lens) : 0;
     const avg = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
     const label = c.label || '';
-    const hasCur = texts.some(x => x.includes(cur.code)) || label.includes(cur.code);
+    // v1.106.16 (QA 11) the heading as shown too (without our own tag): in Arabic "المبلغ (AED)" got a second "(AED)"
+    const shownHead = Array.from(th.childNodes).filter(n => !(n instanceof HTMLElement && n.classList.contains('zl-cur'))).map(n => n.textContent || '').join('');
+    const hasCur = texts.some(x => x.includes(cur.code)) || label.includes(cur.code) || shownHead.includes(cur.code);
     const numeric = texts.filter(x => PLAIN_NUM.test(x) || GROUPED_NUM.test(x) || /^(–|-)$/.test(x) || x.startsWith(cur.code + ' ')).length;
     const strong = MONEY_HEAD.test(label);
     const weak = !strong && MONEY_WEAK.test(label) && !TIME_PAGE.test(location.pathname + ' ' + label) && texts.some(x => /\.\d{2}$/.test(x));

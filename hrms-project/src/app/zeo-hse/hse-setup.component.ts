@@ -82,7 +82,7 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
             <div class="hs-note info" *ngIf="sizePending">Save the settings to switch to {{ s.matrix_size }} × {{ s.matrix_size }}: the labels and bands for that size are loaded, and you can then rename them.</div>
             <div class="hs-section" *ngIf="!sizePending">Bands (cover 1–{{ scale.length * scale.length }})</div>
             <div class="hs-target" style="grid-template-columns:1fr 60px 60px 70px 90px" *ngFor="let b of (sizePending ? [] : s.risk_bands)">
-              <input [(ngModel)]="b.label"><input type="number" [(ngModel)]="b.min"><input type="number" [(ngModel)]="b.max"><input type="color" [(ngModel)]="b.color" style="padding:0">
+              <input [(ngModel)]="b.label" aria-label="Band"><input type="number" [(ngModel)]="b.min" aria-label="Minimum"><input type="number" [(ngModel)]="b.max" aria-label="Maximum"><input type="color" [(ngModel)]="b.color" style="padding:0" aria-label="Colour">
               <label class="ck" style="font-size:12px"><input type="checkbox" [(ngModel)]="b.block"> Block</label></div>
           </div>
         </div>
@@ -166,16 +166,16 @@ interface Col { k: string; l: string; t?: string; opts?: any[]; }
       <ng-container *ngIf="ed.kind === 'permit-types' || ed.kind === 'approval-rules'">
         <div class="hs-section">Approval steps (in order)</div>
         <div class="hs-target" style="grid-template-columns:1fr 1fr auto" *ngFor="let st of ed.steps; let i = index">
-          <select [(ngModel)]="st.role" style="height:30px;border:1px solid #dcdfea;border-radius:6px"><option *ngFor="let r of lk.roles" [value]="r.value">{{ r.label }}</option></select>
-          <input [(ngModel)]="st.label" placeholder="Label on the permit"><button type="button" class="ex-btn sm" (click)="ed.steps.splice(i, 1)">×</button></div>
+          <select [(ngModel)]="st.role" aria-label="Role" style="height:30px;border:1px solid #dcdfea;border-radius:6px"><option *ngFor="let r of lk.roles" [value]="r.value">{{ r.label }}</option></select>
+          <input [(ngModel)]="st.label" placeholder="Label on the permit" aria-label="Label on the permit"><button type="button" class="ex-btn sm" (click)="ed.steps.splice(i, 1)">×</button></div>
         <button type="button" class="ex-btn sm" (click)="ed.steps.push({ role: 'permit_issuer', label: '' })">+ Step</button>
       </ng-container>
       <!-- questions -->
       <ng-container *ngIf="ed.kind === 'templates'">
         <div class="hs-section">Questions</div>
         <div class="hs-target" style="grid-template-columns:110px 1fr 90px 70px auto" *ngFor="let q of ed.questions; let i = index">
-          <input [(ngModel)]="q.section" placeholder="Section"><input [(ngModel)]="q.text" placeholder="Question">
-          <select [(ngModel)]="q.type" style="height:30px;border:1px solid #dcdfea;border-radius:6px"><option value="yesno">Yes/No</option><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option></select>
+          <input [(ngModel)]="q.section" placeholder="Section" aria-label="Section"><input [(ngModel)]="q.text" placeholder="Question" aria-label="Question">
+          <select [(ngModel)]="q.type" aria-label="Type" style="height:30px;border:1px solid #dcdfea;border-radius:6px"><option value="yesno">Yes/No</option><option value="text">Text</option><option value="number">Number</option><option value="date">Date</option></select>
           <label class="ck" style="font-size:12px"><input type="checkbox" [(ngModel)]="q.critical"> Critical</label>
           <button type="button" class="ex-btn sm" (click)="ed.questions.splice(i, 1)">×</button></div>
         <button type="button" class="ex-btn sm" (click)="ed.questions.push({ section: '', text: '', type: 'yesno', critical: false, required: true })">+ Question</button>

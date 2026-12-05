@@ -378,7 +378,7 @@
 
               <mat-select placeholder="Select" [(ngModel)]="editAsset.branch" [ngModelOptions]="{standalone: true}" #selectBrach multiple>
 
-                <input type="text" placeholder="serach" class="form-control">
+                <input type="text" placeholder="Search" class="form-control">
 
                 <mat-option *ngFor="let branchs of Branches" [value]="branchs.id">{{ branchs.branch_name }}
                 </mat-option>

@@ -124,7 +124,7 @@ export class FlowRulesComponent implements OnInit, OnChanges {
     <input placeholder="{{ 'Record, rule or error…' | t }}" [(ngModel)]="f.q" (ngModelChange)="load()">
     <select [(ngModel)]="f.status" (ngModelChange)="load()"><option value="">{{ 'All statuses' | t }}</option><option value="ok">ok</option><option value="failed">failed</option><option value="waiting">waiting</option><option value="skipped">skipped</option><option value="cancelled">cancelled</option></select>
     <select [(ngModel)]="f.workflow" (ngModelChange)="load()"><option value="">{{ 'All rules' | t }}</option><option *ngFor="let w of rules" [value]="w.id">{{ w.name }}</option></select>
-    <input type="date" [(ngModel)]="f.from" (ngModelChange)="load()"><input type="date" [(ngModel)]="f.to" (ngModelChange)="load()">
+    <input type="date" [(ngModel)]="f.from" (ngModelChange)="load()" aria-label="From Date"><input type="date" [(ngModel)]="f.to" (ngModelChange)="load()" aria-label="To Date">
   </div>
   <div class="fw-card" style="padding:0;overflow:hidden">
     <table class="fw-table"><thead><tr><th>{{ 'Started' | t }}</th><th>{{ 'Rule' | t }}</th><th>{{ 'Record' | t }}</th><th>{{ 'Trigger' | t }}</th><th>{{ 'By' | t }}</th><th>{{ 'Status' | t }}</th><th>{{ 'Steps' | t }}</th><th>{{ 'Duration' | t }}</th><th></th></tr></thead>

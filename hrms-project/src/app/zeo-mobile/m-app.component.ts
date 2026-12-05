@@ -330,7 +330,7 @@ export class MLeaveComponent implements OnInit {
   async load(): Promise<void> {
     if (!this.empId) { this.loaded = true; this.cd.detectChanges(); return; }
     try {
-      const [list, bal]: any[] = await Promise.all([this.m.get('/calendars/api/emp-leave-request/'), this.m.get(`/employee/api/Employee/${this.empId}/leave_balance/`)]);
+      const [list, bal]: any[] = await Promise.all([this.m.get('/calendars/api/emp-leave-request/?lite=1'), this.m.get(`/employee/api/Employee/${this.empId}/leave_balance/`)]);
       const rows = Array.isArray(list) ? list : list.results || [];
       this.rows = rows.filter((r: any) => !this.empCode || r.employee === this.empCode).sort((a: any, b: any) => (b.start_date || '').localeCompare(a.start_date || ''));
       this.balances = (bal.leave_balance || []).filter((b: any) => b.include_dashboard !== false && (b.balance || b.openings));

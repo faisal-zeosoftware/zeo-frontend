@@ -1,13 +1,6 @@
 import { Routes } from '@angular/router';
 import { ModuleMenuItem } from '../hr-modules/module-options/module-options.component';
 import { ZModuleShellComponent } from '../shared-ui/z-module-shell.component';
-import { AssetHomeComponent } from './asset-home.component';
-import { AssetRegisterComponent } from './asset-register.component';
-import { AssetDetailComponent } from './asset-detail.component';
-import { AssetQueueComponent } from './asset-queue.component';
-import { AssetClearanceComponent } from './asset-clearance.component';
-import { MyAssetsComponent } from './my-assets.component';
-import { AssetSetupComponent } from './asset-setup.component';
 
 /** Sub-menu of the Assets app (v1.12.0). `model` = view_<model> right; selfService = every employee. */
 export const ASSET_PLUS_MENU: ModuleMenuItem[] = [
@@ -26,7 +19,7 @@ export const ASSET_PLUS_MENU: ModuleMenuItem[] = [
   { path: 'settings', label: 'Settings', icon: 'tune', model: 'assettype' },
 ];
 
-const queue = (path: string) => ({ path, component: AssetQueueComponent, data: { kind: path } });
+const queue = (path: string) => ({ path, loadComponent: () => import('./asset-queue.component').then(m => m.AssetQueueComponent), data: { kind: path } });
 
 /** Add `...ASSET_PLUS_ROUTES` to HR_MODULE_ROUTES (main-sidebar children). */
 export const ASSET_PLUS_ROUTES: Routes = [
@@ -36,13 +29,13 @@ export const ASSET_PLUS_ROUTES: Routes = [
     data: { title: 'Assets', base: '/main-sidebar/asset-plus', menu: ASSET_PLUS_MENU },
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { path: 'home', component: AssetHomeComponent },
-      { path: 'my-assets', component: MyAssetsComponent },
-      { path: 'register', component: AssetRegisterComponent },
-      { path: 'register/:id', component: AssetDetailComponent },
+      { path: 'home', loadComponent: () => import('./asset-home.component').then(m => m.AssetHomeComponent) },
+      { path: 'my-assets', loadComponent: () => import('./my-assets.component').then(m => m.MyAssetsComponent) },
+      { path: 'register', loadComponent: () => import('./asset-register.component').then(m => m.AssetRegisterComponent) },
+      { path: 'register/:id', loadComponent: () => import('./asset-detail.component').then(m => m.AssetDetailComponent) },
       queue('allocations'), queue('transfers'), queue('returns'), queue('maintenance'), queue('damages'), queue('losses'), queue('disposals'), queue('recoveries'),
-      { path: 'clearance', component: AssetClearanceComponent },
-      { path: 'settings', component: AssetSetupComponent },
+      { path: 'clearance', loadComponent: () => import('./asset-clearance.component').then(m => m.AssetClearanceComponent) },
+      { path: 'settings', loadComponent: () => import('./asset-setup.component').then(m => m.AssetSetupComponent) },
     ],
   },
 ];

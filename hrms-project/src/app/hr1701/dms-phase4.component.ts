@@ -52,7 +52,7 @@ type Part = 'checklists' | 'requests' | 'templates' | 'signatures' | 'none';
   <div class="ex-panel" *ngIf="sub === 'gaps'">
     <h3 class="ex-h">Missing documents</h3>
     <p class="hs-muted" style="font-size:12px">Records whose required documents are missing, expired or still to review. Ask for them through an upload link – the person uploads straight into the record's folder.</p>
-    <div class="p4-acts"><select class="p4-in" [(ngModel)]="gapProvider" (change)="loadGaps()" data-p4-gapprov><option *ngFor="let p of providers" [value]="p.key">{{ p.label }}</option></select></div>
+    <div class="p4-acts"><select class="p4-in" [(ngModel)]="gapProvider" (change)="loadGaps()" aria-label="Record Type" data-p4-gapprov><option *ngFor="let p of providers" [value]="p.key">{{ p.label }}</option></select></div>
     <p class="hs-muted" *ngIf="gaps && !gaps.length" data-p4-nogaps>Nothing is missing.</p>
     <table class="hs-table z26-tbl" zPlain *ngIf="gaps?.length" data-p4-gaps>
       <tr><th>Record</th><th>Checklist</th><th>Complete</th><th>Missing</th><th></th></tr>

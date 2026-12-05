@@ -1,3 +1,4 @@
+import { packLang } from '../shared-ui/i18n-core';   // v1.106.16 month names in the user's language
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { zLocalIso } from '../shared-ui/z-dates';   // v1.70.6 local calendar day (was the UTC day)
 // v1.67.9 (screens) item 19: dates dd/MM/yyyy (date-times dd/MM/yyyy HH:mm)
@@ -204,7 +205,7 @@ export class MyAttendanceComponent implements OnInit, OnDestroy {
   cColor(s: string): string { return ({ approved: 'green', rejected: 'red', cancelled: 'grey', manager: 'amber', hr: 'blue' } as Record<string, string>)[s] || 'grey'; }
   hm(m: number): string { m = m || 0; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
   allows(m: string): boolean { return !this.st?.methods?.length || this.st.methods.includes(m); }
-  monthLabel(): string { return new Date(this.y, this.m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
+  monthLabel(): string { return new Date(this.y, this.m - 1, 1).toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }); }
 
   async loadStatus(): Promise<void> {
     try { this.st = await this.api.get('punches/my_status/'); } catch (e: any) {

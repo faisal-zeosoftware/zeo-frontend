@@ -567,7 +567,7 @@ export class CreateleavepolicymodalComponent {
   }
 
   LoadEmployee(selectedSchema: string) {
-    this.leaveService.getEmployee(selectedSchema).subscribe(
+    this.leaveService.getEmployee(selectedSchema, true).subscribe(
       (data: any) => {
         // Check if `data` contains strings instead of objects
         this.Employees = data;

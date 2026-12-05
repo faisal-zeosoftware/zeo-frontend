@@ -7,6 +7,7 @@ import { HttpClient, HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from
 import { NavigationEnd, Router } from '@angular/router';
 import { BehaviorSubject, Observable, Subscription, filter, firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { titleCase, isCaption } from './z-titlecase';   // v1.106.16 (QA 2/16) captions in Title Case
 import { DomTranslator, EN_PACK, LangPack, currentPack, i18nLocalize, i18nMessage, i18nName, i18nT, packLang, setPack } from './i18n-core';
 
 export { i18nT, i18nLocalize, i18nOriginal, i18nOriginalAttr, EN_PACK } from './i18n-core';
@@ -49,6 +50,7 @@ export class I18nService implements OnDestroy {
   private loadedKey: string | null = null;
   private sub?: Subscription;
   private translator: DomTranslator | null = null;
+  private titler: DomTranslator | null = null;   // v1.106.16 English captions in Title Case (the code's text kept as the original)
   private origAlert: ((m?: any) => void) | null = null;
   private origConfirm: ((m?: string) => boolean) | null = null;
   /** v1.15.0 (langrtl): Angular Material / CDK read the direction from this service (sidenav margins, menus, overlays). */
@@ -67,7 +69,7 @@ export class I18nService implements OnDestroy {
     this.ensure();
   }
 
-  ngOnDestroy(): void { this.sub?.unsubscribe(); this.translator?.stop(false); }
+  ngOnDestroy(): void { this.sub?.unsubscribe(); this.translator?.stop(false); this.titler?.stop(false); }
 
   get lang(): string { return LANG; }
   get dir(): string { return currentPack().dir === 'rtl' ? 'rtl' : 'ltr'; }
@@ -120,6 +122,9 @@ export class I18nService implements OnDestroy {
       }
     } catch {
       // server without language packs, or offline: keep what is in force (English by default)
+      // v1.106.16 (QA 2/16) an ended session (the token kept in the browser answers 401) left the sign-in page without its language
+      // and without the Title Case of its captions: the language last used (or English) is applied when nothing was yet
+      if (!this.appliedOnce) { const l = get(LANG_KEY) || 'en'; this.apply(l === 'en' ? EN_PACK : (this.cached(l) || EN_PACK)); }
     }
   }
 
@@ -159,7 +164,9 @@ export class I18nService implements OnDestroy {
   }
 
   // ------------------------------------------------------------------------------------------------ apply
+  private appliedOnce = false;
   private apply(p: LangPack): void {
+    this.appliedOnce = true;
     const before = packLang() + ':' + currentPack().version;
     setPack(p);
     LANG = p.lang || 'en';
@@ -180,9 +187,12 @@ export class I18nService implements OnDestroy {
     this.zone.runOutsideAngular(() => { try { setRtlMirror(rtl); } catch { /* old browser: src/zrtl.css still applies */ } });
     this.zone.runOutsideAngular(() => {
       if (LANG === 'en') {
-        this.translator?.stop(true);            // English: no observer at all; translated texts restored
+        this.translator?.stop(true);            // English: translated texts restored
         this.unpatchDialogs();
+        if (!this.titler) { this.titler = new DomTranslator(titleCase, isCaption); }
+        this.titler.start(document.body);       // v1.106.16 captions in Title Case
       } else {
+        this.titler?.stop(true);                // the code's English back first; then the language's translation
         if (!this.translator) { this.translator = new DomTranslator(); }
         this.translator.start(document.body);   // (re)translates everything with the new pack
         this.patchDialogs();

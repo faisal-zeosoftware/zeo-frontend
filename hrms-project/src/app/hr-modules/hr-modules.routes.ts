@@ -1,34 +1,21 @@
 import { Routes } from '@angular/router';
 import { moved } from '../not-found/moved';   // v1.15.1
 import { ModuleOptionsComponent, ModuleMenuItem } from './module-options/module-options.component';
-import { HubLandingComponent } from './hub-landing.component';   // v1.62.0 talent-ops
 import { CrudPageComponent } from './crud-page/crud-page.component';
-import { GoalWorkspaceComponent } from './goal-workspace/goal-workspace.component';
-import { CalibrationComponent } from './calibration/calibration.component';
-import { PipelineBoardComponent } from './pipeline-board/pipeline-board.component';
 import { CYCLE_PAGE, KPI_PAGE, OUTCOME_PAGE, PIP_PAGE, TEMPLATE_PAGE } from './configs/performance.config';
 import { APPROVAL_LEVEL_PAGE, CANDIDATE_PAGE, INTERVIEW_PAGE, JOB_PAGE, OFFER_PAGE, ONBOARDING_PAGE, REQUISITION_PAGE, TALENT_POOL_PAGE } from './configs/recruitment.config';
-import { ZCareersSettingsComponent } from '../careers/careers-settings.component';   // v1.57.0
 import { EssDashboardComponent } from './dashboards/ess-dashboard.component';
 import { ManagerDashboardComponent } from './dashboards/manager-dashboard.component';
 import { EXPENSE_ROUTES } from '../expense/expense.routes';   // v1.11.0
 import { ORG_STRUCTURE_ROUTES } from '../org-structure/org-structure.routes';   // v1.12.0
 import { SHIFT_PLANNER_ROUTES } from '../shift-planner/shift-planner.routes';   // v1.12.0
-import { ZeoAiComponent } from '../zeo-ai/zeo-ai.component';   // v1.37.0 AI assistants
 import { ZModuleShellComponent } from '../shared-ui/z-module-shell.component';   // v1.37.1 generic module frame (menu-config sidebar)
 import { ATTENDANCE_PLUS_ROUTES } from '../attendance-plus/attendance-plus.routes';   // v1.12.0
 import { ASSET_PLUS_ROUTES } from '../asset-plus/asset-plus.routes';   // v1.12.0
 import { EMPLOYEE_PROFILE_ROUTES } from '../employee-profile/employee-profile.routes';   // v1.13.0
 import { SELF_SERVICE_ROUTES } from '../self-service/self-service.routes';   // v1.13.0
 import { CeoDashboardComponent } from '../ceo-dashboard/ceo-dashboard.component';
-import { UnifiedCalendarComponent } from '../unified-calendar/unified-calendar.component';
 import { BUDGET_PAGE, CATEGORY_PAGE, EMPLOYEE_SKILL_PAGE, PROVIDER_PAGE, ROLE_SKILL_PAGE, SESSION_COST_PAGE, SKILL_LEVEL_PAGE, SKILL_PAGE, TRAINER_PAGE, VENUE_PAGE } from '../learning-plus/learning-plus.config';
-import { MyLearningComponent } from '../learning-plus/my-learning.component';
-import { TrainingHistoryComponent } from '../learning-plus/training-history.component';
-import { SkillMatrixComponent } from '../learning-plus/skill-matrix.component';
-import { LearningBudgetComponent } from '../learning-plus/budget.component';
-import { TrainingMonthComponent } from '../learning-plus/training-calendar.component';
-import { AttendanceSheetComponent } from '../learning-plus/attendance-sheet.component';
 import { BOND_PAGE, CERTIFICATE_PAGE, COURSE_PAGE, LEARNING_REPORT_PAGE, NEEDS_PAGE, NOMINATION_PAGE, RESULT_PAGE, SESSION_PAGE } from './configs/learning.config';
 
 const PERFORMANCE_MENU: ModuleMenuItem[] = [
@@ -93,7 +80,7 @@ const page = (path: string, config: any) => ({ path, component: CrudPageComponen
 export const HR_MODULE_ROUTES: Routes = [
   { path: 'manager-dashboard', component: ManagerDashboardComponent },
   { path: 'ceo-dashboard', component: CeoDashboardComponent },          // v1.11.0
-  { path: 'unified-calendar', component: ZModuleShellComponent, data: { title: 'Calendar' }, children: [{ path: '', component: UnifiedCalendarComponent }] },    // v1.11.0; v1.37.1: with the Calendars menu (weekend / holiday calendars)
+  { path: 'unified-calendar', component: ZModuleShellComponent, data: { title: 'Calendar' }, children: [{ path: '', loadComponent: () => import('../unified-calendar/unified-calendar.component').then(m => m.UnifiedCalendarComponent) }] },    // v1.11.0; v1.37.1: with the Calendars menu (weekend / holiday calendars)
   ...EXPENSE_ROUTES,                                                    // v1.11.0
   // v1.15.1: one "My policies" page – /main-sidebar/my-policies (the copy inside Organisation redirects there)
   moved('org-structure/my-policies', '/main-sidebar/my-policies'),
@@ -118,7 +105,7 @@ export const HR_MODULE_ROUTES: Routes = [
   { path: 'zeo-people', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_PEOPLE_LAZY) },   // v1.36.0
   { path: 'zeo-hr', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_HR_LAZY) },   // v1.48.0 HR operations
   { path: 'zeo-masters', loadChildren: () => import('../zeo-apps/zeo-apps.routes').then(m => m.ZEO_MASTERS_LAZY) },   // v1.41.0 business partners (v1.44.0 statement, valuation)
-  { path: 'zeo-ai', component: ZModuleShellComponent, data: { title: 'AI assistants' }, children: [{ path: '', redirectTo: 'payroll', pathMatch: 'full' }, { path: ':tab', component: ZeoAiComponent }] },   // v1.37.0 AI assistants
+  { path: 'zeo-ai', component: ZModuleShellComponent, data: { title: 'AI assistants' }, children: [{ path: '', redirectTo: 'payroll', pathMatch: 'full' }, { path: ':tab', loadComponent: () => import('../zeo-ai/zeo-ai.component').then(m => m.ZeoAiComponent) }] },   // v1.37.0 AI assistants
   { path: 'zeo-hse', loadChildren: () => import('../zeo-hse/zeo-hse.routes').then(m => m.ZEO_HSE_LAZY) },
   ...EMPLOYEE_PROFILE_ROUTES,                                           // v1.13.0
   ...SELF_SERVICE_ROUTES,                                               // v1.13.0
@@ -135,11 +122,11 @@ export const HR_MODULE_ROUTES: Routes = [
       page('kpi-library', KPI_PAGE),
       page('templates', TEMPLATE_PAGE),
       page('cycles', CYCLE_PAGE),
-      { path: 'goal-setting', component: GoalWorkspaceComponent, data: { mode: 'goals' } },
-      { path: 'check-in', component: GoalWorkspaceComponent, data: { mode: 'checkin' } },
-      { path: 'self-appraisal', component: GoalWorkspaceComponent, data: { mode: 'self' } },
-      { path: 'manager-review', component: GoalWorkspaceComponent, data: { mode: 'review' } },
-      { path: 'calibration', component: CalibrationComponent },
+      { path: 'goal-setting', loadComponent: () => import('./goal-workspace/goal-workspace.component').then(m => m.GoalWorkspaceComponent), data: { mode: 'goals' } },
+      { path: 'check-in', loadComponent: () => import('./goal-workspace/goal-workspace.component').then(m => m.GoalWorkspaceComponent), data: { mode: 'checkin' } },
+      { path: 'self-appraisal', loadComponent: () => import('./goal-workspace/goal-workspace.component').then(m => m.GoalWorkspaceComponent), data: { mode: 'self' } },
+      { path: 'manager-review', loadComponent: () => import('./goal-workspace/goal-workspace.component').then(m => m.GoalWorkspaceComponent), data: { mode: 'review' } },
+      { path: 'calibration', loadComponent: () => import('./calibration/calibration.component').then(m => m.CalibrationComponent) },
       page('outcomes', OUTCOME_PAGE),
       page('pip', PIP_PAGE),
       { path: 'compensation', loadComponent: () => import('../hr26/comp26.component').then(m => m.CompensationComponent) },   // v1.67.26 (item 234)
@@ -155,10 +142,10 @@ export const HR_MODULE_ROUTES: Routes = [
       { path: '', redirectTo: 'job-openings', pathMatch: 'full' },
       page('requisitions', REQUISITION_PAGE),
       page('job-openings', JOB_PAGE),
-      { path: 'pipeline', component: PipelineBoardComponent },
+      { path: 'pipeline', loadComponent: () => import('./pipeline-board/pipeline-board.component').then(m => m.PipelineBoardComponent) },
       page('candidates', CANDIDATE_PAGE),
       page('talent-pools', TALENT_POOL_PAGE),
-      { path: 'careers-page', component: ZCareersSettingsComponent },
+      { path: 'careers-page', loadComponent: () => import('../careers/careers-settings.component').then(m => m.ZCareersSettingsComponent) },
       page('interviews', INTERVIEW_PAGE),
       page('offers', OFFER_PAGE),
       page('onboarding', ONBOARDING_PAGE),
@@ -171,7 +158,7 @@ export const HR_MODULE_ROUTES: Routes = [
     component: ModuleOptionsComponent,
     data: { title: 'Learning options', base: '/main-sidebar/learning-options', menu: LEARNING_MENU },
     children: [
-      { path: '', component: HubLandingComponent, pathMatch: 'full', data: { model: 'trainingsession', base: '/main-sidebar/learning-options', hr: 'reports', self: 'my-learning' } },   // v1.62.0 talent-ops: HR lands on the reports
+      { path: '', loadComponent: () => import('./hub-landing.component').then(m => m.HubLandingComponent), pathMatch: 'full', data: { model: 'trainingsession', base: '/main-sidebar/learning-options', hr: 'reports', self: 'my-learning' } },   // v1.62.0 talent-ops: HR lands on the reports
       page('needs', NEEDS_PAGE),
       page('courses', COURSE_PAGE),
       page('calendar', SESSION_PAGE),
@@ -181,12 +168,12 @@ export const HR_MODULE_ROUTES: Routes = [
       page('bonds', BOND_PAGE),
       page('reports', LEARNING_REPORT_PAGE),
       // v1.11.0
-      { path: 'my-learning', component: MyLearningComponent },
-      { path: 'month', component: TrainingMonthComponent },
-      { path: 'attendance-sheet', component: AttendanceSheetComponent },
-      { path: 'history', component: TrainingHistoryComponent },
-      { path: 'skill-matrix', component: SkillMatrixComponent },
-      { path: 'budget-vs-actual', component: LearningBudgetComponent },
+      { path: 'my-learning', loadComponent: () => import('../learning-plus/my-learning.component').then(m => m.MyLearningComponent) },
+      { path: 'month', loadComponent: () => import('../learning-plus/training-calendar.component').then(m => m.TrainingMonthComponent) },
+      { path: 'attendance-sheet', loadComponent: () => import('../learning-plus/attendance-sheet.component').then(m => m.AttendanceSheetComponent) },
+      { path: 'history', loadComponent: () => import('../learning-plus/training-history.component').then(m => m.TrainingHistoryComponent) },
+      { path: 'skill-matrix', loadComponent: () => import('../learning-plus/skill-matrix.component').then(m => m.SkillMatrixComponent) },
+      { path: 'budget-vs-actual', loadComponent: () => import('../learning-plus/budget.component').then(m => m.LearningBudgetComponent) },
       page('employee-skills', EMPLOYEE_SKILL_PAGE),
       page('skills', SKILL_PAGE),
       page('skill-levels', SKILL_LEVEL_PAGE),   // v1.73.4

@@ -1,3 +1,4 @@
+import { packLang } from '../shared-ui/i18n-core';   // v1.106.16 month names in the user's language
 import { ZQuickCreateDirective } from '../shared-ui/z-quick-create';   // v1.73.5 "+ Create new …" in master drop-downs
 import { ZImportButtonComponent } from '../shared-ui/z-import-button.component';   // v1.73.4
 import { zAsk } from '../shared-ui/z-confirm';   // v1.67.24
@@ -227,7 +228,7 @@ export class AssetQueueComponent implements OnInit {
   /** v1.16.0: the columns of each work list (the cards became table rows). */
   private colsFor(): { l: string; v: (x: any) => string; money?: boolean }[] {
     const dt = (v: any) => { if (!v) { return ''; } const d = new Date(String(v).length <= 10 ? v + 'T00:00:00' : v); return isNaN(d.getTime()) ? String(v) : dmy(d); };   // v1.62.0 ui
-    const mon = (v: any) => { if (!v) { return ''; } const d = new Date(String(v).slice(0, 10) + 'T00:00:00'); return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
+    const mon = (v: any) => { if (!v) { return ''; } const d = new Date(String(v).slice(0, 10) + 'T00:00:00'); return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString(packLang() === 'ar' ? 'ar-AE-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' }); };
     const t = (v: any) => (v === null || v === undefined ? '' : String(v));
     const m = (v: any) => (v === null || v === undefined || v === '' ? '' : this.m(v));
     switch (this.kind) {

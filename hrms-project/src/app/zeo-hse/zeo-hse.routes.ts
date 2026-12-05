@@ -1,15 +1,6 @@
 import { Routes } from '@angular/router';
-import { HseShellComponent } from './hse-shell.component';
 import { HseHomeComponent } from './hse-home.component';
-import { HseIncidentsComponent } from './hse-incidents.component';
-import { HsePermitsComponent } from './hse-permits.component';
-import { HseRisksComponent } from './hse-risks.component';
-import { HseInspectionsComponent, HseObservationsComponent, HseToolboxComponent } from './hse-ops.component';
 import { HseActionsComponent } from './hse-actions.component';
-import { HseRegisterComponent } from './hse-register.component';
-import { HseSetupComponent } from './hse-setup.component';
-import { HseLinksComponent } from './hse-links.component';
-import { HseActivateComponent } from './hse-activate.component';
 
 /** v1.16.0 HSE – add `...ZEO_HSE_ROUTES` to HR_MODULE_ROUTES (main-sidebar children): /main-sidebar/zeo-hse/<page>.
  *  The module menu comes from shared-ui/menu-config.ts (app "hse"). Blueprint modules without their own page use the
@@ -17,29 +8,29 @@ import { HseActivateComponent } from './hse-activate.component';
 export const ZEO_HSE_ROUTES: Routes = [
   {
     path: 'zeo-hse',
-    component: HseShellComponent,
+    loadComponent: () => import('./hse-shell.component').then(m => m.HseShellComponent),
     children: [
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { path: 'home', component: HseHomeComponent },
-      { path: 'activate', component: HseActivateComponent },   // v1.17.0 activation with the app's own industry
+      { path: 'activate', loadComponent: () => import('./hse-activate.component').then(m => m.HseActivateComponent) },   // v1.17.0 activation with the app's own industry
       { path: 'report/:report', component: HseHomeComponent },
-      { path: 'incidents', component: HseIncidentsComponent },
-      { path: 'incidents/:id', component: HseIncidentsComponent },
-      { path: 'board', component: HsePermitsComponent, data: { view: 'live' } },
-      { path: 'permits', component: HsePermitsComponent },
-      { path: 'permits/:id', component: HsePermitsComponent },
-      { path: 'risks', component: HseRisksComponent },
-      { path: 'risks/:id', component: HseRisksComponent },
-      { path: 'inspections', component: HseInspectionsComponent },
-      { path: 'inspections/:id', component: HseInspectionsComponent },
-      { path: 'observations', component: HseObservationsComponent },
-      { path: 'toolbox', component: HseToolboxComponent },
+      { path: 'incidents', loadComponent: () => import('./hse-incidents.component').then(m => m.HseIncidentsComponent) },
+      { path: 'incidents/:id', loadComponent: () => import('./hse-incidents.component').then(m => m.HseIncidentsComponent) },
+      { path: 'board', loadComponent: () => import('./hse-permits.component').then(m => m.HsePermitsComponent), data: { view: 'live' } },
+      { path: 'permits', loadComponent: () => import('./hse-permits.component').then(m => m.HsePermitsComponent) },
+      { path: 'permits/:id', loadComponent: () => import('./hse-permits.component').then(m => m.HsePermitsComponent) },
+      { path: 'risks', loadComponent: () => import('./hse-risks.component').then(m => m.HseRisksComponent) },
+      { path: 'risks/:id', loadComponent: () => import('./hse-risks.component').then(m => m.HseRisksComponent) },
+      { path: 'inspections', loadComponent: () => import('./hse-ops.component').then(m => m.HseInspectionsComponent) },
+      { path: 'inspections/:id', loadComponent: () => import('./hse-ops.component').then(m => m.HseInspectionsComponent) },
+      { path: 'observations', loadComponent: () => import('./hse-ops.component').then(m => m.HseObservationsComponent) },
+      { path: 'toolbox', loadComponent: () => import('./hse-ops.component').then(m => m.HseToolboxComponent) },
       { path: 'actions', component: HseActionsComponent },
-      { path: 'r/:kind', component: HseRegisterComponent },
-      { path: 'r/:kind/:id', component: HseRegisterComponent },
-      { path: 'setup', component: HseSetupComponent },
-      { path: 'setup/:tab', component: HseSetupComponent },
-      { path: 'links/:page', component: HseLinksComponent },   // v1.17.0 muster, handovers, HSE costs
+      { path: 'r/:kind', loadComponent: () => import('./hse-register.component').then(m => m.HseRegisterComponent) },
+      { path: 'r/:kind/:id', loadComponent: () => import('./hse-register.component').then(m => m.HseRegisterComponent) },
+      { path: 'setup', loadComponent: () => import('./hse-setup.component').then(m => m.HseSetupComponent) },
+      { path: 'setup/:tab', loadComponent: () => import('./hse-setup.component').then(m => m.HseSetupComponent) },
+      { path: 'links/:page', loadComponent: () => import('./hse-links.component').then(m => m.HseLinksComponent) },   // v1.17.0 muster, handovers, HSE costs
     ],
   },
 ];

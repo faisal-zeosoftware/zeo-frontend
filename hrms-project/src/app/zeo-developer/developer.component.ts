@@ -185,6 +185,18 @@ export class ZdDevModeComponent implements OnInit {
           <tr *ngFor="let p of preview" [attr.data-zd-prev]="p.kind + ':' + p.key"><td>{{ p.kind }}</td><td>{{ p.name }} <small class="hs-muted">{{ p.key }}</small></td>
             <td><span class="z26-pill" [class.ok]="p.action === 'new'" [class.warn]="p.action === 'change'">{{ p.action === 'new' ? 'New' : p.action === 'change' ? 'Changed' : 'Same' }}</span></td><td>{{ p.note }}</td></tr></table>
           <button type="button" class="ex-btn primary" (click)="doImport()" [disabled]="busy" data-zd-import style="margin-top:8px">Import</button></div></div>
+      <!-- v1.106.17 uninstall: the modules and everything that belongs to them -->
+      <div class="hs-card"><h3>Uninstall</h3><p class="hs-muted">Removes the modules with their scripts, buttons, reports, print layouts, scheduled calculations and the rate tables no other module uses. Waiting money actions of their scripts are rejected. The run history stays.</p>
+        <div class="z26-row"><label class="hs-chip" *ngFor="let m of modules"><input type="checkbox" [checked]="un.includes(m.key)" (change)="toggle(un, m.key); unPlan = null" [attr.data-zd-un]="m.key"> {{ m.plural }}</label></div>
+        <button type="button" class="ex-btn" (click)="planUninstall()" [disabled]="!un.length || busy" data-zd-un-plan style="margin-top:8px">Check what is removed</button>
+        <div *ngIf="unPlan" style="margin-top:10px" data-zd-un-result>
+          <p *ngFor="let b of unPlan.blockers" class="z26-pill warn">{{ b }}</p>
+          <p>{{ unPlan.records }} records · {{ unPlan.scripts }} scripts · {{ unPlan.reports }} reports · {{ unPlan.prints }} print layouts · {{ unPlan.scheduled }} scheduled calculations · {{ unPlan.rate_tables.length }} rate tables<span *ngIf="unPlan.pending_actions"> · {{ unPlan.pending_actions }} waiting actions are rejected</span></p>
+          <ng-container *ngIf="!unPlan.blockers.length">
+            <label *ngIf="unPlan.records" class="hs-chip"><input type="checkbox" [(ngModel)]="unRecords" data-zd-un-records> Delete the {{ unPlan.records }} records too</label>
+            <div class="z26-row" style="margin-top:6px"><input class="form-control" style="max-width:200px" [(ngModel)]="unConfirm" placeholder="Type UNINSTALL" data-zd-un-confirm>
+              <button type="button" class="ex-btn danger" (click)="doUninstall()" [disabled]="busy || unConfirm.trim().toUpperCase() !== 'UNINSTALL' || (unPlan.records && !unRecords)" data-zd-un-go>Uninstall</button></div>
+          </ng-container></div></div>
     </ng-container>
 
     <!-- approvals and actions -->
@@ -256,7 +268,7 @@ export class ZdDevModeComponent implements OnInit {
 export class ZdDeveloperComponent implements OnInit {
   api: ZApi; tabs = DEV_TABS; tab = 'scripts'; err = ''; ok = ''; busy = false; status: any = null; pending = 0;
   scripts: any[] = []; tables: any[] = []; t: any = null; reports: any[] = []; rep: any = null; modules: any[] = []; prints: any[] = []; pr: any = null;
-  calcs: any[] = []; calc: any = null; calcRes: any = null; templates: any[] = []; installed: any[] = []; exp: string[] = []; preview: any[] = []; pkgText = '';
+  calcs: any[] = []; calc: any = null; calcRes: any = null; templates: any[] = []; installed: any[] = []; exp: string[] = []; un: string[] = []; unPlan: any = null; unConfirm = ''; unRecords = false; preview: any[] = []; pkgText = '';
   actions: any[] = []; actStatus = 'pending'; runs: any[] = []; run: any = null; runsMonth = 0; runsLimit = 0; cfg: any = null; sites = ''; help: any = null;
   mApps: any[] = []; mModels: any[] = []; mApp = ''; mQ = ''; mFields: any = null;   // v1.106.9 Apps and record types
   constructor(http: HttpClient, private route: ActivatedRoute, private router: Router, private cd: ChangeDetectorRef) { this.api = new ZApi(http); }
@@ -383,6 +395,21 @@ export class ZdDeveloperComponent implements OnInit {
     try { this.preview = (await this.api.post<any>('developer/api/import/preview/', { package: this.pkgText })).items; } catch (e) { this.err = ZApi.err(e); }
     this.cd.markForCheck();
   }
+  async planUninstall(): Promise<void> {
+    this.err = ''; this.unPlan = null;
+    try { this.unPlan = await this.api.get<any>(`developer/api/uninstall/?modules=${encodeURIComponent(this.un.join(','))}`); } catch (e) { this.err = ZApi.err(e); }
+    this.cd.markForCheck();
+  }
+
+  async doUninstall(): Promise<void> {
+    this.busy = true; this.err = '';
+    try { await this.api.post('developer/api/uninstall/', { modules: this.un, confirm: this.unConfirm, records: this.unRecords });
+      this.ok = 'Uninstalled – the modules and everything that belonged to them are removed.'; this.un = []; this.unPlan = null; this.unConfirm = ''; this.unRecords = false;
+      this.modules = []; await this.load(); }
+    catch (e) { this.err = ZApi.err(e); }
+    this.busy = false; this.cd.markForCheck();
+  }
+
   async doImport(): Promise<void> {
     this.busy = true; this.err = '';
     try { const r: any = await this.api.post('developer/api/import/', { package: this.pkgText }); this.preview = []; this.ok = `Imported: ${this.summary(r.installed)}. Imported scripts are switched off – test them, then switch them on.`; }

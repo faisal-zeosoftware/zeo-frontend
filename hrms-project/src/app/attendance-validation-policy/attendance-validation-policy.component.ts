@@ -1604,7 +1604,7 @@ updateValidationPolicy() {
           },
           (error) => {
             console.error('Error deleting Validation Policy:', error);
-            alert('Error deleting Validation Polciy: ' + error.statusText);
+            alert('Error deleting validation policy: ' + error.statusText);
           }
         );
       });

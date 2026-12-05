@@ -58,3 +58,13 @@ table.cc-apps { display: table; }   /* v1.105.6: the licence table (the flex row
 .cc-switch input { flex: none; }
 .cc-set .lp-act { display: flex; align-items: center; gap: 12px; }
 .cc-set .lp-act small { color: #6B7185; font-size: 12px; }
+
+/* v1.106.18 import of an on-premise company */
+.cc-imcheck, .cc-imjob { margin: 8px 0; padding: 10px 12px; border: 1px solid #e7e2ea; border-radius: 8px; background: #faf8fb; font-size: 13px; line-height: 20px; }
+.cc-imbar { height: 6px; border-radius: 3px; background: #ece7ef; overflow: hidden; margin-bottom: 6px; }
+.cc-imbar span { display: block; height: 100%; background: #6b3fa0; transition: width .4s; }
+.cc-imjob .cc-log { margin-top: 6px; }
+/* v1.106.16 (console QA) Plans and prices fits a 1366 px screen; the Save of each row stays in sight */
+.cc-plans input[type=number]{width:72px;min-width:0}
+.cc-plans th,.cc-plans td{padding-left:6px;padding-right:6px}
+.cc-plans tr>td:last-child,.cc-plans tr>th:last-child{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(27,22,64,.18)}

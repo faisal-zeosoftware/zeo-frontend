@@ -1,6 +1,6 @@
 import { zLocalIso } from '../shared-ui/z-dates';   // v1.73.4
-import { Component } from '@angular/core';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { Component, Inject, Optional } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { HttpClient } from '@angular/common/http';
 import { AuthenticationService } from '../login/authentication.service';
 import { UserMasterComponent } from '../user-master/user-master.component';
@@ -135,6 +135,7 @@ export class SchemaCreationComponent {
     this.bundle = b.code;
     const keepHr = b.code !== 'hr' && b.code !== 'documents' && this.appChoices.some(a => (a.key === 'hrms' || a.key === 'payroll') && a.on);
     for (const a of this.appChoices) { a.on = b.apps.includes(a.key) || (keepHr && (a.key === 'hrms' || a.key === 'payroll')); }
+    this.untickBlocked();   // v1.106.16 an app not in the account's plan stays off
   }
   chosenApps(): string[] {
     const k = this.appChoices.filter(a => a.on).map(a => a.key);
@@ -272,10 +273,44 @@ export class SchemaCreationComponent {
     private countryService:CountryService,
     private sessionService: SessionService,
 
-   private ref:MatDialogRef<SchemaCreationComponent>) {}
+   private ref:MatDialogRef<SchemaCreationComponent>,
+   @Optional() @Inject(MAT_DIALOG_DATA) public data: any) {}
+
+  // v1.106.16: an account owner of ZEO Cloud gets this full form too – the company is made for the account (plan, licences)
+  get acc(): any { return this.data?.account || null; }
+  dbKey = '';   // v1.106.16 the account's database the company is made in (shown when it has more than one)
+  get accDbs(): any[] {
+    const own = (this.acc?.databases || []).filter((d: any) => !d.state || d.state === 'ready');
+    // v1.106.16 a shared plan trying own databases in its trial: the main database stays the default and is one of the choices
+    return own.length && !own.some((d: any) => d.default) ? [{ key: '', label: i18nT('Main database'), default: true }, ...own] : own;
+  }
+  blocked: Record<string, string> = {};   // app key → why it cannot be ticked (not in the plan, licence ended, all places used)
+  accNote = '';
+  private loadAccountApps(): void {
+    if (!this.acc) { return; }
+    this.dbKey = this.data?.db || (this.accDbs.find((d: any) => d.default)?.key) || '';   // '' = the main database
+    this.http.get<any>(`${environment.apiBaseUrl}/cloud/api/accounts/${this.acc.id}/subscription/`).subscribe({
+      next: r => {
+        this.blocked = {};
+        for (const a of this.appChoices) {
+          if (a.key === 'hrms' || a.key === 'documents' || a.key === 'people') { continue; }
+          const l = r.apps?.[a.key];
+          if (!l) { continue; }
+          const full = l.companies && (l.used ?? 0) >= l.companies;
+          if (l.state === 'none') { this.blocked[a.key] = 'not in plan'; }
+          else if (l.state === 'expired') { this.blocked[a.key] = 'licence ended'; }
+          else if (full) { this.blocked[a.key] = 'all places used'; }
+        }
+        this.untickBlocked();
+      },
+      error: () => { /* the server checks again on Create */ },
+    });
+  }
+  untickBlocked(): void { for (const a of this.appChoices) { if (this.blocked[a.key]) { a.on = false; } } }
 
 
    ngOnInit(): void {
+    this.loadAccountApps();   // v1.106.16
     setTimeout(() => this.ensureIndustryOptions(), 300);   // v1.105.4
     this._coaT = setInterval(() => this.ensureCoaChoice(), 500);   // v1.105.4 shown while Accounting is ticked
     this.loadDemoChoices();   // v1.73.15
@@ -438,6 +473,10 @@ if (this.financial_year) {
     if (this.selectedFile) {
       companyData.append('logo', this.selectedFile);
     }
+    if (this.acc) {   // v1.106.16 made for the ZEO Cloud account (its plan, licences and users)
+      companyData.append('account', String(this.acc.id));
+      if (this.dbKey) { companyData.append('db', this.dbKey); }
+    }
 
    
     this.isLoading = true;
@@ -447,6 +486,11 @@ if (this.financial_year) {
     this.job = { state: 'running', percent: 0, step: 'Sending the form', detail: '', stages: [] };   // v1.62.1
     this.userService.getSchema(companyData).subscribe(
       (response: any) => {
+        if (response && response.pending) {   // v1.106.16 the console approves new companies first
+          this.isLoading = false; this.jobStep = ''; this.job = null;
+          this.accNote = response.message || i18nT('Your request is sent to Adept for approval. You will get an e-mail when the company is ready.');
+          return;
+        }
         if (response && response.job) {
           this.demoJob = response.demo_job || '';   // v1.73.15
           if (response.demo_error) { this.jobNote = i18nT('Demo data was not started: {0}', [response.demo_error]); }

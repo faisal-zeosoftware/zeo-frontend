@@ -718,7 +718,7 @@ closeEditModal(): void {
 updateProjecttimesheet(): void {
   const selectedSchema = localStorage.getItem('selectedSchema');
   if (!selectedSchema || !this.editProjectTime.id) {
-    alert('Missing schema or Projecttimesheet ID');
+    alert('Missing schema or project timesheet ID');
     return;
   }
 
@@ -777,7 +777,7 @@ async deleteSelectedProjectTimesheet() {
         }
       },
       (error) => {
-        console.error('Error deleting ProjectTimesheet:', error);
+        console.error('Error deleting project timesheet:', error);
         alert('Error deleting project timesheet');
       }
     );

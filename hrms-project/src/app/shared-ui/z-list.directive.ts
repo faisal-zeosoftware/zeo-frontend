@@ -100,6 +100,21 @@ export function zOpenImport(z: any, endpoint: string, title: string, what: 'uplo
   if (what === 'upload') { proto.openImport.call(ctx); } else { proto.downloadTemplate.call(ctx, what === 'tpl-csv'); }
 }
 
+/** v1.106.17: the div and nav elements under root, not entering tables or z-list's own parts (same set as
+ *  querySelectorAll('div, nav') filtered by !closest('table, [data-zl]'), without visiting the rows of a long table). */
+function outsideTables(root: HTMLElement): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  const walk = (el: Element) => {
+    for (let c = el.firstElementChild; c; c = c.nextElementSibling) {
+      if (c.tagName === 'TABLE' || (c as HTMLElement).dataset?.['zl'] !== undefined) { continue; }
+      if (c.tagName === 'DIV' || c.tagName === 'NAV') { out.push(c as HTMLElement); }
+      walk(c);
+    }
+  };
+  walk(root);
+  return out;
+}
+
 @Directive({ selector: 'table:not([zPlain])', standalone: true })
 export class ZListDirective implements AfterViewInit, OnDestroy {
   /** v1.67.17: list API → can it be imported (answer of /tools/api/fields/) */
@@ -908,7 +923,11 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         const thead = this.table.tHead;
         if (thead) { Array.from(thead.rows).filter(r => r !== hr).forEach(r => { const f = document.createElement('th'); f.className = 'zl-selcell'; f.dataset['zl'] = 'sel'; r.insertBefore(f, r.firstChild); }); }
       }
-      this.headCells().forEach((th, idx) => {
+      // v1.106.17 (QA 10/16): the headings' positions are read before any heading is written – a getComputedStyle between two
+      // writes made the browser recalculate the styles of the whole table once per heading (0.8 s on a 1,000-row list)
+      const heads = this.headCells();
+      const staticPos = heads.map(th => !th.querySelector(':scope > .zl-grip') && getComputedStyle(th).position === 'static');
+      heads.forEach((th, idx) => {
         const c = this.cols[idx];
         th.classList.toggle('zl-sortable', !!c && !c.skip);
         let ind = th.querySelector('.zl-sort') as HTMLElement | null;
@@ -921,7 +940,7 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
         if (c && !th.querySelector(':scope > .zl-grip')) {
           const g = document.createElement('span'); g.className = 'zl-grip'; g.dataset['zl'] = 'grip';
           g.title = T('Drag to change the column width');
-          if (getComputedStyle(th).position === 'static') { th.style.position = 'relative'; }
+          if (staticPos[idx]) { th.style.position = 'relative'; }
           th.appendChild(g);
         }
       });
@@ -1318,8 +1337,15 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
   }
 
   private title(): string {
-    const sec = this.anchor.closest('.comapny_section, .container, .hr-page, section, .card') || document.body;
-    const h = sec.querySelector('.header_section h1, h1, h2, h3, .card-title') as HTMLElement | null;
+    const sec = this.anchor.closest('.comapny_section, .container, .hr-page, section, .card');
+    // v1.106.16 (QA 2/16) a list outside such a block (Automation › Approval rules, Notifications) took the first heading of the whole
+    // page – the company name in the top bar ("Adept_All_2026-12-04.xlsx"); now the nearest heading above the list on the page
+    const near = (): HTMLElement | null => {
+      const hs = Array.from(document.querySelectorAll('h1, h2, h3')).filter(x =>
+        (x.compareDocumentPosition(this.anchor) & Node.DOCUMENT_POSITION_FOLLOWING) && !x.closest('.hrms-navbar, nav, header.navbar, .sidebar, .sub-sidenav, mat-sidenav, [role=dialog]'));
+      return (hs[hs.length - 1] as HTMLElement) || null;
+    };
+    const h = (sec ? sec.querySelector('.header_section h1, h1, h2, h3, .card-title') : near()) as HTMLElement | null;
     const t = (h?.textContent || document.title || 'List').replace(/\s+/g, ' ').trim();
     return t === t.toUpperCase() && /[A-Z]/.test(t) ? t.replace(/\w\S*/g, w => w.charAt(0) + w.slice(1).toLowerCase()) : t;
   }
@@ -2806,12 +2832,17 @@ export class ZListDirective implements AfterViewInit, OnDestroy {
     Array.from(scope.querySelectorAll('.pagination, .pagination-container, .pagination-controls, .pager, .hr-pager, .page-controls, nav[aria-label*="agination"], .table-pagination, .paginator'))
       .forEach(p => { if (!p.closest('[data-zl]') && !p.querySelector('table')) { own.push(p as HTMLElement); } });
     // v1.79.2: the rows' own divs are not pagers – skipped before their text is read (20,000 rows made thousands of text reads)
-    Array.from(scope.querySelectorAll('div, nav')).filter(el => !el.closest('table, [data-zl]') && !el.querySelector('table, div div div')
+    // v1.106.17 (QA 10/16): the divs outside tables are collected without entering the tables – before, every div in every row of a
+    // 1,000-row list was visited and then dropped by closest('table') (1.1 s of the freeze when a list opened)
+    outsideTables(scope).filter(el => !el.closest('table, [data-zl]') && !el.querySelector('table, div div div')
       && /(previous|prev)\b[\s\S]{0,80}\bnext/i.test(el.textContent || '') && /^(«\s*)?(previous|prev)\b[\s\S]{0,80}\bnext(\s*»)?$/i.test(((el as HTMLElement).innerText || '').trim()))
       .forEach(el => own.push(el as HTMLElement));
     Array.from(scope.children).forEach(ch => {
       const el = ch as HTMLElement;
       if (el === this.anchor || el.dataset['zl'] !== undefined || el.querySelector('table')) { return; }
+      // v1.106.17 (QA 10/16): innerText (a layout of the page) only for an element that has the words at all – right after the table was
+      // written, the first innerText laid out all 1,000 rows (0.7 s)
+      if (!/prev|page/i.test(el.textContent || '')) { return; }
       const txt = (el.innerText || '').trim();
       if (/^(«\s*)?(previous|prev)\b[\s\S]{0,60}\bnext(\s*»)?$/i.test(txt) || /^page \d+ of \d+/i.test(txt)) { own.push(el); }
     });

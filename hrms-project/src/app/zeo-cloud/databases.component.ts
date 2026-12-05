@@ -27,7 +27,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
   template: `
 <div class="zk-card zdb" data-no-help>
   <div class="zk-row"><h2>{{ 'Databases' | t }}</h2><span class="zk-sp"></span>
-    <span class="zk-note" *ngIf="info">{{ '{0} databases' | t:dbs.length }}</span></div>
+    <span class="zk-note" *ngIf="info">{{ dbs.length === 1 ? ('1 database' | t) : ('{0} databases' | t:dbs.length) }}</span></div>
   <p class="zk-note">{{ 'Each database is a separate PostgreSQL database for your companies. New companies are made in the default one; Duplicate makes a new database with a copy of every company in it – for a test or training copy, or to start a new group.' | t }}</p>
   <p class="zk-note" *ngIf="info?.premium">{{ priceNote() }}</p>
   <div class="lp-msg" *ngIf="msg" [class.err]="bad" role="status">{{ msg }}</div>
@@ -77,7 +77,7 @@ function err(e: any, fb: string): string { const b = e?.error; return b?.detail 
     <!-- duplicate this database -->
     <div class="zdb-dup" *ngIf="dup && dup.key === d.key && !job">
       <h3>{{ 'Duplicate {0}' | t:d.title }}</h3>
-      <p class="zk-note">{{ 'A new database is made with a copy of these {0} companies – all data, settings and users. The original does not change.' | t:d.company_list.length }}</p>
+      <p class="zk-note">{{ d.company_list.length === 1 ? ('A new database is made with a copy of its company – all data, settings and users. The original does not change.' | t) : ('A new database is made with a copy of these {0} companies – all data, settings and users. The original does not change.' | t:d.company_list.length) }}</p>
       <p class="zk-note">{{ priceNote() }}</p>
       <div class="lp-form">
         <label>{{ 'Name of the new database' | t }}<input [(ngModel)]="dup.label" maxlength="120"></label>
@@ -216,7 +216,7 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     const s = d.sub || {};
     if (s.status === 'included') { return T('Included in Premium'); }
     if (s.status === 'trial') { return T('Trial – {0} days left', s.days_left ?? 0); }
-    if (s.status === 'active') { return T('Paid until {0}', s.until); }
+    if (s.status === 'active') { return T('Paid until {0}', String(s.until || '').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3/$2/$1')); }   // v1.106.16 dd/MM/yyyy
     if (s.status === 'grace') { return T('Expired – grace, {0} days left', s.days_left ?? 0); }
     if (s.status === 'expired') { return T('Read-only – not paid'); }
     return '';
@@ -268,7 +268,9 @@ export class ZCloudDatabasesComponent implements OnChanges, OnDestroy {
     this.act(d, active ? 'active' : 'inactive');
   }
   async del(d: any): Promise<void> {
-    const ok = await zConfirm(T('The database {0} is deleted with these {1} companies and everything in them. A backup of the whole database is made first and downloaded to this computer; the server keeps a copy too.', d.title, d.company_list.length), {
+    const ok = await zConfirm(d.company_list.length === 1   // v1.106.16 (console QA) not "these 1 companies"
+      ? T('The database {0} is deleted with its company and everything in it. A backup of the whole database is made first and downloaded to this computer; the server keeps a copy too.', d.title)
+      : T('The database {0} is deleted with these {1} companies and everything in them. A backup of the whole database is made first and downloaded to this computer; the server keeps a copy too.', d.title, d.company_list.length), {
       title: T('Delete {0}?', d.title), ok: 'Delete database', danger: true, typed: d.title,
       items: d.company_list.map((c: any) => ({ label: c.name })), typedLabel: T('Type the database name "{0}" to confirm', d.title),
       note: T('Every user loses access to these companies at once (their logins stay). The names are free again straight away. Only the ZEO Books server administrator can bring the database back within {0} days.', 30) });

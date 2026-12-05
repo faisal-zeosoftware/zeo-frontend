@@ -89,7 +89,7 @@ export class EmployeeApprovalsComponent {
        //  const apiUrl = `http://${selectedSchema}.localhost:8000/employee/api/Employee/`;
      
         // Fetch employees from the API
-        this.EmployeeService.getEmployees(selectedSchema).subscribe(
+        this.EmployeeService.getEmployees(selectedSchema, true).subscribe(
           (data: any) => {
             this.employees = data;
             console.log('employee:' ,this.employees)
@@ -347,7 +347,7 @@ export class EmployeeApprovalsComponent {
        }
      
        fetchDesignations(selectedSchema: string) {
-         this.EmployeeService.getemployees(selectedSchema).subscribe(
+         this.EmployeeService.getemployees(selectedSchema, true).subscribe(
            (data: any) => {
              this.employees = data;
             console.log('employee:', this.employees);

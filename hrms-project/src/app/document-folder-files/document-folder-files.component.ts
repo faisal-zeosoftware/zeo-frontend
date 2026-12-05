@@ -193,7 +193,7 @@ export class DocumentFolderFilesComponent {
   }
 
   
-  /** v1.62.10 (item 168): "+ Upload file" – the shared form (name and file) instead of the old "Uplaod file" pop-up and alerts */
+  /** v1.62.10 (item 168): "+ Upload file" – the shared form (name and file) instead of the old "Upload file" pop-up and alerts */
   async openPopus(): Promise<void> {
     if (!this.folderId) { return; }
     if (await openZForm(folderFileForm(this.folderId))) { this.getDocuments(); }

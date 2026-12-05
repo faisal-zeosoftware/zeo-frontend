@@ -1,11 +1,8 @@
 import { Routes } from '@angular/router';
-import { MyTimesheetComponent } from './my-timesheet.component';
-import { TimesheetApprovalsComponent } from './timesheet-approvals.component';
-import { ProjectFinanceComponent } from './project-finance.component';
 
 /** Children of the existing 'project-options' route: `children: [ ...existing, ...PROJECT_CONTROL_CHILDREN ]`. */
 export const PROJECT_CONTROL_CHILDREN: Routes = [
-  { path: 'my-timesheet', component: MyTimesheetComponent },
-  { path: 'timesheet-approvals', component: TimesheetApprovalsComponent },
-  { path: 'project-costing', component: ProjectFinanceComponent },
+  { path: 'my-timesheet', loadComponent: () => import('./my-timesheet.component').then(m => m.MyTimesheetComponent) },
+  { path: 'timesheet-approvals', loadComponent: () => import('./timesheet-approvals.component').then(m => m.TimesheetApprovalsComponent) },
+  { path: 'project-costing', loadComponent: () => import('./project-finance.component').then(m => m.ProjectFinanceComponent) },
 ];

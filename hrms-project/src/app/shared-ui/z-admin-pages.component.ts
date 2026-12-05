@@ -905,7 +905,15 @@ export class ZHealthComponent extends ZAdminBase implements OnInit {
 
 /* ------------------------------------------------------------------------------------------------ v1.53.0 data retention and privacy */
 export async function downloadBlob(http: HttpClient, url: string, fallback: string): Promise<void> {
-  const r = await firstValueFrom(http.get(url, { responseType: 'blob', observe: 'response' }));
+  let r: any;
+  try { r = await firstValueFrom(http.get(url, { responseType: 'blob', observe: 'response' })); }
+  catch (e: any) {   // v1.106.16 (QA 2/16) the server's reason is inside the Blob: "Your login is not linked to an employee", not "not found on the server"
+    if (e?.error instanceof Blob) {
+      try { const t = await e.error.text(); const b = JSON.parse(t); throw { status: e.status, error: b, message: b?.detail || e.message }; }
+      catch (x: any) { if (x?.error) { throw x; } }
+    }
+    throw e;
+  }
   const cd = r.headers.get('Content-Disposition') || '';
   const name = (/filename="([^"]+)"/.exec(cd) || [])[1] || fallback;
   const a = document.createElement('a');

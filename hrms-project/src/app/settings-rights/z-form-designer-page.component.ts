@@ -68,7 +68,7 @@ const SUB_BUILTIN: Record<string, BuiltIn[]> = {
   qualification: [{ label: 'empQualificationnameFieldName', def: 'Qualification' }, { label: 'empInstitutionnameFieldName', def: 'Institution Name' },
     { label: 'empQuaYearnameFieldName', def: 'Qualification Year' }, { label: 'empQuaSubjectFieldName', def: 'Employee qualification subject' }],
   job: [{ label: 'empJobFromDatenameFieldName', def: 'Employee job History From date' }, { label: 'empJobendDatenameFieldName', def: 'Employee job History to date' },
-    { label: 'empComapanyameFieldName', def: 'Comapany Name' }, { label: 'empJobDesignationFieldName', def: 'Employee Designation' },
+    { label: 'empComapanyameFieldName', def: 'Company Name' }, { label: 'empJobDesignationFieldName', def: 'Employee Designation' },
     { label: 'empSalarypermonthFieldName', def: 'Employee salary per month' }, { label: 'empLeavingReasonFieldName', def: 'Leaving reason' },
     { label: 'empWorkExpFieldName', def: 'Employee work Experiance' }],
   documents: [{ label: 'empDocmentNoFieldName', def: 'Document Number' }, { label: 'empIssueDateFieldName', def: 'Issued date' },
